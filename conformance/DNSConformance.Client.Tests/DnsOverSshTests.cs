@@ -976,7 +976,7 @@ public class DnsOverSshTests
         // connection is not merely open but usable.
         await using var server = new ScriptedSshServer(Answer);
 
-        await using var ssh    = await SshClient.ConnectAsync("127.0.0.1", (UInt16) server.Port, server.ClientOptions());
+        await using var ssh    = await SSHClient.Connect("127.0.0.1", IPPort.Parse((UInt16) server.Port), server.ClientOptions());
 
         var first  = new DNSSSHClient(_ => ValueTask.FromResult(ssh), QueryTimeout: Timeout);
 

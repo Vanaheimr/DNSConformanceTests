@@ -180,7 +180,7 @@ public class ClientDefaultsTests
                                   );
 
         using var manyServers   = new DNSClient(
-                                      DNSServers:  new IIPAddress[] { IPv4Address.Localhost },
+                                      DNSServers:  new IPAddress[] { IPv4Address.Localhost },
                                       Port:        UnusedPort
                                   );
 
@@ -300,7 +300,7 @@ public class ClientDefaultsTests
             Assert.That(client.DNSServers,                   Has.Count.EqualTo(1),
                         "one server was named, so one server is configured");
 
-            Assert.That(client.DNSServers.First().IPAddress, Is.EqualTo(IPv4Address.Localhost));
+            Assert.That(client.DNSServers.First().IPAddress, Is.EqualTo((IPAddress) IPv4Address.Localhost));
 
             Assert.That(nulled.DNSServers,                   Has.Count.EqualTo(1),
                         "and null for both searches still means the one server that was named");

@@ -152,7 +152,7 @@ public class ResolutionDelayTests
                 QueryTimeout: QueryTimeout);
 
 
-    private static String[] Shown(IEnumerable<IIPAddress> Addresses)
+    private static String[] Shown(IEnumerable<org.GraphDefined.Vanaheimr.Hermod.IPAddress> Addresses)
         => [ .. Addresses.Select(address => address.ToString()) ];
 
     private static readonly String ExpectedIPv4 = IPv4Address.Parse("192.0.2.41").ToString();
