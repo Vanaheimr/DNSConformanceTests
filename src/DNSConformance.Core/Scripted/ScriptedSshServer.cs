@@ -1,3 +1,4 @@
+using org.GraphDefined.Vanaheimr.Illias;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
@@ -501,7 +502,7 @@ public sealed class ScriptedSshServer : IAsyncDisposable
     /// The SSH login of a client of this server: its key, and the host key held
     /// to the given one - this server's, unless told otherwise.
     /// </summary>
-    public SshClientOptions ClientOptions(String        Login           = DefaultLogin,
+    public SSHClientOptions ClientOptions(String        Login           = DefaultLogin,
                                           ISshHostKey?  PinnedHostKey   = null)
 
         => ClientOptions(PinnedHostKey ?? HostKey, ClientKey, Login);
@@ -509,15 +510,15 @@ public sealed class ScriptedSshServer : IAsyncDisposable
     /// <summary>
     /// An SSH login with the given key, for a server whose host key is the given one and no other.
     /// </summary>
-    public static SshClientOptions ClientOptions(ISshHostKey  PinnedHostKey,
+    public static SSHClientOptions ClientOptions(ISshHostKey  PinnedHostKey,
                                                  ISshHostKey  ClientKey,
                                                  String       Login   = DefaultLogin)
     {
 
         var pinned = PinnedHostKey.PublicKeyBlob;
 
-        return new SshClientOptions {
-                   Username       = Login,
+        return new SSHClientOptions {
+                   Username       = User_Id.Parse(Login),
                    VerifyHostKey  = blob => blob.AsSpan().SequenceEqual(pinned),
                    Credentials    = [ ClientKey ]
                };
@@ -570,7 +571,7 @@ public sealed class ScriptedSshServer : IAsyncDisposable
             links.TryGetValue(peer.Port.ToInt32(), out link);
 
         var channel = new ScriptedSshChannel(Interlocked.Increment(ref channelsOpened),
-                                             Context.Session.Username,
+                                             Context.Session.Username.ToString(),
                                              Context.Channel,
                                              link,
                                              Requests);

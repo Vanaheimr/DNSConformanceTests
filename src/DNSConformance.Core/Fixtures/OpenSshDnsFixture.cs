@@ -1,3 +1,4 @@
+using org.GraphDefined.Vanaheimr.Illias;
 using System.Diagnostics;
 using System.Net.Sockets;
 
@@ -71,13 +72,13 @@ public sealed class OpenSshDnsFixture : IAsyncDisposable
     /// The login of a client: the user key, and the host key pinned - to the
     /// server's, unless told otherwise.
     /// </summary>
-    public SshClientOptions ClientOptions(Byte[]? PinnedHostKeyBlob = null)
+    public SSHClientOptions ClientOptions(Byte[]? PinnedHostKeyBlob = null)
     {
 
         var pinned = PinnedHostKeyBlob ?? HostKeyBlob;
 
-        return new SshClientOptions {
-                   Username       = Login,
+        return new SSHClientOptions {
+                   Username       = User_Id.Parse(Login),
                    VerifyHostKey  = blob => blob.AsSpan().SequenceEqual(pinned),
                    Credentials    = [ ClientKey ]
                };

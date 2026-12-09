@@ -478,6 +478,25 @@ WSL, which has no IPv6 route, the four DoH tests against the public resolvers
 pass now. With them the Client project is 396 ✅ · 0 ❌, and the offline suite
 2285 ✅ · 0 ❌ · 4 skips.
 
+Then the nightly again, red from 22 November on the lane that builds against
+Hermod master and from 26 November on Windows too. The DNSSEC fixtures signed
+on 28 October lapsed on 26 November and were signed anew; the Linux lanes sign
+their own before they test. The lane against Hermod master did not compile.
+Hermod had moved 466 commits past b59bb613: `SshClient` and its options are
+now `SSHClient` and `SSHClientOptions`, connected by `Connect` with an `IPPort`;
+an SSH user name is a `User_Id`; and `IIPAddress` gave way to one `IPAddress`
+value for both families (Hermod 86b8b083). Seven files of the suite follow
+that, with no test changed in what it asks. One assertion would have gone red
+in silence: it compared the configured server's address, now an `IPAddress`,
+with an `IPv4Address`, which can never be equal, and NUnit's analyzer stopped
+the build there. The pin moved to de849a23. No verdict changed with it: the
+offline suite is 2285 ✅ · 0 ❌ · 4 skips; natively in WSL the Linux tools are
+62 ✅ and the external servers 50 ✅, the containers, OpenSSH and Zonemaster
+among them; and the public resolvers 23 ✅. What the 466 commits brought to
+the DNS code — DNS Stateful Operations (RFC 8490), DNS Push Notifications (RFC
+8765), serving stale data, a forwarding handler and sockets handed over by
+systemd — is not yet asked by any test here.
+
 The suite has found 113 RFC deviations in Hermod. All are fixed;
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.

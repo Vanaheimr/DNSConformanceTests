@@ -188,7 +188,7 @@ public sealed class MulticastSocketConformanceTests
         => RawDnsWriter.Query(0, $"m{Guid.NewGuid():N}.local.", RawDnsType.A, recursionDesired: false);
 
 
-    private static Boolean IsIPv6(IIPAddress Address)
+    private static Boolean IsIPv6(org.GraphDefined.Vanaheimr.Hermod.IPAddress Address)
         => Address.GetBytes().Length == 16;
 
 

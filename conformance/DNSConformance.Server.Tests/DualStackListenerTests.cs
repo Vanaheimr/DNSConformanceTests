@@ -37,7 +37,7 @@ public class DualStackListenerTests
 
     private static readonly TimeSpan ShortTimeout = TimeSpan.FromSeconds(3);
 
-    private static async Task<DNSServer> StartOn(IIPAddress BindAddress)
+    private static async Task<DNSServer> StartOn(IPAddress BindAddress)
     {
 
         var server = new DNSServer(
@@ -63,7 +63,7 @@ public class DualStackListenerTests
     /// RFC 8020 makes refusing the right reply. Silence is what a listener that
     /// is not there produces, and it costs the whole timeout.
     /// </summary>
-    private static async Task<Boolean> Answers(IIPAddress Address, UInt16 Port)
+    private static async Task<Boolean> Answers(IPAddress Address, UInt16 Port)
     {
 
         await using var client = new DNSUDPClient(
@@ -160,8 +160,8 @@ public class DualStackListenerTests
         // "always bind everything": an operator who names 127.0.0.1 has said
         // something, and binding ::1 as well would be answering on an address
         // they did not ask for.
-        IIPAddress bind  = Family == "ipv4" ? IPv4Address.Localhost : IPv6Address.Parse("::1");
-        IIPAddress other = Family == "ipv4" ? IPv6Address.Parse("::1") : IPv4Address.Localhost;
+        IPAddress bind  = Family == "ipv4" ? IPv4Address.Localhost : IPv6Address.Parse("::1");
+        IPAddress other = Family == "ipv4" ? IPv6Address.Parse("::1") : IPv4Address.Localhost;
 
         var server = await StartOn(bind);
 
@@ -237,7 +237,7 @@ public class DualStackListenerTests
 
     }
 
-    private static async Task<Boolean> AnswersOverTcp(IIPAddress Address, UInt16 Port)
+    private static async Task<Boolean> AnswersOverTcp(IPAddress Address, UInt16 Port)
     {
 
         await using var client = new DNSTCPClient(
