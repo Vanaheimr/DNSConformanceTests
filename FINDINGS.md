@@ -1,11 +1,12 @@
 # Conformance Findings — Hermod DNS
 
-What this suite caught. One hundred and thirteen RFC deviations in the Hermod DNS
+What this suite caught. One hundred and fifteen RFC deviations in the Hermod DNS
 stack, each with chapter and verse, the mechanism, the fix, and the test that now
 pins it.
 
-Every one of them is fixed and every one is defended by a test — so this reads
-as a record, not a backlog. It stays because the tests do not explain
+Every one of them but the last two is fixed and every one is defended by a test
+— so this reads as a record, not a backlog. Findings 114 and 115, in Hermod's
+DNS Push client, are open, and their trackers are red on purpose. It stays because the tests do not explain
 themselves: several of them look arbitrary until you know which bug they were
 shaped to catch, and that reasoning lives here.
 
@@ -130,6 +131,8 @@ what is queued, what is out of scope — are not here at all; they live in
 | 111 | An RRset under a signature was ordered by the length of its records before their RDATA | **High** | 4034 §6.3 | ✅ fixed |
 | 112 | A KX answer came without its exchangers' addresses | Low | 2230 §3.1 | ✅ fixed |
 | 113 | A client dialled one of a server's addresses and gave up when it failed | **High** | 8305 §4, §5 | ✅ fixed |
+| 114 | A push client read a PUSH longer than 16,382 octets | Low | 8765 §6.3.1 | ⏳ **open** |
+| 115 | A push client answered a SUBSCRIBE, UNSUBSCRIBE or RECONFIRM request from the server with DSOTYPENI | Low | 8765 §6.2, §6.4, §6.5, 8490 §5.4.1 | ⏳ **open** |
 
 The Status column was uniform until finding 58, which is the first to land
 **open** — documented here, with its test left red as the tracking signal that
@@ -6756,6 +6759,92 @@ master from
 nightly's four DoH tests pass in WSL, which has no IPv6 route, as on the runners.
 
 Severity was **High**.
+
+---
+
+## 114 — A push client read a PUSH longer than 16,382 octets
+
+*RFC 8765 §6.3.1*:
+
+> Servers MUST NOT generate PUSH messages larger than this.
+
+> If a client receives a PUSH message with a DNS message length larger than
+> 16,382 bytes, this is a fatal error and the client MUST forcibly abort the
+> connection immediately.
+
+"This" is a DNS message of 16,382 octets, counted from the start of the DSO
+header; with the two octets of the length prefix the frame is 16,384. Hermod's
+`DNSPushClient` checks a PUSH for everything else §6.3.1 makes fatal: no change
+at all, a collective removal with RDATA, an add or a removal of type or class
+ANY. It does not check the length. A PUSH of 16,383 octets is read like any
+other, and the session goes on.
+
+**What it costs.** Little in itself: a frame can never be longer than 65,537
+octets, and the client reads it whole either way. The limit is what lets a
+client size its buffer, and a server that breaks it is a server to stop
+talking to; Hermod's keeps talking.
+
+**Repro**: `DnsPushClientTests.A_Fatal_Push_Aborts(a message of 16,383
+octets, §6.3.1)`, red at `de849a23`: one change whose RDATA makes the message
+16,383 octets, which the test asserts before it sends it. The client answers
+nothing and does not end the connection. Beside it, `A_Push_Of_16382_Octets_Is_Read`
+passes: one octet less, and an A record behind it that the client adds.
+
+**The fix**: ⏳ open.
+
+Severity is **Low**.
+
+---
+
+## 115 — A push client answered a SUBSCRIBE, UNSUBSCRIBE or RECONFIRM request from the server with DSOTYPENI
+
+*RFC 8765 §6.2*:
+
+> A server MUST NOT send a SUBSCRIBE request over an existing session from a
+> client. If a server does send a SUBSCRIBE request over a DSO session
+> initiated by a client, this is a fatal error and the client MUST forcibly
+> abort the connection immediately.
+
+*§6.4*, and *§6.5* in the same words for RECONFIRM:
+
+> If a server does send an UNSUBSCRIBE message over a DSO session initiated by
+> a client, or an UNSUBSCRIBE message is sent with the QR bit set indicating
+> that it is a response, this is a fatal error and the receiver MUST forcibly
+> abort the connection immediately.
+
+UNSUBSCRIBE and RECONFIRM are unidirectional besides, and *RFC 8490 §5.4.1*
+says of one sent with a nonzero MESSAGE ID:
+
+> A responder that receives either such malformed message MUST treat it as a
+> fatal error and forcibly abort the connection immediately.
+
+`DNSStreamDSO` answers a request from the server whose Primary TLV it does not
+know with DSOTYPENI (RFC 8490 §5.4.5), and goes on. For a PUSH sent as a
+request it makes an exception where the session carries DNS Push — it knows
+the TLV there, and aborts. SUBSCRIBE, UNSUBSCRIBE and RECONFIRM get no such
+exception: from a server they are taken for unknown TLVs, answered DSOTYPENI,
+and the session goes on. As unidirectional messages from the server, UNSUBSCRIBE
+and RECONFIRM already end the session, because the push client accepts no
+unidirectional message but a PUSH.
+
+**What it costs.** A server that sends what only a client may send is broken,
+and RFC 8765 has the client stop at once rather than talk to it. Hermod's push
+client keeps the session and answers.
+
+**Repro**: three cases of `DnsPushClientTests.A_Fatal_Push_Aborts`, red at
+`de849a23`: a SUBSCRIBE request from the server, an UNSUBSCRIBE request and a
+RECONFIRM request. Each gets a DSOTYPENI response with its MESSAGE ID, and no
+RST. Beside them, an UNSUBSCRIBE and a RECONFIRM sent unidirectionally, and a
+PUSH sent as a request, pass: the client aborts.
+
+The DSO client without DNS Push is not in question. A client that does not
+implement RFC 8765 does not know these TLVs, and DSOTYPENI is its right answer
+(RFC 8490 §5.4.5); `DsoClientTests.An_Unknown_Request_From_The_Server_Is_Answered_DSOTYPENI`
+holds it to that.
+
+**The fix**: ⏳ open.
+
+Severity is **Low**.
 
 ---
 

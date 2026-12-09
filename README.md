@@ -542,9 +542,24 @@ sends, end the connection with an RST. An active subscription keeps a session wi
 inactivity timeout of one second from ending. Hermod passes all of them;
 twelve mutants planted in its push server each fail at least one. With them
 the Server project is 266 ✅ · 0 ❌, and the offline suite 2339 ✅ · 0 ❌ · 4
-skips. The push client (`DNSPushClient`, `DNSPushWatcher`) is next.
+skips.
 
-The suite has found 113 RFC deviations in Hermod. All are fixed;
+The push client follows in 22 cases of `DnsPushClientTests`: `DNSPushClient`
+over a `DNSTCPClient`, against a server the test plays. SUBSCRIBE, UNSUBSCRIBE
+and RECONFIRM are read octet for octet; a PUSH whose second owner name points
+back into the message is read whole; removals one by one and collective take
+records away; changes for another name or type are ignored and the rest
+applied; a refusal waits out its Retry Delay on the session that stayed; a
+PUSH for a subscription just ended is ignored. Seven fatal errors end the
+connection with an RST. Four more should and do not, and they are findings 114
+and 115, red at de849a23 and marked `KnownIssue`: a PUSH of 16,383 octets is
+read like any other, and a SUBSCRIBE, UNSUBSCRIBE or RECONFIRM request from
+the server is answered DSOTYPENI. Thirteen mutants planted in the push client
+each fail at least one of the cases that pass. With them the Client project is
+431 ✅ · 4 ❌, and the offline suite 2357 ✅ · 4 ❌ · 4 skips. `DNSPushWatcher`
+and DNS Push discovery are not yet asked.
+
+The suite has found 115 RFC deviations in Hermod. All but the last two are fixed;
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.
 
