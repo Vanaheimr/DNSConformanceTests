@@ -525,7 +525,24 @@ before it is over, an idle session is closed with a FIN at its inactivity
 timeout, and a quiet one gets its Keepalive at ten seconds. Hermod passes all
 of them; thirteen mutants planted in its client each fail at least one. With
 them the Client project is 413 ✅ · 0 ❌, and the offline suite 2323 ✅ · 0 ❌ ·
-4 skips. DNS Push (RFC 8765) is next.
+4 skips.
+
+DNS Push Notifications (RFC 8765) on the server come in 16 cases of
+`DnsPushServerTests`, over TLS as §5 requires. A PUSH is judged by what it
+does to a client's copy of the answer set, so a removal may come record by
+record or as a collective one, and its names are read compressed against the
+whole message, as §6.3.1 recommends and Hermod does. A SUBSCRIBE is answered
+and followed by the records there are; records added or removed later are
+pushed; a name without records is subscribed rather than NXDOMAIN and pushed
+when it gets one; type ANY gets every type; a name outside the zone is
+NOTAUTH; plain TCP gets no subscription unless the server is told to allow
+it. An UNSUBSCRIBE ends the pushes and not the session, one that matches
+nothing is ignored. A duplicate SUBSCRIBE, and five messages a client never
+sends, end the connection with an RST. An active subscription keeps a session with an
+inactivity timeout of one second from ending. Hermod passes all of them;
+twelve mutants planted in its push server each fail at least one. With them
+the Server project is 266 ✅ · 0 ❌, and the offline suite 2339 ✅ · 0 ❌ · 4
+skips. The push client (`DNSPushClient`, `DNSPushWatcher`) is next.
 
 The suite has found 113 RFC deviations in Hermod. All are fixed;
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and

@@ -401,6 +401,12 @@ round-trip where supported.
 | 8490 §5.3, §5.4.5, §5.4.6, §5.5.2, §7.1, §7.2.1 | the fatal errors are a TCP RST with nothing answered before it, as §5.3 defines "forcibly abort": an unrecognized Primary TLV in a unidirectional message, a Keepalive with MESSAGE ID zero, a Retry Delay from a client as a request or unidirectional, a response with MESSAGE ID zero or to no request, and an edns-tcp-keepalive option on a session — the same query answered on a connection without a session as the control | ✅ |
 | 8490 §6.4.1 | a client that stays past an inactivity timeout of one second is forcibly aborted, after five seconds, the greater of five seconds and twice the timeout | ✅ |
 | 8490 §6.6.1, §6.6.1.1, §7.2.1 | a server that stops sends a Retry Delay, unidirectional with MESSAGE ID zero and the configured delay, and answers no request that arrives after it | ✅ |
+| 8765 §6.2.1, §6.2.2, §6.3, §6.3.1 | DNS Push Notifications over TLS, judged by what a PUSH does to a client's copy of the answer set, so that a removal may be one record at a time or collective: a SUBSCRIBE is answered NOERROR with its MESSAGE ID, the counts zero and no SUBSCRIBE TLV, and followed by a PUSH of the records there are — MESSAGE ID zero, at least one change, names compressed against the message as §6.3.1 recommends, no type or class ANY in an add or a single removal, no more than 16,382 octets; records added or removed later are pushed | ✅ |
+| 8765 §6.2.1, §6.2.2 | a name without records is subscribed, not NXDOMAIN, and pushed when it gets one; a subscription of type ANY gets every type's changes; a name outside the zone is NOTAUTH | ✅ |
+| 8765 §5, §7 | no subscription over plain TCP — the same SUBSCRIBE to a server told to allow it as the control | ✅ |
+| 8765 §6.4, §6.4.1 | an UNSUBSCRIBE is not answered and ends the pushes, not the session — a change pushed before it as the control; one that matches no subscription is ignored, and the subscription that is active stays so | ✅ |
+| 8765 §6.2, §6.2.1, §6.3, §6.4, §6.5, 8490 §5.4.1 | the fatal errors are an RST with nothing before it: a duplicate SUBSCRIBE in other letters, an UNSUBSCRIBE with a MESSAGE ID, a SUBSCRIBE, UNSUBSCRIBE or RECONFIRM with QR set, a PUSH from the client | ✅ |
+| 8490 §6.2, 8765 §6.2.1 | an active subscription is an active operation: a session with an inactivity timeout of one second is not ended seven seconds after the subscription | ✅ |
 
 ### 4.6 Secure transports (`DNSConformance.SecureTransports.Tests`)
 
