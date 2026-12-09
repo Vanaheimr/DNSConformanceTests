@@ -1,5 +1,5 @@
-; File written on Wed Oct 28 02:00:01 2026
-; dnssec-signzone version 9.20.29-1~deb13u1-Debian
+; File written on Wed Dec  9 19:35:42 2026
+; dnssec-signzone version 9.20.30-1~deb13u1-Debian
 ecdsap384.dnssec.test.	3600	IN SOA	ns1.ecdsap384.dnssec.test. hostmaster.ecdsap384.dnssec.test. (
 					2026072502 ; serial
 					7200       ; refresh (2 hours)
@@ -8,110 +8,110 @@ ecdsap384.dnssec.test.	3600	IN SOA	ns1.ecdsap384.dnssec.test. hostmaster.ecdsap3
 					3600       ; minimum (1 hour)
 					)
 			3600	RRSIG	SOA 14 3 3600 (
-					20261127000000 20261028000000 46404 ecdsap384.dnssec.test.
-					jckmLWBKVq7agkfh9wcD+FImsE/aUgYrLgXK
-					2FTS7wS3J5Of7WU6lp7dGjEa8YLwQHn9snt1
-					8qjyQlm+vQ/85eT7CQpjmqaa0RJe7mVVcKg5
-					jCFShUF53kRfW/lJ6CJ7 )
+					20270108173542 20261209173542 24707 ecdsap384.dnssec.test.
+					JPG1q5tuenXqSht4++TQCtGQ35jkP9Zhg8Eq
+					93YKk6DpUgiIZ76xwITWWGJEXpcEsx7dwe2G
+					5Q+O/TR+XSOiyqEoLiKyOwjAJclzBPqsn+x8
+					4BdBOup5vR4v2Yu0wgZ/ )
 			3600	NS	ns1.ecdsap384.dnssec.test.
 			3600	RRSIG	NS 14 3 3600 (
-					20261127000000 20261028000000 46404 ecdsap384.dnssec.test.
-					rKRI9YcW1Qo62IHqdQncRYkfp99IfwSTArrs
-					ySWlcb634YRKqubTT3m+uu1CX00OeOO1hHAJ
-					FR0wofUQn2dGXl8LoxKX1AZYh75x1Z0ppkuQ
-					92W0Q2gP63C6aFtq3H9s )
+					20270108173542 20261209173542 24707 ecdsap384.dnssec.test.
+					qzrrtBFVt90P9vBkK1HE2RJ8dg4d67YeYHNp
+					KT/QgDZHXrFWyv5+4Hly2sSUdJmDD+rikLR/
+					bHRkoKb3voTZbM8DzkVoYcTwC8lqbNZvld+O
+					5uSlr4GSnoEZ8MnZOeka )
 			3600	NSEC	a.ecdsap384.dnssec.test. NS SOA RRSIG NSEC DNSKEY
 			3600	RRSIG	NSEC 14 3 3600 (
-					20261127000000 20261028000000 46404 ecdsap384.dnssec.test.
-					1eD0whQuvPDAaFeGG9x0fYvxZ7tOuuShmual
-					2k5sA8FasvipEQBuUq5l7YWIdUrT5BfiLQ/7
-					ZvibflOhOUrRv5dAxoEhQl9yUsuY0cCffps5
-					UtukZeeRZmPmQywFY6nR )
+					20270108173542 20261209173542 24707 ecdsap384.dnssec.test.
+					5WpjZQ74/tjKlm9Wde5VS1frjVoPPakeBLFH
+					TOd/g1iyZFS0KyfW1/oC7wQzNAE8k0vbR8CT
+					6tXhb1ScPHVy9omdeUZuCGPmDIUm6HbFKihr
+					IlmUHPw3clgwahgiYwV2 )
 			3600	DNSKEY	256 3 14 (
-					0jXhSgkRP+gVMxIrQK9mieWYCU7j1zTIAi+N
-					so5dgBPhEac+xsuk8aK/EqhuU50EW8fas0Nj
-					5jkOnAH+gjy7HARt1XHdB4+rwL3fOOXLcFMy
-					+cOEZAOfP6tPWsxt3DMR
-					) ; ZSK; alg = ECDSAP384SHA384 ; key id = 46404
+					zChL9LzQeQdiEU6mrYBsJXk8yX9jlpeq3m3g
+					h/3p2qkqb2RYWzt798cwNl6KcssASxVUMyna
+					8ZEhUQULEr7J45d+UCAklpZi6VAhf1EnqoGu
+					L8hyR4rUszfcq5FyjWX/
+					) ; ZSK; alg = ECDSAP384SHA384 ; key id = 24707
 			3600	DNSKEY	257 3 14 (
-					TwAXqU9hCoN+7ltpAj/MHbYR6Yqlu4Vuv8Ux
-					a17HOs7BeXgKaUqx4Vq5FQIoCmG3qh9Cf3FL
-					P/BqRj1JmErzHn5RPt03A0SxDNqHB0wYw2NN
-					Gnbbm1aQ2Yo3ksL2hEHn
-					) ; KSK; alg = ECDSAP384SHA384 ; key id = 941
+					/1eC58EGM5s3PIJq1m4HhFD/f8oMy/JlVp1/
+					pf6j4ndnr84D6HG97vDs3Qr7+9yjGqVVe465
+					Q6VxsxCyQGWNtB+P/bKLDSnylVmf1BfiLGRt
+					nA5e5EIzoiQOjCRxb58r
+					) ; KSK; alg = ECDSAP384SHA384 ; key id = 20465
 			3600	RRSIG	DNSKEY 14 3 3600 (
-					20261127000000 20261028000000 941 ecdsap384.dnssec.test.
-					9ld9wKU9KwR1/AAGW4orxeorH/L0O5N4viuB
-					DbUOpR5M1oGhbajmhOaRAy6CqSqnNmQTeqkT
-					TwBzQDsF0gx8iJVpLizQy1T0M1NMhmxMw1G3
-					TqNq0c8IeiHChorsPndt )
+					20270108173542 20261209173542 20465 ecdsap384.dnssec.test.
+					lZUhSA/Af/hHT8AswYByEMq071XMEYFF/fYY
+					/s/c0WoSDkHOCXM4gj3744BjILVsirOORQoO
+					jrWwN34ATF/m7Fcd598dkk2uH048Oli9uIge
+					sr/Kl030MYuqexvjb7KL )
 a.ecdsap384.dnssec.test. 3600	IN A	192.0.2.13
 			3600	RRSIG	A 14 4 3600 (
-					20261127000000 20261028000000 46404 ecdsap384.dnssec.test.
-					1GTk9WzCb34WDHOFfjIxHxip+ijGjSFgwEvQ
-					gjcTBxECIwMZT1iBffrc+Q6s6nfI+WrirhNZ
-					/QfScrzs05LFXZetCY2eSkK6Odh+Cb4jFyT8
-					4FBV4VDA816KuvqcD6ep )
+					20270108173542 20261209173542 24707 ecdsap384.dnssec.test.
+					aIpuTKtr6Wk7y3L3iL8zoQ8iSYy+0Pn9KxWQ
+					wKK2tw5YpEQKEc7p/QAjX1QIfWGiMP/H0kLZ
+					PPk9tR6MJxgiHpsiNvtwHbP6J7vVwh/RoPii
+					KtnEmcDyTWUckFtBnxMY )
 			3600	NSEC	aaaa.ecdsap384.dnssec.test. A RRSIG NSEC
 			3600	RRSIG	NSEC 14 4 3600 (
-					20261127000000 20261028000000 46404 ecdsap384.dnssec.test.
-					sOQv+0tu00MGhsdTK+jnWbEMBY8iG1UDRTpF
-					iA3joD4bYtwBslxRyrNWbtAvR0EsyhSVfsOL
-					KqBqnZm/a/A437scYGt6wsrQjsPk52gTV9Lj
-					fsJHEVRqOcrP+VfSyXJ9 )
+					20270108173542 20261209173542 24707 ecdsap384.dnssec.test.
+					T2S1Ph1EV25RtC4H7tV7jp/2KBDbjexjGZyI
+					c6NM5nuUOMH1qJr43ReYPZPj16xizLVjYSOy
+					dx8OEITa50bDGgIAA4Thw66jZdZtW4ukATQ2
+					e7udVR88/ofoYa7JmWyq )
 aaaa.ecdsap384.dnssec.test. 3600 IN AAAA 2001:db8::13
 			3600	RRSIG	AAAA 14 4 3600 (
-					20261127000000 20261028000000 46404 ecdsap384.dnssec.test.
-					uu4YnqysN50OLPr9Koa/DVvMWSVgUhQSN64T
-					sPWxh4Ehg+4XA2H1YbVuQUZbOjqEGw8jCzsy
-					MMpObj6CO5tYbQLurGQqD84AQRc1w/hX1WxD
-					HqUvv8DLYPl85ubC5n50 )
+					20270108173542 20261209173542 24707 ecdsap384.dnssec.test.
+					M26XDXsBQruG3Aw7wvgOJpuk+NHym7pJEGgd
+					yPjQzJKKgMxOGoxXlIVxugSaM82lQk0TPo4/
+					Cu2Zfz59ZsJlHFMvg8qPdEAYx6fEaINnNK+e
+					HI/mSnUpyMmqW2JSPt/P )
 			3600	NSEC	ns1.ecdsap384.dnssec.test. AAAA RRSIG NSEC
 			3600	RRSIG	NSEC 14 4 3600 (
-					20261127000000 20261028000000 46404 ecdsap384.dnssec.test.
-					TIOlaISA6rIJJ0LxL46jPY1SnAYBTFRj5A3w
-					ABVwyJNU1r/D6j/ZYuqcOYqds44XYyHgolvH
-					p5Z6VpMr4efbFxNfuJk0fD4YVpsudumFZytd
-					wsj4Ky7opSLKG3LH6VFJ )
+					20270108173542 20261209173542 24707 ecdsap384.dnssec.test.
+					OvNeHKhV3hvEgweyElHNf8sYFdhp7bY+CE+K
+					OnwUygnF1vnqEik14CRqLqXzeL8Y0pIkgadu
+					crYTqH0l9HJtxdEOin3D6sa9nW4ZUOhG7AxH
+					w3lm9SKMjLrvZ0M+QAqx )
 ns1.ecdsap384.dnssec.test. 3600	IN A	192.0.2.54
 			3600	RRSIG	A 14 4 3600 (
-					20261127000000 20261028000000 46404 ecdsap384.dnssec.test.
-					Ioiksc8EpZ6cTIHOeIzC2KDuf0gIR8Q2MhUJ
-					Im9eJVNDNJG5bAju5tNhEHCBFSmuUQxY2qH/
-					I9JWkJhG5ffL1fM2T5Z5HOQNUPnxj7eFfTRP
-					nd0PL5X4dWLUcsLXI00N )
+					20270108173542 20261209173542 24707 ecdsap384.dnssec.test.
+					FCvWDZ8mrEVnw1FbIXUBYK7AuUd8phg3g5bi
+					J5RW525jGZRzGVcJULeEnIiKP9uVbYNRQ1nY
+					G0rq3G2oRdl6mo2SZroQHLAuY/i86QlhAkPi
+					iDwOIZS+yaE9Z7KuDm4K )
 			3600	NSEC	txt.ecdsap384.dnssec.test. A RRSIG NSEC
 			3600	RRSIG	NSEC 14 4 3600 (
-					20261127000000 20261028000000 46404 ecdsap384.dnssec.test.
-					bJ8/AFYVZdgrXNpeBjOvY4WiMZXbYQmpnzza
-					XEl/KKWJKZ7isD/fK7nGyIav2/IPrV369Xyq
-					kVJp4JtliouxaCYfrZTxUhMLzTOsle3OM26m
-					WQm1Q/2rsTJMPJwpvkVN )
+					20270108173542 20261209173542 24707 ecdsap384.dnssec.test.
+					c01hDq9g8NF7cEhBlZn/mvBfr9rrh0ZH2D6Z
+					EEQRIXhkfLMDcMytw8zJWfM2FMtJPh4wdNL/
+					RAVP1usNdJuWXkEESj5z2yaU7j69UfNnb6ch
+					Cr+ryvDy8y87SIBeWxWK )
 txt.ecdsap384.dnssec.test. 3600	IN TXT	"signed by BIND with ECDSA P-384"
 			3600	RRSIG	TXT 14 4 3600 (
-					20261127000000 20261028000000 46404 ecdsap384.dnssec.test.
-					0bqielC3A6ei4irAWbQIcmB+5l2NKXRovGTa
-					R/la9vXIXy2a9vILCYQ4EyREy3DUvZVGvis/
-					WgU+NEUo7XFwl84gnZ51i/qLO36yAxcnPOjO
-					YwDkVaU+wn0FxfPuOk3s )
+					20270108173542 20261209173542 24707 ecdsap384.dnssec.test.
+					3los47qMCXOHVGJUPhbe6Ypj2HGmEcwxKz8k
+					5H+NlmcXgMDOfcnjTqESiVAmZc+yGw6/fJ9I
+					IOrTQ4lAU4K6sM3HAel2nv2LQPUwGaFQzqQ1
+					/Vc2AUIUbXzd3gZZAIbN )
 			3600	NSEC	*.wild.ecdsap384.dnssec.test. TXT RRSIG NSEC
 			3600	RRSIG	NSEC 14 4 3600 (
-					20261127000000 20261028000000 46404 ecdsap384.dnssec.test.
-					hti+BvyQH7D6bMivmKKsRDxMTdGDiPqpSFNs
-					9J/zKo2z4JI8iYV6HpCfDln3LJ/rnzWhQUmi
-					HuWebPBxSmYFOJiDKUXBtzZ5BtKXtf0Dk2US
-					EI0Bnk3+5nFOHwUfCVKd )
+					20270108173542 20261209173542 24707 ecdsap384.dnssec.test.
+					4ILGPF5WnwhMdQK/xUc0BbU835erHEloOMuE
+					MmmyMz64/cgOpauJx163R/W7ocI2cHWU7M5u
+					3ZsOFhbM6aaWzbGUOCiV59ahY/xMzcy3kA6s
+					LBTYQ94mywaECBI73Sni )
 *.wild.ecdsap384.dnssec.test. 3600 IN A	192.0.2.77
 			3600	RRSIG	A 14 4 3600 (
-					20261127000000 20261028000000 46404 ecdsap384.dnssec.test.
-					Fi8T7LeDebimWB6fDozfxYP75oNftTbzJkK0
-					kW2qk4nqk498GxSECqElL+Zb/Mvt+Sv/M4ya
-					C2xR2CfFxLRp5zUnpdCkttinC3A9c7cPLtnz
-					tf+7qmvWrP7zfUEiNvQ0 )
+					20270108173542 20261209173542 24707 ecdsap384.dnssec.test.
+					MHCQXC8PP8DaJ3bPSbN6focLdw77Ko9gQ9HU
+					PqJ4Y4Kc09QKnnDt5eSo+pfOcoJzVCmmaf6/
+					Ds/ZQm6MBzUMOKzvZC+nyJkmDYRH/GuticNP
+					ZheTXvus/CTbnJvkc7fE )
 			3600	NSEC	ecdsap384.dnssec.test. A RRSIG NSEC
 			3600	RRSIG	NSEC 14 4 3600 (
-					20261127000000 20261028000000 46404 ecdsap384.dnssec.test.
-					65hVN9+ibzLCOdGjVO92QXSIy/FaX3R9PA8q
-					9upRyfyz9bXMoEQXKmwcg1L1XFugpCzrz3Vh
-					eXvdBgZc7wuS8dhx3/b2gzp4R99N1J7LoQCG
-					MIi+VZrPWB8TvxXvMwE6 )
+					20270108173542 20261209173542 24707 ecdsap384.dnssec.test.
+					1T47HJ2lgHK9dH38+QUG4eiO/cudLK4uyeHD
+					N5i3Wx4qfobYK0bGZOJlMCanLEbl2rfxJvsE
+					oS7ZR6/aksos1WmpKsmbojYb6HiF+KGdAFvH
+					VHEluqTXHRocCOHAaVdn )
