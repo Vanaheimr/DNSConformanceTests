@@ -388,6 +388,12 @@ round-trip where supported.
 | 6762 §22.1 | every link-local name is NXDOMAIN by default, also with a record configured at it, and with an SOA (finding 108); a server told to serves them from its zone | ✅ |
 | 2931 §3.1 | SIG(0): a signed query verified before it is served, a bad one refused NOTAUTH, an unsigned one still served, over UDP and TCP alike | ✅ |
 | 2931 §3.2 | a signed query ignored without error when no key is configured; a message carrying both a TSIG and a SIG(0) refused | ✅ |
+| 8490 §5.1, §5.4, §5.4.1, §7.1 | DNS Stateful Operations, in octets the suite builds and reads (`RawDsoMessage`, `RawStreamConnection`): a Keepalive request is answered with QR one, OPCODE 6, its MESSAGE ID, NOERROR, Z and the four counts zero, and exactly one Keepalive TLV, first, whose keepalive interval is ten seconds at least (§6.5.2). The session still answers ordinary queries, and Z bits set in a request are ignored and sent back as zero | ✅ |
+| 8490 §5.1.1, §5 | a server without DSO answers NOTIMP and goes on answering queries on that connection; a Keepalive over UDP establishes nothing | ✅ |
+| 8490 §5.4, §5.4.5, §7.3 | the errors that are answered: any of the four counts not zero is FORMERR; an unrecognized Primary TLV is DSOTYPENI with its MESSAGE ID and without a copy of the TLV; an unrecognized Additional TLV is ignored; padding in a request, of octets that are not zero, means padding in its response | ✅ |
+| 8490 §5.3, §5.4.5, §5.4.6, §5.5.2, §7.1, §7.2.1 | the fatal errors are a TCP RST with nothing answered before it, as §5.3 defines "forcibly abort": an unrecognized Primary TLV in a unidirectional message, a Keepalive with MESSAGE ID zero, a Retry Delay from a client as a request or unidirectional, a response with MESSAGE ID zero or to no request, and an edns-tcp-keepalive option on a session — the same query answered on a connection without a session as the control | ✅ |
+| 8490 §6.4.1 | a client that stays past an inactivity timeout of one second is forcibly aborted, after five seconds, the greater of five seconds and twice the timeout | ✅ |
+| 8490 §6.6.1, §6.6.1.1, §7.2.1 | a server that stops sends a Retry Delay, unidirectional with MESSAGE ID zero and the configured delay, and answers no request that arrives after it | ✅ |
 
 ### 4.6 Secure transports (`DNSConformance.SecureTransports.Tests`)
 

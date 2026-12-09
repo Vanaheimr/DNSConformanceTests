@@ -497,6 +497,23 @@ the DNS code — DNS Stateful Operations (RFC 8490), DNS Push Notifications (RFC
 8765), serving stale data, a forwarding handler and sockets handed over by
 systemd — is not yet asked by any test here.
 
+The first of it is now: DNS Stateful Operations on the server (RFC 8490), in
+21 cases of `DsoServerTests` that build every DSO message and read every
+answer themselves. A Keepalive request is answered as §5.4 and §7.1 say, down
+to the Z bits and the four counts; a count that is not zero is FORMERR, an
+unknown Primary TLV DSOTYPENI without a copy of it, an unknown Additional TLV
+ignored, and padding answered with padding. Seven fatal errors end the
+connection with a TCP RST and nothing before it, which is what §5.3 calls a
+forcible abort, and so does a client past its inactivity timeout, after five
+seconds: a server that closed with a FIN would fail all eight. A server that
+stops sends a Retry Delay and ignores what comes after it. Hermod passes all
+of them; seven mutants planted in its server — a FIN for the RST, NOERROR for
+DSOTYPENI, padding not mirrored, the keepalive option or a Retry Delay or an
+unknown unidirectional message or a stray response let through — each fail at
+least one. With them the Server project is 250 ✅ · 0 ❌, and the offline suite
+2306 ✅ · 0 ❌ · 4 skips. The client's side of DSO and DNS Push (RFC 8765) are
+next.
+
 The suite has found 113 RFC deviations in Hermod. All are fixed;
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.

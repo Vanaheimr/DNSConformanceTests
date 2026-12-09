@@ -74,6 +74,23 @@ public sealed class HermodServerFixtureOptions
     /// </summary>
     public Boolean               ServeLinkLocalNames { get; init; }
 
+    /// <summary>
+    /// DNS Stateful Operations (RFC 8490). Each one left null keeps the
+    /// server's own default.
+    /// </summary>
+    public Boolean?              EnableDSO              { get; init; }
+    public TimeSpan?             DSOInactivityTimeout   { get; init; }
+    public TimeSpan?             DSOKeepaliveInterval   { get; init; }
+    public TimeSpan?             DSORetryDelayOnStop    { get; init; }
+    public TimeSpan?             DSOStopGracePeriod     { get; init; }
+
+    /// <summary>
+    /// DNS Push Notifications (RFC 8765), and whether over plain TCP as well
+    /// as over TLS. Null keeps the server's own default.
+    /// </summary>
+    public Boolean?              EnableDNSPush          { get; init; }
+    public Boolean?              DNSPushOverTCP         { get; init; }
+
 }
 
 
@@ -115,6 +132,8 @@ public sealed class HermodServerFixture : IAsyncDisposable
         var bindAddress  = Options.BindAllInterfaces
                                ? IPv4Address.Any
                                : IPv4Address.Localhost;
+
+        var defaults     = new DNSServerOptions();
 
         var certificate  = Options.EnableTls
                                ? Options.Certificate ?? TestCertificate.CreateServerCertificate()
@@ -168,7 +187,15 @@ public sealed class HermodServerFixture : IAsyncDisposable
                                  TSIGKeys              = Options.TSIGKeys,
 
                                  SIG0Keys              = Options.SIG0Keys,
-                                 SIG0ResponseKey       = Options.SIG0ResponseKey
+                                 SIG0ResponseKey       = Options.SIG0ResponseKey,
+
+                                 EnableDSO             = Options.EnableDSO            ?? defaults.EnableDSO,
+                                 DSOInactivityTimeout  = Options.DSOInactivityTimeout ?? defaults.DSOInactivityTimeout,
+                                 DSOKeepaliveInterval  = Options.DSOKeepaliveInterval ?? defaults.DSOKeepaliveInterval,
+                                 DSORetryDelayOnStop   = Options.DSORetryDelayOnStop  ?? defaults.DSORetryDelayOnStop,
+                                 DSOStopGracePeriod    = Options.DSOStopGracePeriod   ?? defaults.DSOStopGracePeriod,
+                                 EnableDNSPush         = Options.EnableDNSPush        ?? defaults.EnableDNSPush,
+                                 DNSPushOverTCP        = Options.DNSPushOverTCP       ?? defaults.DNSPushOverTCP
 
                              }
 
