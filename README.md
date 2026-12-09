@@ -510,9 +510,22 @@ stops sends a Retry Delay and ignores what comes after it. Hermod passes all
 of them; seven mutants planted in its server — a FIN for the RST, NOERROR for
 DSOTYPENI, padding not mirrored, the keepalive option or a Retry Delay or an
 unknown unidirectional message or a stray response let through — each fail at
-least one. With them the Server project is 250 ✅ · 0 ❌, and the offline suite
-2306 ✅ · 0 ❌ · 4 skips. The client's side of DSO and DNS Push (RFC 8765) are
-next.
+least one. With them the Server project is 250 ✅ · 0 ❌.
+
+The client's side of DSO follows in 17 cases of `DsoClientTests`, in which the
+test plays the server message by message on a `ScriptedDsoServer`. The
+Keepalive that asks for a session is read octet for octet, and the timeouts
+the server grants are the ones kept. After NOTIMP no DSO message goes out
+again, and plain DNS goes on. Seven fatal errors of the server's end the
+connection with an RST, a keepalive interval of 9,999 ms among them and
+10,000 ms the control; an unknown request is answered DSOTYPENI, a Keepalive
+from the server not at all, and no edns-tcp-keepalive option leaves once a
+session is asked for. A Retry Delay is followed by a FIN and by no connection
+before it is over, an idle session is closed with a FIN at its inactivity
+timeout, and a quiet one gets its Keepalive at ten seconds. Hermod passes all
+of them; thirteen mutants planted in its client each fail at least one. With
+them the Client project is 413 ✅ · 0 ❌, and the offline suite 2323 ✅ · 0 ❌ ·
+4 skips. DNS Push (RFC 8765) is next.
 
 The suite has found 113 RFC deviations in Hermod. All are fixed;
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and

@@ -98,6 +98,42 @@ public sealed class RawStreamConnection : IAsyncDisposable
 
 
     /// <summary>
+    /// The server's end of a connection a listener accepted.
+    /// </summary>
+    public static RawStreamConnection Accepted(TcpClient Tcp)
+    {
+        Tcp.NoDelay = true;
+        return new RawStreamConnection(Tcp, Tcp.GetStream());
+    }
+
+
+    /// <summary>
+    /// Close gracefully: a FIN (RFC 8490 §5.3). The connection still reads
+    /// what the other side sends until it closes too.
+    /// </summary>
+    public void CloseGracefully()
+    {
+        try { tcp.Client.Shutdown(SocketShutdown.Send); }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException) { }
+    }
+
+    /// <summary>
+    /// Forcibly abort: a TCP RST (RFC 8490 §5.3). The socket itself is closed
+    /// with a linger time of zero; closing the stream around it would shut it
+    /// down first, and the shutdown sends a FIN.
+    /// </summary>
+    public void Reset()
+    {
+        try
+        {
+            tcp.Client.LingerState = new LingerOption(true, 0);
+            tcp.Client.Close(0);
+        }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException) { }
+    }
+
+
+    /// <summary>
     /// Send one message with its two-octet length prefix, in one write.
     /// Whether it could be written at all.
     /// </summary>
