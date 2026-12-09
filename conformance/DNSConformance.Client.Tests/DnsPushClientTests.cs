@@ -513,26 +513,22 @@ public class DnsPushClientTests
 
         // One change whose RDATA makes the message 16,383 octets.
         yield return new TestCaseData((Func<Byte[]>) (() => Push(Change(Whole(Name), 10, RawDnsClass.IN, 300, new Byte[16_383 - 16 - Whole(Name).Length - 10]))))
-                         .SetName("A_Fatal_Push_Aborts(a message of 16,383 octets, §6.3.1)")
-                         .SetCategory(TestCategories.KnownIssue);  // finding 114
+                         .SetName("A_Fatal_Push_Aborts(a message of 16,383 octets, §6.3.1)");
 
         yield return new TestCaseData((Func<Byte[]>) (() => RawDsoMessage.Request(0x2222, new RawDsoTlv(RawDsoType.Push, Change(Whole(Name), RawDnsType.A, RawDnsClass.IN, 300, IPv4("192.0.2.1"))))))
                          .SetName("A_Fatal_Push_Aborts(a PUSH with a MESSAGE ID, §6.3.1)");
 
         yield return new TestCaseData((Func<Byte[]>) (() => RawDsoMessage.Request(0x2223, RawDsoTlv.Subscribe(Name, RawDnsType.A))))
-                         .SetName("A_Fatal_Push_Aborts(a SUBSCRIBE from the server, §6.2)")
-                         .SetCategory(TestCategories.KnownIssue);  // finding 115
+                         .SetName("A_Fatal_Push_Aborts(a SUBSCRIBE from the server, §6.2)");
 
         yield return new TestCaseData((Func<Byte[]>) (() => RawDsoMessage.Unidirectional(RawDsoTlv.Unsubscribe(1))))
                          .SetName("A_Fatal_Push_Aborts(an UNSUBSCRIBE from the server, §6.4)");
 
         yield return new TestCaseData((Func<Byte[]>) (() => RawDsoMessage.Request(0x2224, RawDsoTlv.Unsubscribe(1))))
-                         .SetName("A_Fatal_Push_Aborts(an UNSUBSCRIBE request from the server, §6.4)")
-                         .SetCategory(TestCategories.KnownIssue);  // finding 115
+                         .SetName("A_Fatal_Push_Aborts(an UNSUBSCRIBE request from the server, §6.4)");
 
         yield return new TestCaseData((Func<Byte[]>) (() => RawDsoMessage.Request(0x2225, RawDsoTlv.Reconfirm(Name, RawDnsType.A, RawDnsClass.IN, IPv4("192.0.2.1")))))
-                         .SetName("A_Fatal_Push_Aborts(a RECONFIRM request from the server, §6.5)")
-                         .SetCategory(TestCategories.KnownIssue);  // finding 115
+                         .SetName("A_Fatal_Push_Aborts(a RECONFIRM request from the server, §6.5)");
 
         yield return new TestCaseData((Func<Byte[]>) (() => RawDsoMessage.Unidirectional(RawDsoTlv.Reconfirm(Name, RawDnsType.A, RawDnsClass.IN, IPv4("192.0.2.1")))))
                          .SetName("A_Fatal_Push_Aborts(a RECONFIRM from the server, §6.5)");

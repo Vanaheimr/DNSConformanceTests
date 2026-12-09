@@ -551,15 +551,17 @@ back into the message is read whole; removals one by one and collective take
 records away; changes for another name or type are ignored and the rest
 applied; a refusal waits out its Retry Delay on the session that stayed; a
 PUSH for a subscription just ended is ignored. Seven fatal errors end the
-connection with an RST. Four more should and do not, and they are findings 114
-and 115, red at de849a23 and marked `KnownIssue`: a PUSH of 16,383 octets is
-read like any other, and a SUBSCRIBE, UNSUBSCRIBE or RECONFIRM request from
-the server is answered DSOTYPENI. Thirteen mutants planted in the push client
-each fail at least one of the cases that pass. With them the Client project is
-431 ✅ · 4 ❌, and the offline suite 2357 ✅ · 4 ❌ · 4 skips. `DNSPushWatcher`
+connection with an RST. Four more should and did not, and they are findings
+114 and 115, red at de849a23 and passing from 1cbbfbc2 on: a PUSH of 16,383
+octets was read like any other, and a SUBSCRIBE, UNSUBSCRIBE or RECONFIRM
+request from the server was answered DSOTYPENI. Hermod 1cbbfbc2 ends the
+connection for both, and the pin moved to it. Thirteen mutants planted in the
+push client each fail at least one of the cases that passed before. With them
+the Client project is 435 ✅ · 0 ❌, and the offline suite 2361 ✅ · 0 ❌ · 4
+skips. `DNSPushWatcher`
 and DNS Push discovery are not yet asked.
 
-The suite has found 115 RFC deviations in Hermod. All but the last two are fixed;
+The suite has found 115 RFC deviations in Hermod. All are fixed;
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.
 
