@@ -51,14 +51,55 @@ public sealed record RawDsoTlv(UInt16 Type, Byte[] Data)
     public static RawDsoTlv Padding(Int32 Octets, Byte Fill = 0x00)
         => new (RawDsoType.EncryptionPadding, Enumerable.Repeat(Fill, Octets).ToArray());
 
+    /// <summary>
+    /// The SUBSCRIBE TLV (RFC 8765 §6.2.1): NAME, TYPE and CLASS, the name
+    /// uncompressed.
+    /// </summary>
+    public static RawDsoTlv Subscribe(String Name, UInt16 Type, UInt16 Class = RawDnsClass.IN)
+        => new (RawDsoType.Subscribe, [.. RawDnsWriter.NameBytes(Name), .. BigEndian16(Type), .. BigEndian16(Class)]);
+
+    /// <summary>
+    /// The UNSUBSCRIBE TLV (RFC 8765 §6.4.1): the MESSAGE ID of the SUBSCRIBE.
+    /// </summary>
+    public static RawDsoTlv Unsubscribe(UInt16 SubscribeMessageId)
+        => new (RawDsoType.Unsubscribe, BigEndian16(SubscribeMessageId));
+
+    /// <summary>
+    /// The RECONFIRM TLV (RFC 8765 §6.5.1): NAME, TYPE, CLASS and RDATA.
+    /// </summary>
+    public static RawDsoTlv Reconfirm(String Name, UInt16 Type, UInt16 Class, Byte[] RData)
+        => new (RawDsoType.Reconfirm, [.. RawDnsWriter.NameBytes(Name), .. BigEndian16(Type), .. BigEndian16(Class), .. RData]);
+
     public UInt32 U32At(Int32 Offset)
         => (UInt32) (Data[Offset] << 24 | Data[Offset + 1] << 16 | Data[Offset + 2] << 8 | Data[Offset + 3]);
+
+    private static Byte[] BigEndian16(UInt16 Value)
+        => [(Byte) (Value >> 8), (Byte) Value];
 
     private static Byte[] BigEndian(UInt32 Value)
         => [(Byte) (Value >> 24), (Byte) (Value >> 16), (Byte) (Value >> 8), (Byte) Value];
 
     public override String ToString()
         => $"TLV 0x{Type:X4} ({Data.Length} octets)";
+
+}
+
+
+/// <summary>
+/// One change notification of a PUSH (RFC 8765 §6.3.1). A TTL below 2^31
+/// adds the record, 0xFFFFFFFF removes it, 0xFFFFFFFE removes a collection.
+/// </summary>
+public sealed record RawPushChange(RawName Name, UInt16 Type, UInt16 Class, UInt32 Ttl, Byte[] RData)
+{
+
+    public const UInt32 RemoveOne         = 0xFFFFFFFF;
+    public const UInt32 RemoveCollective  = 0xFFFFFFFE;
+
+    public Boolean IsAdd
+        => Ttl <= 0x7FFFFFFF;
+
+    public override String ToString()
+        => $"{Name.Presentation} {Type} {Class} TTL 0x{Ttl:X8} RDATA {Convert.ToHexString(RData)}";
 
 }
 
@@ -87,6 +128,59 @@ public sealed class RawDsoMessage
     public required UInt16                   NsCount    { get; init; }
     public required UInt16                   ArCount    { get; init; }
     public required IReadOnlyList<RawDsoTlv> Tlvs       { get; init; }
+
+    /// <summary>
+    /// The message as it was read, which compression pointers point into.
+    /// </summary>
+    public Byte[] Wire { get; init; } = [];
+
+    /// <summary>
+    /// The change notifications of a PUSH (RFC 8765 §6.3.1), each laid out
+    /// like a resource record, read from the PUSH TLV that is the Primary
+    /// TLV. Names may be compressed "with offsets relative to the beginning
+    /// of the DNS message" (§6.3.1), so they are read from <see cref="Wire"/>.
+    /// Throws when one runs past the TLV.
+    /// </summary>
+    public IReadOnlyList<RawPushChange> PushChanges()
+    {
+
+        if (PrimaryTlv?.Type != RawDsoType.Push)
+            throw new InvalidOperationException($"not a PUSH: {this}");
+
+        var changes = new List<RawPushChange>();
+        var offset  = 16;
+        var end     = 16 + PrimaryTlv.Data.Length;
+
+        while (offset < end)
+        {
+
+            var name = RawDnsReader.ReadName(Wire, ref offset);
+
+            if (offset + 10 > end)
+                throw new InvalidDataException($"a change notification is cut off after its name, at octet {offset} of the message");
+
+            var type   = Be16(Wire, offset);
+            var @class = Be16(Wire, offset + 2);
+            var ttl    = (UInt32) (Be16(Wire, offset + 4) << 16 | Be16(Wire, offset + 6));
+            var rdlen  = Be16(Wire, offset + 8);
+
+            offset += 10;
+
+            if (offset + rdlen > end)
+                throw new InvalidDataException($"a change notification's RDATA of {rdlen} octets runs past the PUSH TLV");
+
+            changes.Add(new RawPushChange(name, type, @class, ttl, Wire[offset..(offset + rdlen)]));
+
+            offset += rdlen;
+
+        }
+
+        return changes;
+
+    }
+
+    private static UInt16 Be16(Byte[] Bytes, Int32 Offset)
+        => (UInt16) (Bytes[Offset] << 8 | Bytes[Offset + 1]);
 
     public RawDsoTlv? PrimaryTlv
         => Tlvs.Count > 0 ? Tlvs[0] : null;
@@ -186,7 +280,8 @@ public sealed class RawDsoMessage
                    AnCount    = U16(Wire, 6),
                    NsCount    = U16(Wire, 8),
                    ArCount    = U16(Wire, 10),
-                   Tlvs       = tlvs
+                   Tlvs       = tlvs,
+                   Wire       = Wire
                };
 
     }
