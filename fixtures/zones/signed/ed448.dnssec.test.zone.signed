@@ -1,5 +1,5 @@
-; File written on Wed Oct 28 02:00:03 2026
-; dnssec-signzone version 9.20.29-1~deb13u1-Debian
+; File written on Wed Dec  9 19:35:43 2026
+; dnssec-signzone version 9.20.30-1~deb13u1-Debian
 ed448.dnssec.test.	3600	IN SOA	ns1.ed448.dnssec.test. hostmaster.ed448.dnssec.test. (
 					2026072502 ; serial
 					7200       ; refresh (2 hours)
@@ -8,122 +8,122 @@ ed448.dnssec.test.	3600	IN SOA	ns1.ed448.dnssec.test. hostmaster.ed448.dnssec.te
 					3600       ; minimum (1 hour)
 					)
 			3600	RRSIG	SOA 16 3 3600 (
-					20261127000003 20261028000003 36255 ed448.dnssec.test.
-					mhNhzxFv2JaEvlDXkfGl4gWOi5ISQ/dkY//b
-					moxjoLckjjn86VUuRLl98YFjWH9f8KQDG6ih
-					plAA6+Cu7AOfdcmTJCVFoeuwbDBuJoRkFtK+
-					Bjs4plKqU2yE7sxfiTHABH1nKuJJHZn1YTun
-					36X7MhoA )
+					20270108173543 20261209173543 41084 ed448.dnssec.test.
+					aaBbuRDdgcTCYcaJgr8vUtyy75CcPpvAX2RA
+					ERhM4eeOR67W20cvpq2PC38HX1xuKqoSZXSv
+					ylIAwgofb3KO5l1zYRLtpKIAKR2G3BhsoJBK
+					i8YCCjiE6MzFHeQaejYzQvIpwVUfP+T0XZm4
+					hAjy1j4A )
 			3600	NS	ns1.ed448.dnssec.test.
 			3600	RRSIG	NS 16 3 3600 (
-					20261127000003 20261028000003 36255 ed448.dnssec.test.
-					OCPXkjeVTEd9ZzJuD/AxdoyrUSvJAeVmrAGY
-					R8Ktsm0DnvDyrJZ7CuIO055JE1YPPcXFsmcI
-					1C0Au2Uy1S+NKGidU5039JdtBwo2OU3bBUR+
-					eYUE495HVEfCDsStF7nSzomVD8aUJh0GRKQk
-					VELe9zMA )
+					20270108173543 20261209173543 41084 ed448.dnssec.test.
+					nIw64nxQLWxj9tM+44KKR8b2OboqgQ9wXn6x
+					92er+J7/TE2i+09b7shlDyLmQkHPdfRF3k80
+					7/EA7hw4ucpXcQqUAnpnmFuUDfOdRJRvtceh
+					UdcThkpMmVg+VveH3LNdZe0iAjhMv96d2eH6
+					nTjPpigA )
 			3600	NSEC	a.ed448.dnssec.test. NS SOA RRSIG NSEC DNSKEY
 			3600	RRSIG	NSEC 16 3 3600 (
-					20261127000003 20261028000003 36255 ed448.dnssec.test.
-					I8ZgvknzwKDGo80i7Uh4CZMIhnldxxEuo9pv
-					o2jPJPIVlrWa9mPGsLvgGlqNIN22KelpKrY4
-					XcqAhYAWBbCCWg02fPiruzdpGzyUrQ9edTML
-					9HGJYSgzAWkeQ4Cmv9hEvY1DUkBKPmIe03Gr
-					8ZKLpTYA )
+					20270108173543 20261209173543 41084 ed448.dnssec.test.
+					5sB8xVX1SQAoGgJRkYFfdJx9rQ8cX/sh7I+7
+					z85TG0njEXHFsk1I4DhprxEU9gP7et4yOAjD
+					wOaAJ9LRQUkAy2cThfvdgV2mniA37TCw5Rva
+					G5dqJL62elgh01mzOLIFgoycY6w6Ztcbya+/
+					oPQvFSsA )
 			3600	DNSKEY	256 3 16 (
-					b0CEIcIFJVeW5BZlXg8Iuev/rx18bwfpuBcC
-					NGR28vdNtIpO3hoBChwFJ8EFDjuIvs5EKq16
-					fZYA
-					) ; ZSK; alg = ED448 ; key id = 36255
+					jqeYIJvWKGlRrpyx0WEONcD2ekOthvpJ8PeY
+					jV2XlWQXBW0Bm8EU/FoY1FRcJ+a4FHjc6RUR
+					11wA
+					) ; ZSK; alg = ED448 ; key id = 41084
 			3600	DNSKEY	257 3 16 (
-					yzCzZmkB9yIITjPtGNQkdLH3Bbfrx1EvDTiE
-					lVtDO5ZXMeJVg/4Livm5WiSVTNjyi6Qm4H+R
-					RMIA
-					) ; KSK; alg = ED448 ; key id = 31651
+					dHUSV8qw8vkfZ/Ixtzy/dejog+cbi1vL5KXA
+					6nbmelT5hbq6MGzpoLdWrpYksZsZq56vyyX5
+					YjmA
+					) ; KSK; alg = ED448 ; key id = 41833
 			3600	RRSIG	DNSKEY 16 3 3600 (
-					20261127000003 20261028000003 31651 ed448.dnssec.test.
-					qhBA0BgHhWZohL2MfEV++PuxJ8OPBlvaWaFM
-					ziv1cP4KkMCYw78ND47OARCggY4+wPHeYRtZ
-					bTUAPdhKSwqMJ6ON0I4buz4iqMj4qRR3/jlY
-					Ygdgfe6KN9CjMdbgPXalklr7dcDT0DllAmFY
-					mwCIOjoA )
+					20270108173543 20261209173543 41833 ed448.dnssec.test.
+					Hsi/LnRHKd9w0IM4fjGMe03MjBdnueQfF0o/
+					SCP6UW9Rd5cPxran5YvAA+IEIvw7m+c4USXM
+					wDYA7IVihAv0UHYnWh98m1OpYRvTRtdzOIba
+					swMRdnWBSC2f88iPsgT3IgVeOMjbS639Dqko
+					/YgWwDAA )
 a.ed448.dnssec.test.	3600	IN A	192.0.2.13
 			3600	RRSIG	A 16 4 3600 (
-					20261127000003 20261028000003 36255 ed448.dnssec.test.
-					uaHwInbQ3O4fW+3XhYWIQB3uIjKSozDZMcHP
-					UnPqC3ON5pGStixBBycN+tFV6CbnsTWxdHq6
-					UxQAQ1Zed3WwLJqDM2h1kIxVUmraZ709lp4Z
-					KYqsCvTsxKopHdoWKb4Rj7z/269odQvItal+
-					QTEvdgwA )
+					20270108173543 20261209173543 41084 ed448.dnssec.test.
+					BOwLEUhRCfK9LBUaO/naNQ1ZVK8buhspQMMH
+					Mbyq4pjM8HNk3AWDnPS2qfGVfGjTiP/6HMBB
+					bzSA/7mW6xRqYY+xJITpCXegLxuX8zQc8ik7
+					h6QFO5CBVFI+CZBY8cQZ4b2xRSraOtL7C1a2
+					o3PYZhkA )
 			3600	NSEC	aaaa.ed448.dnssec.test. A RRSIG NSEC
 			3600	RRSIG	NSEC 16 4 3600 (
-					20261127000003 20261028000003 36255 ed448.dnssec.test.
-					59SO241J00kBK9zENuATjy6Y2agi2xKYtCOK
-					KF07Y8UnLVflh0pWeagDiahuWxkv0pf1LHOr
-					LrwApAYuS7MbQHwO6VYPd+w4BJP31hx62E1r
-					65214Z2+toc7IxbVgre4F2Vas7NNvtvlyRP5
-					HeSKswoA )
+					20270108173543 20261209173543 41084 ed448.dnssec.test.
+					BEcV5sScS8TI/HCKCNYH3sj6q5Vmjo/VNbSh
+					2JhM+O1XqYG0lsh+KMbxm8/amY8NcIkFNrvp
+					EOGA7P7JV61XNyYtUg2rTHk0Es8On22OTWA1
+					1Apc5+kd2hHGCMgfrqmjsqLaegCbyG0W0k+E
+					5sunwhwA )
 aaaa.ed448.dnssec.test.	3600	IN AAAA	2001:db8::13
 			3600	RRSIG	AAAA 16 4 3600 (
-					20261127000003 20261028000003 36255 ed448.dnssec.test.
-					F4HwMbtyF3vFCcW3HOU3W7Tt+j7z/E/j5w3F
-					j3rsv2nZMY20yJzDaa1+9V98O0hxB9A4ffFp
-					+acAmAQUmJtRcLG4hSyUaSGtIRmvqrHVqwxn
-					ass9/lbxDlrQLSd1KUNcLu7G1ZIuIkSB41AG
-					19Vl0iAA )
+					20270108173543 20261209173543 41084 ed448.dnssec.test.
+					ym9KUU9H9dAjJFTJS+cjZcGkAA6xF+gOa93Z
+					1Q4Bkwe61Sv2ZtRGPnTlyplkQwZ+GPIXfKJ6
+					/mIAyuYjsM4tsloL4y1azeAn2GuqjO83jtRu
+					Q5YZIapn9Dx6mT6TEz0XsTo9afDtgOBWw1WZ
+					96kf1RsA )
 			3600	NSEC	ns1.ed448.dnssec.test. AAAA RRSIG NSEC
 			3600	RRSIG	NSEC 16 4 3600 (
-					20261127000003 20261028000003 36255 ed448.dnssec.test.
-					eIqVQaG3s3ihFOXFigvcl/Uv59bl5L07gxAd
-					4b6ocwMOkjrTTp7s2og4a8cBPXfo32SoQpn8
-					oGKAAlXxmG9mKbSPUUXRXHbsV1RwutdE1gRr
-					OOAbmvteOjJXWpURZ6qPG8gel9z8NyqtyDZf
-					8zEu/hgA )
+					20270108173543 20261209173543 41084 ed448.dnssec.test.
+					694Ecq7x16IxzgyRiEJUpnryqXAhhY8qzHbd
+					eK1DS5H2rwPNI/qnPgJxaIQfZ+S4umvp3irz
+					gTQAqEtA3KDMwIUdLYjBBa2THmigUBiPy3q5
+					eWNhkAgo96Em+3Ud8JryNCwz/7UimwMDfxbh
+					3I6/qxYA )
 ns1.ed448.dnssec.test.	3600	IN A	192.0.2.54
 			3600	RRSIG	A 16 4 3600 (
-					20261127000003 20261028000003 36255 ed448.dnssec.test.
-					0L6HD9ale7ejvdtQzGnHaVogaSBBItGqXrYY
-					ZHL4JVmyMBEnuMbuduzsnywFQJXAPl1cMSo7
-					7G6AnHKYMWKxIMfU5//jaPBr8/CpwzMzQd8H
-					IohjMhsgZ3dno7oq7c0q94ueV3t1FxxcwNod
-					AxQZuAYA )
+					20270108173543 20261209173543 41084 ed448.dnssec.test.
+					v/zleEMqPeJVfFD672b8eoURYF1jsMqn8kF+
+					1Ol2kuMpy1GIIlty9uYMzX20iq0GaUJzna8O
+					vYcAq1MwANOEQuihn2owzr5vpZsqfltFVka/
+					u9y9gws2NF7eMyuPJvi090v4ZSYEAVT0P7cL
+					5sdoNRYA )
 			3600	NSEC	txt.ed448.dnssec.test. A RRSIG NSEC
 			3600	RRSIG	NSEC 16 4 3600 (
-					20261127000003 20261028000003 36255 ed448.dnssec.test.
-					YOoEYmfvJGeikQikP2DmB4ziVtui95orNBZg
-					4H3dauWX5ttMHuB8iAsiAzdKjqNajsXmHKmC
-					cHEA+eMmuJMK1P8XadgvpootHw/QBO9tyV+o
-					YBCTwq1imwRfttYxBCN+DJb8NY3Oi9zCvT6x
-					Httt2QgA )
+					20270108173543 20261209173543 41084 ed448.dnssec.test.
+					PblEfkNN6TbUv6+s9udIS6vFiihQYyIEZqsX
+					1//JnXnaU3lkSlXWYU55nXa7x5lJwfnx+oLG
+					jugAVuriCrULVcVWcgszIy1kEc/0pbiPdeKh
+					Kyaj3mhjF2OcQP33Qt7+TrlvvkDDuOrqRPD6
+					pHTh6BQA )
 txt.ed448.dnssec.test.	3600	IN TXT	"signed by BIND with Ed448"
 			3600	RRSIG	TXT 16 4 3600 (
-					20261127000003 20261028000003 36255 ed448.dnssec.test.
-					/iMSipW3IbBPMUX3giAoqb4V4izvBFnz6k4K
-					Su0Q+++Lni6tzdfqZI6McmRy9IqSNIsOUu65
-					HMeABqyAbzEepbdlI970oLuYnMHv0hsMvb0W
-					DWCznWjSa6M2tsly5hYIhfDArha2rJOhE6IQ
-					el4zhhAA )
+					20270108173543 20261209173543 41084 ed448.dnssec.test.
+					CTwkPdDDsskWuedzyDVAa7YpsnAUmeYkenMz
+					ThwxuZltxFnxz1mjEY0oTH10XttL3EYMc88x
+					CVYARkJMia/N4yTBtEVM3lE3x/WTaauyvs7Z
+					IsPZwVaenM+J2QlIT5VBcyY/RiV94IeSBeyL
+					L0q4Kx8A )
 			3600	NSEC	*.wild.ed448.dnssec.test. TXT RRSIG NSEC
 			3600	RRSIG	NSEC 16 4 3600 (
-					20261127000003 20261028000003 36255 ed448.dnssec.test.
-					SfwqXyxgQah45mjaHCa8u0p3Y5Z1VznrbTVf
-					5gc+EGnWbELJjWUq6wtanW6G4Kg4u+jIMrQG
-					C60A4/WRbLTbPFxA+nADK+rm2eeGlQ/CwSCt
-					E18ZpNanJg9Ob0yUm1rHILZT/kyK4YxQfiLF
-					SYL9bBsA )
+					20270108173543 20261209173543 41084 ed448.dnssec.test.
+					RHjoAR8cVIH1yBIodA6TpX0ZSXZqvH2h5SGz
+					6oO2QFr9UPPQHGLXFpXWEAXxikjnYxXXv4WL
+					6iuAJJLmBsFZx7R05siA3dmM05fwHv+T0z8L
+					dZVMjnkpFbbr2W/Q4LjQCklGf+J7kEm0aVH+
+					PTGW4xQA )
 *.wild.ed448.dnssec.test. 3600	IN A	192.0.2.77
 			3600	RRSIG	A 16 4 3600 (
-					20261127000003 20261028000003 36255 ed448.dnssec.test.
-					Rpjo4IO/Wb9gIQ4YSrkafYKh5wrhYKSQUTRr
-					X6G6h3gMA4WOjBMUtPH7Rd79u9oziSkQ6OpR
-					n5+AMVg8X4shJsJrMKNLZkDaz6x7g7btDFGq
-					VttAtrig1LqL92bQNYkj96ddVILk6JLgNYW4
-					l/h09hIA )
+					20270108173543 20261209173543 41084 ed448.dnssec.test.
+					y5uqwA4be1a9CVoV7G69uebaYD9DQcARTpjv
+					BpAEzdEoVO0HqCdR8jwcgIbvqVvSUPshwEXG
+					5vwAlKYMMQmQHoCy5EBiRLsx2KqVkeZviPm8
+					sM8KgfjdwQTt2AnetsaDg9+AzIOwxgCDhv/T
+					IIBuXS4A )
 			3600	NSEC	ed448.dnssec.test. A RRSIG NSEC
 			3600	RRSIG	NSEC 16 4 3600 (
-					20261127000003 20261028000003 36255 ed448.dnssec.test.
-					89T2296HCYfrptr/ItBpnIA16r1TKbWf5B3S
-					/Ph0dcnLibXnhE7xKQ7hxAtNFlEXuADGS6HM
-					ISIA6pXnoWG2LDRL+7VNqUpn6qhxmQuEKJ8T
-					5ysiF/OVCzFp7wBLJsp6rtmkYHLPVUZ6OAh0
-					CfxUFzAA )
+					20270108173543 20261209173543 41084 ed448.dnssec.test.
+					ekBIxs0jEyHznc0WdT8x/ZM1RcPDtPLor+5K
+					txn2V+FQUsrwe+6onKAg71wWo9WA8PRRDQeu
+					B80A92dTHniPhvq3jDYzjCe/NyaG5c2QLio8
+					2upW4fAHxp0UWiJVFsnL7wZDOOmA+OPyPLcw
+					bhVQxSYA )

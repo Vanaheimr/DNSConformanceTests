@@ -1,43 +1,43 @@
 ecdsa.dnssec.test.			      3600 IN SOA	ns1.ecdsa.dnssec.test. hostmaster.ecdsa.dnssec.test. 2026072502 7200 3600 1209600 3600
-ecdsa.dnssec.test.			      3600 IN RRSIG	SOA 13 3 3600 20261126235958 20261027235958 35855 ecdsa.dnssec.test. sfHuU0Oshope6a4SQ27rFvOqBMSIG1vLFOg9l68ke5fAbaFyXWCdIVXE HcspotPvsvvzmbojnpAfdBu2BCCz0Q==
-; resign=20261126235958
+ecdsa.dnssec.test.			      3600 IN RRSIG	SOA 13 3 3600 20270108173542 20261209173542 53846 ecdsa.dnssec.test. XWWI3t9VME2/U545/O9SJXnRvKNeVaAOOfaA7HFD+nMRihnceW6j5/wN XDcOoNa8cV3YRPJNaIj8oauz6UDL0g==
+; resign=20270108173542
 ecdsa.dnssec.test.			      3600 IN NS	ns1.ecdsa.dnssec.test.
-ecdsa.dnssec.test.			      3600 IN RRSIG	NS 13 3 3600 20261126235958 20261027235958 35855 ecdsa.dnssec.test. 7jTQerTEq6K4aoSy5jA+YPSkKuTQvEEt41cFwcvE5sOAKQEelvJuv6Kw SPyKzkSiMI+UWNlOLeVCwt3Ab8Dtgw==
-; resign=20261126235958
+ecdsa.dnssec.test.			      3600 IN RRSIG	NS 13 3 3600 20270108173542 20261209173542 53846 ecdsa.dnssec.test. HCK2sSYIrvl3gl1+ZVGJgXYzdEbXPJwPeB7BlKR3NYYNDgwhxoCDz32G NMJ5Ra900MoJatcNU7KTmzhDsVdxow==
+; resign=20270108173542
 ecdsa.dnssec.test.			      3600 IN NSEC	a.ecdsa.dnssec.test. NS SOA RRSIG NSEC DNSKEY
-ecdsa.dnssec.test.			      3600 IN RRSIG	NSEC 13 3 3600 20261126235958 20261027235958 35855 ecdsa.dnssec.test. bRdWccrduRMyY0A01D6rJ5Z0ozA43oYAP1WjQaRfK4tDIuhzbAwktTGQ p3oAMPSE5UDfI9EUhjGX1ZVtrqT5bQ==
-; resign=20261126235958
-ecdsa.dnssec.test.			      3600 IN DNSKEY	256 3 13 TnAgmHmhtuqqYwPmrlJMK7mxUaZdGrWsajl4ktwIBpIWhl1Thi/ljGk6 tvuddw3Pbt3G56ROT4EQfvHuIzZh1Q==
-ecdsa.dnssec.test.			      3600 IN DNSKEY	257 3 13 zrKWGign06KmwyeoAmzxU8u0v1EbGFHpUHjAk7ung4r9Lfe1uVe8b49G Nv899rqdbHBguQ4M97VIXkpUFyOTRg==
-ecdsa.dnssec.test.			      3600 IN RRSIG	DNSKEY 13 3 3600 20261126235958 20261027235958 43172 ecdsa.dnssec.test. lfrSi0Bmq6hc1MkbAmFT8+OZeZIfwas1WI09r1R5xRvOrRYQwQwPjzOC Ae51BrTYVf0X/CGujtnYG8eYrvoWMQ==
-; resign=20261126235958
+ecdsa.dnssec.test.			      3600 IN RRSIG	NSEC 13 3 3600 20270108173542 20261209173542 53846 ecdsa.dnssec.test. ryvkRqviw7h0E8nZFn1okPXdKu5P65CKjHR3J77/FPBCtToQDtqaKuIM e4CpiEP29l5AdvCxZzEAhBbj/9DmIQ==
+; resign=20270108173542
+ecdsa.dnssec.test.			      3600 IN DNSKEY	256 3 13 fgFEnzn7fe41iHl4NtqNN2boY5StzPOHl4nm0DUwY3W7KkVr2g+I0D5E SkPQqCK3F03fwubco1b3eJ8J18iO7g==
+ecdsa.dnssec.test.			      3600 IN DNSKEY	257 3 13 Su55JDBomc4uOkm/IyR7Ppb9E4ET+md1G5YkvBt9DEwScWN2ovGxnNwt k4KCPlOtO9j8r/OIzo+8A3FYp8xnZw==
+ecdsa.dnssec.test.			      3600 IN RRSIG	DNSKEY 13 3 3600 20270108173542 20261209173542 32256 ecdsa.dnssec.test. MhzvUuz1PwmcAnuceqgMgYcmXaO2WdMm+ZXrmgo8oRUhBcQW7YuXZqjV TS5QdBpe2uPBbabn7H5LI04hlND/cg==
+; resign=20270108173542
 a.ecdsa.dnssec.test.			      3600 IN A		192.0.2.13
-a.ecdsa.dnssec.test.			      3600 IN RRSIG	A 13 4 3600 20261126235958 20261027235958 35855 ecdsa.dnssec.test. yOsCTJ0W7+SjbcnE5Szi4sR/lD5+vlhcCV5i5ID54FoQNOv+z+2Z1Uvo 2EwtNJgIjbwovJTfU1ntH2MbOM8SIA==
-; resign=20261126235958
+a.ecdsa.dnssec.test.			      3600 IN RRSIG	A 13 4 3600 20270108173542 20261209173542 53846 ecdsa.dnssec.test. gpsMTS/3bwELas3U9wNii6Qice5yfmAvj6CaUB7+vnhtI0WMzPjiVTqL nPAQMvMSe8kv+Zi9kC37vgNOGvcKzA==
+; resign=20270108173542
 a.ecdsa.dnssec.test.			      3600 IN NSEC	aaaa.ecdsa.dnssec.test. A RRSIG NSEC
-a.ecdsa.dnssec.test.			      3600 IN RRSIG	NSEC 13 4 3600 20261126235958 20261027235958 35855 ecdsa.dnssec.test. b6SUDw3Bch16woAiEcFxw2YfEVZ/IEpmHAt5MGP+el7JvtCDwfFkAvfD 0sUiT6MiMCye6l+aFWkRbnE4OQjqHg==
-; resign=20261126235958
+a.ecdsa.dnssec.test.			      3600 IN RRSIG	NSEC 13 4 3600 20270108173542 20261209173542 53846 ecdsa.dnssec.test. 8Ul4Ah2EEUUSVwrEGwOGmkayXqVO3B6CcETXS9OymawaaWh8Rpb1+C/t UJ+v895wqvF09SIM3F87ci8SiQfOiw==
+; resign=20270108173542
 aaaa.ecdsa.dnssec.test.			      3600 IN AAAA	2001:db8::13
-aaaa.ecdsa.dnssec.test.			      3600 IN RRSIG	AAAA 13 4 3600 20261126235958 20261027235958 35855 ecdsa.dnssec.test. Q3205/Yl3MLFFoEnpnh2ePpfNixpSnEKrj0Vizl+vq9+HVT86IwETAda Vm1tPtiscf6HPoXqYee0Sz/UElANIg==
-; resign=20261126235958
+aaaa.ecdsa.dnssec.test.			      3600 IN RRSIG	AAAA 13 4 3600 20270108173542 20261209173542 53846 ecdsa.dnssec.test. BHujamqOpG4E0oIsYIn9Q+Ubf9cAmfsb1zUAQl5TOzWFqZYnPsbdmkum voMRQA/NK9l5lKda+RNzBF1LoHZYNA==
+; resign=20270108173542
 aaaa.ecdsa.dnssec.test.			      3600 IN NSEC	ns1.ecdsa.dnssec.test. AAAA RRSIG NSEC
-aaaa.ecdsa.dnssec.test.			      3600 IN RRSIG	NSEC 13 4 3600 20261126235958 20261027235958 35855 ecdsa.dnssec.test. 1hlDOUfwH1ikUgGfTUorzQm5UIJ2VV1I99DK6sQhm1DYkv8o7b8JPIgF fLwcQADEqurK5iI3/Dr0xS/LfvhGEQ==
-; resign=20261126235958
+aaaa.ecdsa.dnssec.test.			      3600 IN RRSIG	NSEC 13 4 3600 20270108173542 20261209173542 53846 ecdsa.dnssec.test. RAUwLhtK4dHVLKYmqQK9oXM1wRiSUK6wPIhN+6jvd2pqWRiCddU+L+6E 35TUW7CDFQDTPS5PkH8B+5HyOhzSaw==
+; resign=20270108173542
 ns1.ecdsa.dnssec.test.			      3600 IN A		192.0.2.54
-ns1.ecdsa.dnssec.test.			      3600 IN RRSIG	A 13 4 3600 20261126235958 20261027235958 35855 ecdsa.dnssec.test. ONN9yEu2K51zSIlN0qyBqF8JrmFyEd7d61Isu7n/EF4qVXUOxZPPyOl0 krvob4pm5uTmRWmbdhpe0qtBURA2Zw==
-; resign=20261126235958
+ns1.ecdsa.dnssec.test.			      3600 IN RRSIG	A 13 4 3600 20270108173542 20261209173542 53846 ecdsa.dnssec.test. 8E58Sk0Qscq6tCaY6MnNjGykn6xBNvYH9WrAAISQQSsF4RHaTHTOGGN/ ebwH8IbgN6izWk49ffIa/gWtMXHoEg==
+; resign=20270108173542
 ns1.ecdsa.dnssec.test.			      3600 IN NSEC	txt.ecdsa.dnssec.test. A RRSIG NSEC
-ns1.ecdsa.dnssec.test.			      3600 IN RRSIG	NSEC 13 4 3600 20261126235958 20261027235958 35855 ecdsa.dnssec.test. 2DPYW+9jO7jITXpVcQslLDk+eT77dGf0CN/Euu8tJ4vhndV3iaRJhDM2 n52yGt2oIDjk4aqYHDKtLhjbNuH4HQ==
-; resign=20261126235958
+ns1.ecdsa.dnssec.test.			      3600 IN RRSIG	NSEC 13 4 3600 20270108173542 20261209173542 53846 ecdsa.dnssec.test. /eB8748lu8aUnoSaSBahfazzuaAHLTQ8OA941xH8KBxkhUfSs1bZbQcg JSAb1seFkqKpJLVjLNsGlYRA9m64LQ==
+; resign=20270108173542
 txt.ecdsa.dnssec.test.			      3600 IN TXT	"signed by BIND with ECDSA P-256"
-txt.ecdsa.dnssec.test.			      3600 IN RRSIG	TXT 13 4 3600 20261126235958 20261027235958 35855 ecdsa.dnssec.test. OZgwvnGD6siMRcR69J5XyLOdHM8mPn3TGCqNOf7U/HwW9fnC2Q+2FFGl r1ZwRfMhbqgnkbeS/TGnLxJNDw5Bow==
-; resign=20261126235958
+txt.ecdsa.dnssec.test.			      3600 IN RRSIG	TXT 13 4 3600 20270108173542 20261209173542 53846 ecdsa.dnssec.test. jUrtPs6fulPxIriC+MwOtgVdybChiSapqwhPVe8Ldrs5x4dOSGipXaK0 /LAoO2rvFfMHbpVZHE5Jvl0y/AdpEQ==
+; resign=20270108173542
 txt.ecdsa.dnssec.test.			      3600 IN NSEC	*.wild.ecdsa.dnssec.test. TXT RRSIG NSEC
-txt.ecdsa.dnssec.test.			      3600 IN RRSIG	NSEC 13 4 3600 20261126235958 20261027235958 35855 ecdsa.dnssec.test. nfItxho0gBnf40oP9R/xsMK7CO5LDpZBJQvctk6oapdj+CxIHsDOo8NM EEAcpNCItgf5BikOhFO6+1ygFQc4kQ==
-; resign=20261126235958
+txt.ecdsa.dnssec.test.			      3600 IN RRSIG	NSEC 13 4 3600 20270108173542 20261209173542 53846 ecdsa.dnssec.test. DNMhVxL+CFGorDjs88ilqnSD9Aw3IDp5Xj/Cezc0Yk51eTKAQSOUuywV GzZfAtJ1MVgschcBPxsHDZXzL65uaw==
+; resign=20270108173542
 *.wild.ecdsa.dnssec.test.		      3600 IN A		192.0.2.77
-*.wild.ecdsa.dnssec.test.		      3600 IN RRSIG	A 13 4 3600 20261126235958 20261027235958 35855 ecdsa.dnssec.test. bYNosTe+nlDX7ELtED24Cx/0lleVkxhORJNLEeoW/ycWSnV+/U4f8KWu wo9eK9M4C5qo/sKwnC8XVjCT51+RYQ==
-; resign=20261126235958
+*.wild.ecdsa.dnssec.test.		      3600 IN RRSIG	A 13 4 3600 20270108173542 20261209173542 53846 ecdsa.dnssec.test. TefRv0jC7qMM5jCIj8kzm44ud23aoOuU2sOAgg921h+PHjt3nBfyTx4A Vt2mwZcT+DorwdOr1qgSjn/mvGBYbQ==
+; resign=20270108173542
 *.wild.ecdsa.dnssec.test.		      3600 IN NSEC	ecdsa.dnssec.test. A RRSIG NSEC
-*.wild.ecdsa.dnssec.test.		      3600 IN RRSIG	NSEC 13 4 3600 20261126235958 20261027235958 35855 ecdsa.dnssec.test. /8fI915yMufL+go1mtkAEBWB4NzdCRI3SKE2UfhXbC2ulGURtLUR7sV3 LDAqpmUBYWx5Pyxsg3Yd2m3KWC3qEA==
-; resign=20261126235958
+*.wild.ecdsa.dnssec.test.		      3600 IN RRSIG	NSEC 13 4 3600 20270108173542 20261209173542 53846 ecdsa.dnssec.test. gmCAVqjOVoIQb+aqqflQ9apoyVaEmkfRRDnYrobrGdv92zxDfkOlRVCJ ogU5TSaQe0GFiO4FV/L/6IeEKnMgjQ==
+; resign=20270108173542
