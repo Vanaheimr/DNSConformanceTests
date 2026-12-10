@@ -558,8 +558,23 @@ request from the server was answered DSOTYPENI. Hermod 1cbbfbc2 ends the
 connection for both, and the pin moved to it. Thirteen mutants planted in the
 push client each fail at least one of the cases that passed before. With them
 the Client project is 435 ✅ · 0 ❌, and the offline suite 2361 ✅ · 0 ❌ · 4
-skips. `DNSPushWatcher`
-and DNS Push discovery are not yet asked.
+skips.
+
+Finding a push server (RFC 8765 §6.1) and polling where none takes the
+subscription (§6.8) come in 17 cases of `DnsPushDiscoveryTests`, against a
+scripted resolver that counts every question. `DNSPushDiscovery` asks for the
+SOA of the name and takes it from the answer or the authority section, strips
+one label at a time down to two, keeps what it learned for its TTL, asks for
+`_dns-push-tls._tcp.<zone>` and orders the servers by priority and weight as
+RFC 2782 has it. `DNSPushWatcher`, over TLS against Hermod's server, goes on to
+the next server when one cannot be reached, has no address or refuses; it
+shares one connection among the subscriptions on a server; and without a
+server it asks again no sooner than two seconds after the TTL, looking for a
+push server first. No case is red. Thirteen mutants planted in the discovery
+and the watcher each fail at least one case. With them the Client project is
+452 ✅ · 0 ❌, and the offline suite 2378 ✅ · 0 ❌ · 4 skips. Hermod goes straight to the zone's
+push server instead of first asking its resolver on port 853; §6.1 describes
+that step with no MUST, and it is not asked.
 
 The suite has found 115 RFC deviations in Hermod. All are fixed;
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
