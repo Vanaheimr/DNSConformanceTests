@@ -61,7 +61,7 @@ BLOCKS = {
     # The code every query passes through, whatever its type: names, the message,
     # the zone file, the shared reading helpers.
     "core":      dict(root="DNS",
-                      exclude=("ResourceRecords", "Client", "Server", "Multicast", "DNSSEC", "TSIG"),
+                      exclude=("ResourceRecords", "Client", "Server", "Multicast", "DNSSEC", "TSIG", "DSO"),
                       judge="ResourceRecords"),
 
     "multicast": dict(root=r"DNS\Multicast", exclude=(), judge="Multicast"),
@@ -116,6 +116,20 @@ BLOCKS = {
     "specialuse-server": dict(root=r"DNS\Server", exclude=(), judge="Server",
                               only=("SpecialUseZones.cs", "AuthoritativeDNSRequestHandler.cs",
                                     "InMemoryDNSZone.cs", "IDNSZoneStore.cs", "DNSServer.cs")),
+
+    # DNS Stateful Operations (RFC 8490) and DNS Push Notifications (RFC 8765),
+    # all of it new since 3ec1d3ae: the wire form of DSO messages and TLVs in a
+    # folder of its own, the client's DSO session and its push client, discovery
+    # and watcher, and the server's stream session and push session. Measured
+    # at 1cbbfbc2, after findings 114 and 115. The rest of what changed since
+    # 3ec1d3ae - the SSH client, the stream clients, DNSClient, the server - is
+    # left for a later slice.
+    "dso-wire":   dict(root=r"DNS\DSO", exclude=(), judge="Server"),
+    "dso-client": dict(root=r"DNS\Client", exclude=(), judge="Client",
+                       only=("DNSStreamDSO.cs", "DSOEstablishment.cs", "DNSPushClient.cs",
+                             "DNSPushDiscovery.cs", "DNSPushWatcher.cs")),
+    "dso-server": dict(root=r"DNS\Server", exclude=(), judge="Server",
+                       only=("DNSStreamSession.cs", "DNSPushSession.cs")),
 
 }
 
