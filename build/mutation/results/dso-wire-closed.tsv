@@ -1,0 +1,38 @@
+# Gaps of the 'dso-wire' block that are no longer gaps, keyed to the same
+# revision as the verdicts.
+# 'killed' means a mutation taken from this sweep's output now fails a test.
+# 'equivalent' means the mutation is real and the program is the same either way.
+# 'superseded' means the line the verdict belongs to was replaced by a fix.
+# file	line	operator	state	round	why	occurrence
+DNS/DSO/DSOMessage.cs	129	logical-and-to-or	killed	requests-that-cannot-be-read		0
+DNS/DSO/DSOTLV.cs	89	greater-to-ge	equivalent		Data.Length >= UInt16.MaxValue, refusing DSO-DATA of exactly 65 535 octets. A TLV that long does not fit in a DSO message, whose own length is at most 65 535 octets with a header of twelve and a TLV header of four in front, so nothing reads or builds one	0
+DNS/DSO/DSOPushTLVs.cs	107	logical-or-to-and	killed	subscribe-and-reconfirm-data		0
+DNS/DSO/DSOPushTLVs.cs	110	false-to-true	killed	subscribe-and-reconfirm-data		0
+DNS/DSO/DSOTLV.cs	126	false-to-true	killed	requests-that-cannot-be-read		0
+DNS/DSO/DSOMessage.cs	344	greater-to-ge	equivalent		measuredLength >= UInt16.MaxValue in WithPadding, for a message of exactly 65 531 octets before its padding TLV. Neither side builds a DSO message that long: the largest is a PUSH, which RFC 8765 section 6.3.1 caps at 16 382	0
+DNS/DSO/DSOTLV.cs	138	false-to-true	killed	requests-that-cannot-be-read		0
+DNS/DSO/DSOPushTLVs.cs	316	logical-or-to-and	killed	subscribe-and-reconfirm-data		0
+DNS/DSO/DSOPushTLVs.cs	317	less-to-less-or-equal	killed	subscribe-and-reconfirm-data		0
+DNS/DSO/DSOTLV.cs	161	true-to-false	killed	requests-that-cannot-be-read		0
+DNS/DSO/DSOPushTLVs.cs	319	false-to-true	killed	subscribe-and-reconfirm-data		0
+DNS/DSO/DSOTLV.cs	327	less-to-less-or-equal	killed	zero-is-a-value		0
+DNS/DSO/DSOMessage.cs	393	false-to-true	equivalent		TryParse's return false for a message shorter than its header. Every caller asks DSOMessage.IsDSO first, which reads the OPCODE from the fourth octet and calls anything shorter not DSO, so the branch is not reached	0
+DNS/DSO/DSOPushTLVs.cs	329	true-to-false	killed	subscribe-and-reconfirm-data		0
+DNS/DSO/DSOMessage.cs	403	false-to-true	equivalent		TryParse's return false for an OPCODE other than 6, behind the same IsDSO that every caller asks first	0
+DNS/DSO/DSOPushTLVs.cs	365	false-to-true	equivalent		UseCompression: true when the name of a SUBSCRIBE or RECONFIRM is written. The Offsets passed in are empty and the name is the first thing written to its own stream, so there is nothing earlier to point to and the octets are the same	0
+DNS/DSO/DSOTLV.cs	375	equality-to-inequality	equivalent		Milliseconds != Infinity in Show, the text ToString gives a Keepalive TLV for the log. Nothing reads it back	0
+DNS/DSO/DSOTLV.cs	443	less-to-less-or-equal	killed	zero-is-a-value		0
+DNS/DSO/DSOMessage.cs	439	less-to-less-or-equal	killed	requests-that-cannot-be-read		0
+DNS/DSO/DSOPushTLVs.cs	397	logical-or-to-and	killed	subscribe-and-reconfirm-data		0
+DNS/DSO/DSOMessage.cs	442	false-to-true	killed	requests-that-cannot-be-read		0
+DNS/DSO/DSOPushTLVs.cs	397	ge-to-greater	killed	subscribe-and-reconfirm-data		0
+DNS/DSO/DSOMessage.cs	453	false-to-true	killed	requests-that-cannot-be-read		0
+DNS/DSO/DSOPushTLVs.cs	397	ge-to-greater	equivalent		offset > 255, letting the root label sit at offset 255: a name of 256 octets. DNSServiceName.TryParse refuses it after the loop, so TryReadName returns false either way - A_Subscribe_That_Cannot_Be_Read_Is_FORMERR(a name of 256 octets) passes on the mutant	1
+DNS/DSO/DSOMessage.cs	459	false-to-true	killed	requests-that-cannot-be-read		0
+DNS/DSO/DSOPushTLVs.cs	398	false-to-true	killed	subscribe-and-reconfirm-data		0
+DNS/DSO/DSOPushTLVs.cs	407	greater-to-ge	killed	subscribe-and-reconfirm-data		0
+DNS/DSO/DSOMessage.cs	470	false-to-true	killed	requests-that-cannot-be-read		0
+DNS/DSO/DSOPushTLVs.cs	408	false-to-true	killed	subscribe-and-reconfirm-data		0
+DNS/DSO/DSOMessage.cs	520	greater-to-ge	equivalent		Message.Length >= UInt16.MaxValue in Checked, for a message of exactly 65 535 octets, which 344's reason says nothing builds	0
+DNS/DSO/DSOPushTLVs.cs	426	false-to-true	killed	subscribe-and-reconfirm-data		0
+DNS/DSO/DSOMessage.cs	539	greater-to-ge	equivalent		ResponseCode >= 0x0F refused as well as above it. RCODE 15 is unassigned, and nothing in Hermod builds a DSO message with it	0

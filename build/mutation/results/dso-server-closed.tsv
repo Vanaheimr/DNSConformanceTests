@@ -1,0 +1,39 @@
+# Gaps of the 'dso-server' block that are no longer gaps, keyed to the same
+# revision as the verdicts.
+# 'killed' means a mutation taken from this sweep's output now fails a test.
+# 'equivalent' means the mutation is real and the program is the same either way.
+# 'superseded' means the line the verdict belongs to was replaced by a fix.
+# file	line	operator	state	round	why	occurrence
+DNS/Server/DNSPushSession.cs	206	equality-to-inequality	killed	what-a-subscription-matches		2
+DNS/Server/DNSStreamSession.cs	200	logical-or-to-and	killed	what-keeps-a-session-active		0
+DNS/Server/DNSPushSession.cs	207	equality-to-inequality	killed	what-a-subscription-matches		0
+DNS/Server/DNSPushSession.cs	275	greater-to-ge	equivalent		Zone.Records.Count >= 0, queueing the initial batch of a name without records as well. The batch carries no change, and PushMessages makes no PUSH of no change (541)	0
+DNS/Server/DNSPushSession.cs	304	false-to-true	equivalent		End's return false read as true for a MESSAGE ID that is no subscription. Its one caller, the session's UNSUBSCRIBE, then recounts its long-lived operations, which an UNSUBSCRIBE of nothing did not change	0
+DNS/Server/DNSStreamSession.cs	287	greater-to-ge	killed	what-keeps-a-session-active		0
+DNS/Server/DNSPushSession.cs	310	true-to-false	killed	what-keeps-a-session-active		0
+DNS/Server/DNSStreamSession.cs	340	inequality-to-equality	killed	what-keeps-a-session-active		0
+DNS/Server/DNSStreamSession.cs	345	less-to-less-or-equal	equivalent		at <= deadline.At, the keepalive deadline taken on a tie with the inactivity one. Same instant, same abort; only the reason in the log differs	0
+DNS/Server/DNSPushSession.cs	387	true-to-false	equivalent		signalled = false, so every Enqueue releases the writer instead of the first since it last ran. The writer drains the whole queue at each wake, and the extra wakes find it empty	0
+DNS/Server/DNSStreamSession.cs	410	less-to-less-or-equal	equivalent		Environment.TickCount64 <= deadline.At: the abort comes one tick later	0
+DNS/Server/DNSPushSession.cs	391	greater-to-ge	killed	what-goes-into-a-push		0
+DNS/Server/DNSPushSession.cs	442	inequality-to-equality	killed	what-goes-into-a-push		0
+DNS/Server/DNSPushSession.cs	449	true-to-false	equivalent		A removal remembered as (false, identity), the key of an addition. It only differs when one revision both removes and adds the same identity, and the zone never reports that: DNSZoneRecordIdentity leaves the TTL out, and a changed TTL comes as an addition alone	0
+DNS/Server/DNSPushSession.cs	453	false-to-true	equivalent		An addition remembered as (true, identity), the key of a removal: 449 the other way round	0
+DNS/Server/DNSStreamSession.cs	531	false-to-true	killed	what-keeps-a-session-active		0
+DNS/Server/DNSStreamSession.cs	550	false-to-true	killed	what-keeps-a-session-active		0
+DNS/Server/DNSPushSession.cs	530	le-to-less	killed	what-goes-into-a-push		0
+DNS/Server/DNSPushSession.cs	541	greater-to-ge	killed	what-goes-into-a-push		0
+DNS/Server/DNSStreamSession.cs	586	true-to-false	killed	what-keeps-a-session-active		0
+DNS/Server/DNSPushSession.cs	551	le-to-less	killed	what-goes-into-a-push		0
+DNS/Server/DNSPushSession.cs	567	logical-and-to-or	killed	what-goes-into-a-push		0
+DNS/Server/DNSStreamSession.cs	593	false-to-true	killed	what-keeps-a-session-active		0
+DNS/Server/DNSPushSession.cs	567	greater-to-ge	killed	what-goes-into-a-push		0
+DNS/Server/DNSPushSession.cs	600	true-to-false	killed	what-goes-into-a-push		0
+DNS/Server/DNSStreamSession.cs	609	false-to-true	killed	what-keeps-a-session-active		0
+DNS/Server/DNSPushSession.cs	629	true-to-false	equivalent		ended = false in DisposeAsync. Every subscription is ended right after, and the writer's sends were cancelled with the session before, so what a zone change could still queue in between is never written	0
+DNS/Server/DNSStreamSession.cs	668	equality-to-inequality	killed	what-keeps-a-session-active		0
+DNS/Server/DNSStreamSession.cs	668	true-to-false	killed	what-keeps-a-session-active		0
+DNS/Server/DNSStreamSession.cs	718	logical-or-to-and	equivalent		push is null && pushSource is null. The constructor sets push exactly when pushSource is not null, so the two are null together or not at all	0
+DNS/Server/DNSStreamSession.cs	739	equality-to-inequality	killed	what-a-subscription-matches		0
+DNS/Server/DNSStreamSession.cs	740	equality-to-inequality	equivalent		subscribe.Class != ANY ? IN : Class, the class of the zone lookup a SUBSCRIBE makes: IN for every class but ANY, and ANY for ANY. The store reads the class only where it picks the records, Found against NoData (InMemoryDNSZone.SelectByType), and the handler reads nothing of the answer but NotAuthoritative and Referral, which come from the zones and the delegations alone	0
+DNS/Server/DNSStreamSession.cs	844	logical-or-to-and	equivalent		!IsEstablished && RetryDelaySent || Ended, which for an established session drops only the RetryDelaySent guard. SendRetryDelayAsync has one caller, EndDSOSessionsAsync, which passes the established sessions once each when the server stops	0

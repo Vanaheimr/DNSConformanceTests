@@ -576,6 +576,31 @@ and the watcher each fail at least one case. With them the Client project is
 push server instead of first asking its resolver on port 853; §6.1 describes
 that step with no MUST, and it is not asked.
 
+And the cases the mutation sweep of DSO and DNS Push asked for (MUTATION.md,
+*The result: DSO and DNS Push*), which measured the wire, the server and the
+client at 1cbbfbc2: 85.
+- On the server, 35: a request, SUBSCRIBE or RECONFIRM that cannot be read;
+  an inactivity timeout of zero, granted as zero (RFC 8490 §6.4.2); Keepalives
+  alone keep no session active, any other DSO message does (§6.3); a
+  subscribed session that sends nothing is aborted after twice its keepalive
+  interval (§6.5.2); a CNAME belongs to a subscription of any type, and a DS at
+  a delegation is the parent's (RFC 4035 §2.6); a PUSH of exactly 16,382
+  octets is sent, an empty one never.
+- On the client, 50: a Keepalive never answered is aborted after 30 seconds
+  (§5.1.1), the timeouts of a later Keepalive are kept and one already
+  elapsed closes the session at once (§7.1, §7.1.1); a subscription keeps its
+  session active until it is unsubscribed; a lost session is subscribed
+  again after a backoff that doubles; five more PUSH messages that cannot be
+  read end the session; the watcher answers its DNS client from the push,
+  polls the resolver and not the client's cache, and reports only real
+  changes (RFC 8765 §6.8).
+
+Hermod passed them all already. With them the Server project is 301 ✅ · 0 ❌,
+the Client project 502 ✅ · 0 ❌, and the offline suite 2463 ✅ · 0 ❌ · 4
+skips. The sweep left one question about Hermod: while one Keepalive is
+unanswered it sends no second, which RFC 8490 §6.5.1 may ask for. It has no
+finding number.
+
 The suite has found 115 RFC deviations in Hermod. All are fixed;
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.

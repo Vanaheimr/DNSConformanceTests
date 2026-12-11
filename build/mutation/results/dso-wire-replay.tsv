@@ -1,0 +1,48 @@
+DNS/DSO/DSOMessage.cs	210	equality-to-inequality	SEEDED	not a gap: noise or killed elsewhere	0
+DNS/DSO/DSOMessage.cs	253	equality-to-inequality	SEEDED	not a gap: noise or killed elsewhere	0
+DNS/DSO/DSOMessage.cs	370	ge-to-greater	SEEDED	not a gap: noise or killed elsewhere	0
+DNS/DSO/DSOMessage.cs	384	true-to-false	SEEDED	not a gap: noise or killed elsewhere	0
+DNS/DSO/DSOMessage.cs	385	false-to-true	SEEDED	not a gap: noise or killed elsewhere	0
+DNS/DSO/DSOMessage.cs	390	less-to-less-or-equal	SEEDED	not a gap: noise or killed elsewhere	0
+DNS/DSO/DSOMessage.cs	408	equality-to-inequality	SEEDED	not a gap: noise or killed elsewhere	0
+DNS/DSO/DSOMessage.cs	467	inequality-to-equality	SEEDED	not a gap: noise or killed elsewhere	0
+DNS/DSO/DSOPushTLVs.cs	102	true-to-false	SEEDED	not a gap: noise or killed elsewhere	0
+DNS/DSO/DSOPushTLVs.cs	195	true-to-false	SEEDED	not a gap: noise or killed elsewhere	0
+DNS/DSO/DSOPushTLVs.cs	311	true-to-false	SEEDED	not a gap: noise or killed elsewhere	0
+DNS/DSO/DSOPushTLVs.cs	384	true-to-false	SEEDED	not a gap: noise or killed elsewhere	0
+DNS/DSO/DSOTLV.cs	116	true-to-false	SEEDED	not a gap: noise or killed elsewhere	0
+DNS/DSO/DSOTLV.cs	135	inequality-to-equality	SEEDED	not a gap: noise or killed elsewhere	0
+DNS/DSO/DSOTLV.cs	143	true-to-false	SEEDED	not a gap: noise or killed elsewhere	0
+DNS/DSO/DSOTLV.cs	340	equality-to-inequality	SEEDED	not a gap: noise or killed elsewhere	0
+DNS/DSO/DSOMessage.cs	129	logical-and-to-or	KILLED-ON-REPLAY	Server: 5 of 283 failed	0
+DNS/DSO/DSOTLV.cs	89	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/DSO/DSOPushTLVs.cs	107	logical-or-to-and	KILLED-ON-REPLAY	Server: 3 of 283 failed	0
+DNS/DSO/DSOPushTLVs.cs	110	false-to-true	KILLED-ON-REPLAY	Server: 4 of 283 failed	0
+DNS/DSO/DSOTLV.cs	126	false-to-true	KILLED-ON-REPLAY	Server: 1 of 283 failed	0
+DNS/DSO/DSOMessage.cs	344	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/DSO/DSOTLV.cs	138	false-to-true	KILLED-ON-REPLAY	Server: 1 of 283 failed	0
+DNS/DSO/DSOPushTLVs.cs	316	logical-or-to-and	KILLED-ON-REPLAY	Server: 2 of 283 failed	0
+DNS/DSO/DSOPushTLVs.cs	317	less-to-less-or-equal	KILLED-ON-REPLAY	Server: 1 of 283 failed	0
+DNS/DSO/DSOTLV.cs	161	true-to-false	KILLED-ON-REPLAY	Server: 2 of 283 failed	0
+DNS/DSO/DSOPushTLVs.cs	319	false-to-true	KILLED-ON-REPLAY	Server: 2 of 283 failed	0
+DNS/DSO/DSOTLV.cs	327	less-to-less-or-equal	KILLED-ON-REPLAY	Server: 1 of 283 failed	0
+DNS/DSO/DSOMessage.cs	393	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/DSO/DSOPushTLVs.cs	329	true-to-false	KILLED-ON-REPLAY	Server: 2 of 283 failed	0
+DNS/DSO/DSOMessage.cs	403	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/DSO/DSOPushTLVs.cs	365	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/DSO/DSOTLV.cs	375	equality-to-inequality	SURVIVED-ON-REPLAY		0
+DNS/DSO/DSOTLV.cs	443	less-to-less-or-equal	KILLED-ON-REPLAY	Server: 1 of 283 failed	0
+DNS/DSO/DSOMessage.cs	439	less-to-less-or-equal	KILLED-ON-REPLAY	Server: 1 of 283 failed	0
+DNS/DSO/DSOPushTLVs.cs	397	logical-or-to-and	KILLED-ON-REPLAY	Server: 1 of 283 failed	0
+DNS/DSO/DSOMessage.cs	442	false-to-true	KILLED-ON-REPLAY	Server: 1 of 283 failed	0
+DNS/DSO/DSOPushTLVs.cs	397	ge-to-greater	KILLED-ON-REPLAY	Server: 1 of 283 failed	0
+DNS/DSO/DSOMessage.cs	453	false-to-true	KILLED-ON-REPLAY	Server: 1 of 283 failed	0
+DNS/DSO/DSOPushTLVs.cs	397	ge-to-greater	SURVIVED-ON-REPLAY		1
+DNS/DSO/DSOMessage.cs	459	false-to-true	KILLED-ON-REPLAY	Server: 2 of 283 failed	0
+DNS/DSO/DSOPushTLVs.cs	398	false-to-true	KILLED-ON-REPLAY	Server: 1 of 283 failed	0
+DNS/DSO/DSOPushTLVs.cs	407	greater-to-ge	KILLED-ON-REPLAY	Server: 1 of 283 failed	0
+DNS/DSO/DSOMessage.cs	470	false-to-true	KILLED-ON-REPLAY	Server: 1 of 283 failed	0
+DNS/DSO/DSOPushTLVs.cs	408	false-to-true	KILLED-ON-REPLAY	Server: 1 of 283 failed	0
+DNS/DSO/DSOMessage.cs	520	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/DSO/DSOPushTLVs.cs	426	false-to-true	KILLED-ON-REPLAY	Server: 1 of 283 failed	0
+DNS/DSO/DSOMessage.cs	539	greater-to-ge	SURVIVED-ON-REPLAY		0

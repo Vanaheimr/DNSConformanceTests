@@ -1,0 +1,43 @@
+# Every mutant of the 'dso-wire' block that survived every project,
+# classified against Hermod 1cbbfbc2 — the revision the sweep measured.
+# Line numbers move; this file does not.
+# file	line	operator	kind	source	occurrence
+DNS/DSO/DSOMessage.cs	129	logical-and-to-or	branch	=> Error == DSOParseErrors.NonZeroCount &&	0
+DNS/DSO/DSOPushTLVs.cs	102	true-to-false	noise-attribute	[NotNullWhen(true)] out DSOSubscribeTLV?  TLV)	0
+DNS/DSO/DSOTLV.cs	89	greater-to-ge	boundary	if (Data.Length > UInt16.MaxValue)	0
+DNS/DSO/DSOPushTLVs.cs	107	logical-or-to-and	branch	if (!DSOPushWire.TryReadName(Data, out var name, out var length) ||	0
+DNS/DSO/DSOTLV.cs	116	true-to-false	noise-attribute	[NotNullWhen(true)] out DSOTLV?  TLV)	0
+DNS/DSO/DSOPushTLVs.cs	110	false-to-true	rejection	return false;	0
+DNS/DSO/DSOTLV.cs	126	false-to-true	rejection	return false;	0
+DNS/DSO/DSOMessage.cs	344	greater-to-ge	boundary	if (measuredLength > UInt16.MaxValue)	0
+DNS/DSO/DSOPushTLVs.cs	195	true-to-false	noise-attribute	[NotNullWhen(true)] out DSOUnsubscribeTLV?  TLV)	0
+DNS/DSO/DSOPushTLVs.cs	311	true-to-false	noise-attribute	[NotNullWhen(true)] out DSOReconfirmTLV?  TLV)	0
+DNS/DSO/DSOTLV.cs	138	false-to-true	rejection	return false;	0
+DNS/DSO/DSOMessage.cs	384	true-to-false	noise-attribute	[NotNullWhen(true)]  out DSOMessage?       DSOMessage,	0
+DNS/DSO/DSOPushTLVs.cs	316	logical-or-to-and	branch	if (!DSOPushWire.TryReadName(Data, out var name, out var length) ||	0
+DNS/DSO/DSOMessage.cs	385	false-to-true	noise-attribute	[NotNullWhen(false)] out DSOParseFailure?  Failure)	0
+DNS/DSO/DSOPushTLVs.cs	317	less-to-less-or-equal	boundary	Data.Length < length + 4)	0
+DNS/DSO/DSOTLV.cs	161	true-to-false	branch	return true;	0
+DNS/DSO/DSOPushTLVs.cs	319	false-to-true	rejection	return false;	0
+DNS/DSO/DSOTLV.cs	327	less-to-less-or-equal	boundary	if (Value < TimeSpan.Zero)	0
+DNS/DSO/DSOMessage.cs	393	false-to-true	rejection	return false;	0
+DNS/DSO/DSOPushTLVs.cs	329	true-to-false	branch	return true;	0
+DNS/DSO/DSOMessage.cs	403	false-to-true	rejection	return false;	0
+DNS/DSO/DSOPushTLVs.cs	365	false-to-true	branch	Name.Serialize(wire, 0, UseCompression: false, Offsets: []);	0
+DNS/DSO/DSOTLV.cs	375	equality-to-inequality	branch	=> Milliseconds == Infinity	0
+DNS/DSO/DSOPushTLVs.cs	384	true-to-false	noise-attribute	[NotNullWhen(true)] out DNSServiceName?  Name,	0
+DNS/DSO/DSOTLV.cs	443	less-to-less-or-equal	boundary	: this(Delay < TimeSpan.Zero	0
+DNS/DSO/DSOMessage.cs	439	less-to-less-or-equal	boundary	if (Message.Length - position < DSOTLV.HeaderLength)	0
+DNS/DSO/DSOPushTLVs.cs	397	logical-or-to-and	branch	if (offset >= Data.Length || offset >= 255)	0
+DNS/DSO/DSOMessage.cs	442	false-to-true	rejection	return false;	0
+DNS/DSO/DSOPushTLVs.cs	397	ge-to-greater	boundary	if (offset >= Data.Length || offset >= 255)	0
+DNS/DSO/DSOMessage.cs	453	false-to-true	rejection	return false;	0
+DNS/DSO/DSOPushTLVs.cs	397	ge-to-greater	boundary	if (offset >= Data.Length || offset >= 255)	1
+DNS/DSO/DSOMessage.cs	459	false-to-true	rejection	return false;	0
+DNS/DSO/DSOPushTLVs.cs	398	false-to-true	rejection	return false;	0
+DNS/DSO/DSOPushTLVs.cs	407	greater-to-ge	boundary	if (label > 63)	0
+DNS/DSO/DSOMessage.cs	470	false-to-true	rejection	return false;	0
+DNS/DSO/DSOPushTLVs.cs	408	false-to-true	rejection	return false;	0
+DNS/DSO/DSOMessage.cs	520	greater-to-ge	boundary	if (Message.Length > UInt16.MaxValue)	0
+DNS/DSO/DSOPushTLVs.cs	426	false-to-true	rejection	return false;	0
+DNS/DSO/DSOMessage.cs	539	greater-to-ge	boundary	if ((Int32) ResponseCode is < 0 or > 0x0F)	0

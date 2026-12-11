@@ -1,0 +1,248 @@
+DNS/Client/DNSStreamDSO.cs	416	greater-to-ge	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	419	greater-to-ge	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	427	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	480	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	499	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	502	logical-or-to-and	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	514	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	522	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	589	logical-or-to-and	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	595	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	596	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	608	true-to-false	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	614	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	645	equality-to-inequality	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	696	logical-or-to-and	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	702	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	703	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	709	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	763	greater-to-ge	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	804	true-to-false	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	876	true-to-false	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	882	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	884	true-to-false	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	902	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	923	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	940	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	951	logical-and-to-or	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1117	true-to-false	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1190	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1216	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1296	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1382	greater-to-ge	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1453	true-to-false	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1485	equality-to-inequality	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1508	true-to-false	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1522	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1559	less-to-less-or-equal	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1577	logical-or-to-and	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1577	greater-to-ge	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1665	logical-or-to-and	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1681	logical-or-to-and	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1687	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1688	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1705	equality-to-inequality	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1739	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1744	logical-or-to-and	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1744	greater-to-ge	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1745	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1755	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1759	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1766	equality-to-inequality	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1778	equality-to-inequality	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1795	logical-or-to-and	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1801	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1802	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1842	logical-and-to-or	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1849	less-to-less-or-equal	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1887	equality-to-inequality	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	1982	greater-to-ge	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSStreamDSO.cs	2004	true-to-false	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	520	true-to-false	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	581	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	585	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	639	logical-or-to-and	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	655	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	709	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	757	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	759	inequality-to-equality	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	818	logical-or-to-and	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	852	greater-to-ge	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	857	greater-to-ge	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	874	greater-to-ge	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	912	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	929	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	1032	logical-and-to-or	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	1150	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	1156	less-to-less-or-equal	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	1159	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	1175	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	1184	true-to-false	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	1184	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	1264	true-to-false	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	1264	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	1322	le-to-less	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	1378	le-to-less	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	1385	less-to-less-or-equal	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	1401	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	1450	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	1457	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	1492	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	1516	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	47	true-to-false	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	332	le-to-less	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	596	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	600	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	633	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	646	logical-and-to-or	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	646	logical-and-to-or	SEEDED	not replayed: not a gap the new tests aim at	1
+DNS/Client/DNSPushWatcher.cs	646	equality-to-inequality	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	646	greater-to-ge	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	654	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	666	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	671	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	676	ge-to-greater	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	682	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	687	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	695	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	705	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	722	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	747	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	758	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	768	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	780	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	782	logical-or-to-and	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	786	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	791	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	801	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	805	true-to-false	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	823	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	824	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	853	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	856	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	881	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	883	logical-or-to-and	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	912	less-to-less-or-equal	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	930	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	959	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	1020	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	1045	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	1046	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	1063	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	1098	logical-and-to-or	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	1098	equality-to-inequality	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	1100	inequality-to-equality	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	1113	less-to-less-or-equal	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	1142	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	1146	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	1154	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	1172	true-to-false	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	1219	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	1222	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	1265	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	1277	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushWatcher.cs	1278	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushDiscovery.cs	134	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushDiscovery.cs	144	logical-or-to-and	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushDiscovery.cs	145	logical-or-to-and	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushDiscovery.cs	194	false-to-true	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushDiscovery.cs	245	less-to-less-or-equal	SEEDED	not replayed: not a gap the new tests aim at	0
+DNS/Client/DNSPushClient.cs	276	equality-to-inequality	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSPushWatcher.cs	303	logical-or-to-and	KILLED-ON-REPLAY	Client: 2 of 31 failed	0
+DNS/Client/DNSPushClient.cs	521	false-to-true	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSPushWatcher.cs	303	greater-to-ge	KILLED-ON-REPLAY	Client: 2 of 31 failed	0
+DNS/Client/DNSPushWatcher.cs	303	greater-to-ge	KILLED-ON-REPLAY	Client: 2 of 31 failed	1
+DNS/Client/DNSStreamDSO.cs	447	equality-to-inequality	KILLED-ON-REPLAY	Client: 2 of 75 failed	0
+DNS/Client/DNSPushWatcher.cs	337	greater-to-ge	KILLED-ON-REPLAY	Client: the test count moved from 106 to 31	0
+DNS/Client/DNSPushWatcher.cs	497	true-to-false	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSPushClient.cs	708	true-to-false	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSPushClient.cs	738	logical-or-to-and	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSStreamDSO.cs	527	logical-and-to-or	KILLED-ON-REPLAY	Client: the test count moved from 106 to 75	0
+DNS/Client/DNSPushClient.cs	739	true-to-false	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSStreamDSO.cs	527	equality-to-inequality	KILLED-ON-REPLAY	Client: 1 of 75 failed	0
+DNS/Client/DNSPushClient.cs	846	equality-to-inequality	KILLED-ON-REPLAY	Client: 2 of 43 failed	0
+DNS/Client/DNSPushWatcher.cs	659	true-to-false	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSStreamDSO.cs	682	false-to-true	KILLED-ON-REPLAY	Client: 1 of 75 failed	0
+DNS/Client/DNSPushWatcher.cs	681	logical-and-to-or	TIMED-OUT	Client was still running after 1789 s	0
+DNS/Client/DNSPushClient.cs	967	logical-or-to-and	KILLED-ON-REPLAY	Client: the test count moved from 106 to 43	0
+DNS/Client/DNSPushClient.cs	967	inequality-to-equality	KILLED-ON-REPLAY	Client: 2 of 43 failed	0
+DNS/Client/DNSPushClient.cs	976	equality-to-inequality	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSStreamDSO.cs	714	true-to-false	KILLED-ON-REPLAY	Client: 1 of 75 failed	0
+DNS/Client/DNSStreamDSO.cs	734	logical-or-to-and	KILLED-ON-REPLAY	Client: the test count moved from 106 to 75	0
+DNS/Client/DNSPushClient.cs	1061	equality-to-inequality	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSStreamDSO.cs	734	logical-or-to-and	KILLED-ON-REPLAY	Client: the test count moved from 106 to 75	1
+DNS/Client/DNSPushClient.cs	1093	logical-and-to-or	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSStreamDSO.cs	734	equality-to-inequality	KILLED-ON-REPLAY	Client: 2 of 75 failed	0
+DNS/Client/DNSPushClient.cs	1094	equality-to-inequality	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSPushWatcher.cs	752	false-to-true	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSStreamDSO.cs	734	inequality-to-equality	KILLED-ON-REPLAY	Client: 2 of 75 failed	0
+DNS/Client/DNSPushClient.cs	1111	logical-or-to-and	KILLED-ON-REPLAY	Client: 2 of 43 failed	0
+DNS/Client/DNSPushClient.cs	1111	greater-to-ge	KILLED-ON-REPLAY	Client: the test count moved from 106 to 43	0
+DNS/Client/DNSPushWatcher.cs	765	logical-and-to-or	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSStreamDSO.cs	803	equality-to-inequality	KILLED-ON-REPLAY	Client: 1 of 75 failed	0
+DNS/Client/DNSPushClient.cs	1111	greater-to-ge	KILLED-ON-REPLAY	Client: the test count moved from 106 to 43	1
+DNS/Client/DNSPushWatcher.cs	765	less-to-less-or-equal	KILLED-ON-REPLAY	Client: the test count moved from 106 to 31	0
+DNS/Client/DNSStreamDSO.cs	837	logical-and-to-or	KILLED-ON-REPLAY	Client: 1 of 75 failed	0
+DNS/Client/DNSStreamDSO.cs	901	equality-to-inequality	KILLED-ON-REPLAY	Client: 1 of 75 failed	0
+DNS/Client/DNSPushClient.cs	1201	false-to-true	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSPushClient.cs	1209	false-to-true	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSPushClient.cs	1221	false-to-true	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSPushClient.cs	1239	ge-to-greater	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSPushWatcher.cs	830	false-to-true	TIMED-OUT	Client was still running after 1789 s	0
+DNS/Client/DNSStreamDSO.cs	961	logical-and-to-or	KILLED-ON-REPLAY	Client: 1 of 75 failed	0
+DNS/Client/DNSStreamDSO.cs	962	equality-to-inequality	KILLED-ON-REPLAY	Client: 2 of 75 failed	0
+DNS/Client/DNSStreamDSO.cs	996	equality-to-inequality	KILLED-ON-REPLAY	Client: 1 of 75 failed	0
+DNS/Client/DNSPushClient.cs	1275	false-to-true	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSPushWatcher.cs	879	true-to-false	KILLED-ON-REPLAY	Client: the test count moved from 106 to 31	0
+DNS/Client/DNSStreamDSO.cs	1101	false-to-true	KILLED-ON-REPLAY	Client: 2 of 75 failed	0
+DNS/Client/DNSPushClient.cs	1278	logical-or-to-and	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSPushClient.cs	1281	false-to-true	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSStreamDSO.cs	1188	true-to-false	KILLED-ON-REPLAY	Client: 1 of 75 failed	0
+DNS/Client/DNSPushWatcher.cs	889	logical-or-to-and	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSPushClient.cs	1328	logical-or-to-and	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSPushWatcher.cs	890	logical-or-to-and	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSPushClient.cs	1328	less-to-less-or-equal	KILLED-ON-REPLAY	Client: the test count moved from 106 to 43	0
+DNS/Client/DNSPushWatcher.cs	899	logical-and-to-or	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSPushClient.cs	1372	logical-or-to-and	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSPushWatcher.cs	900	logical-and-to-or	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSStreamDSO.cs	1365	equality-to-inequality	KILLED-ON-REPLAY	Client: 1 of 75 failed	0
+DNS/Client/DNSPushClient.cs	1372	less-to-less-or-equal	KILLED-ON-REPLAY	Client: the test count moved from 106 to 43	0
+DNS/Client/DNSPushWatcher.cs	900	equality-to-inequality	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSPushWatcher.cs	901	equality-to-inequality	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSStreamDSO.cs	1409	inequality-to-equality	KILLED-ON-REPLAY	Client: 4 of 75 failed	0
+DNS/Client/DNSPushWatcher.cs	901	equality-to-inequality	KILLED-ON-REPLAY	Client: 1 of 31 failed	2
+DNS/Client/DNSStreamDSO.cs	1413	equality-to-inequality	KILLED-ON-REPLAY	Client: 3 of 75 failed	0
+DNS/Client/DNSPushWatcher.cs	906	greater-to-ge	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSPushClient.cs	1454	equality-to-inequality	KILLED-ON-REPLAY	Client: 2 of 43 failed	0
+DNS/Client/DNSPushClient.cs	1483	true-to-false	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSPushWatcher.cs	1030	equality-to-inequality	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSPushClient.cs	1503	equality-to-inequality	KILLED-ON-REPLAY	Client: 1 of 43 failed	0
+DNS/Client/DNSStreamDSO.cs	1624	inequality-to-equality	KILLED-ON-REPLAY	Client: 1 of 75 failed	0
+DNS/Client/DNSStreamDSO.cs	1670	true-to-false	KILLED-ON-REPLAY	Client: 2 of 75 failed	0
+DNS/Client/DNSPushWatcher.cs	1138	logical-and-to-or	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSStreamDSO.cs	1697	false-to-true	KILLED-ON-REPLAY	Client: 1 of 75 failed	0
+DNS/Client/DNSPushWatcher.cs	1177	logical-or-to-and	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSPushWatcher.cs	1177	equality-to-inequality	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSPushWatcher.cs	1178	false-to-true	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSPushWatcher.cs	1184	logical-and-to-or	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSPushWatcher.cs	1187	false-to-true	KILLED-ON-REPLAY	Client: 5 of 31 failed	0
+DNS/Client/DNSPushWatcher.cs	1198	logical-or-to-and	KILLED-ON-REPLAY	Client: the test count moved from 106 to 31	0
+DNS/Client/DNSPushWatcher.cs	1198	inequality-to-equality	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSPushWatcher.cs	1199	false-to-true	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSPushWatcher.cs	1203	equality-to-inequality	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSPushWatcher.cs	1211	logical-or-to-and	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSPushWatcher.cs	1211	logical-or-to-and	KILLED-ON-REPLAY	Client: 1 of 31 failed	1
+DNS/Client/DNSStreamDSO.cs	1861	logical-or-to-and	KILLED-ON-REPLAY	Client: 2 of 75 failed	0
+DNS/Client/DNSPushWatcher.cs	1211	equality-to-inequality	KILLED-ON-REPLAY	Client: 2 of 31 failed	0
+DNS/Client/DNSStreamDSO.cs	1861	logical-or-to-and	KILLED-ON-REPLAY	Client: 2 of 75 failed	1
+DNS/Client/DNSPushWatcher.cs	1211	equality-to-inequality	KILLED-ON-REPLAY	Client: 2 of 31 failed	1
+DNS/Client/DNSStreamDSO.cs	1861	false-to-true	KILLED-ON-REPLAY	Client: 1 of 75 failed	0
+DNS/Client/DNSPushWatcher.cs	1212	false-to-true	KILLED-ON-REPLAY	Client: 2 of 31 failed	0
+DNS/Client/DNSStreamDSO.cs	1862	true-to-false	KILLED-ON-REPLAY	Client: 1 of 75 failed	0
+DNS/Client/DNSPushWatcher.cs	1217	equality-to-inequality	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSStreamDSO.cs	1921	less-to-less-or-equal	KILLED-ON-REPLAY	Client: 2 of 75 failed	0
+DNS/Client/DNSPushWatcher.cs	1220	false-to-true	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSPushWatcher.cs	1227	true-to-false	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSPushWatcher.cs	1228	false-to-true	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSPushWatcher.cs	1233	true-to-false	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
+DNS/Client/DNSPushWatcher.cs	1257	true-to-false	KILLED-ON-REPLAY	Client: 1 of 31 failed	0
