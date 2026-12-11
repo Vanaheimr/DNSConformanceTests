@@ -656,7 +656,6 @@ public class DsoClientTests
 
     [Test]
     [Category(TestCategories.Slow)]
-    [Category(TestCategories.KnownIssue)]  // finding 116
     [Property("RFC", "8490 §6.5.1, §7.1")]
     public async Task A_Keepalive_Left_Unanswered_Is_Followed_By_The_Next_One()
     {
