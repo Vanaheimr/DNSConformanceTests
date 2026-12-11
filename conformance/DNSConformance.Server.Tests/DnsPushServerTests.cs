@@ -42,16 +42,20 @@ public class DnsPushServerTests
     }
 
     private static async Task<PushServer> Start(Boolean   PushOverTcp        = false,
-                                                TimeSpan? InactivityTimeout  = null)
+                                                TimeSpan? InactivityTimeout  = null,
+                                                TimeSpan? KeepaliveInterval  = null,
+                                                Int32?    MaxQueuedChanges   = null)
     {
 
         var zone    = ZoneFixtures.CreateStandardZone();
 
         var fixture = await HermodServerFixture.StartAsync(new HermodServerFixtureOptions {
-                                                               EnableTls             = true,
-                                                               Zone                  = zone,
-                                                               DNSPushOverTCP        = PushOverTcp,
-                                                               DSOInactivityTimeout  = InactivityTimeout
+                                                               EnableTls                = true,
+                                                               Zone                     = zone,
+                                                               DNSPushOverTCP           = PushOverTcp,
+                                                               DSOInactivityTimeout     = InactivityTimeout,
+                                                               DSOKeepaliveInterval     = KeepaliveInterval,
+                                                               DNSPushMaxQueuedChanges  = MaxQueuedChanges
                                                            });
 
         return new PushServer(fixture, zone);
@@ -73,10 +77,11 @@ public class DnsPushServerTests
     private static async Task<RawDsoMessage> Subscribe(RawStreamConnection  Connection,
                                                        UInt16               MessageId,
                                                        String               Name,
-                                                       UInt16               Type)
+                                                       UInt16               Type,
+                                                       UInt16               Class = RawDnsClass.IN)
     {
 
-        Assert.That(await Connection.SendAsync(RawDsoMessage.Request(MessageId, RawDsoTlv.Subscribe(Name, Type))), Is.True);
+        Assert.That(await Connection.SendAsync(RawDsoMessage.Request(MessageId, RawDsoTlv.Subscribe(Name, Type, Class))), Is.True);
 
         var response = await Next(Connection, Answer);
 
@@ -169,6 +174,35 @@ public class DnsPushServerTests
 
     private static String A(String Address)
         => Convert.ToHexString(System.Net.IPAddress.Parse(Address).GetAddressBytes());
+
+    /// <summary>
+    /// A name for the TXT records of the PUSH size tests.
+    /// </summary>
+    private const String Large = "large.conformance.test.";
+
+    /// <summary>
+    /// A TXT record at <see cref="Large"/> whose change notification, alone in
+    /// a PUSH, makes a message of exactly the given length: twelve octets of
+    /// DSO header and four of TLV header, the owner name uncompressed, ten of
+    /// type, class, TTL and RDLEN, and the RDATA, as character-strings of at
+    /// most 255 octets each (RFC 1035 §3.3.14).
+    /// </summary>
+    private static TXT TxtForPushOf(Int32 MessageLength, Char Fill)
+    {
+
+        var rdata   = MessageLength - 16 - RawDnsWriter.NameBytes(Large).Length - 10;
+        var strings = new List<String>();
+
+        while (rdata > 0)
+        {
+            var length = Math.Min(255, rdata - 1);
+            strings.Add(new String(Fill, length));
+            rdata -= length + 1;
+        }
+
+        return new TXT(DomainName.Parse(Large), DNSQueryClasses.IN, ZoneFixtures.DefaultTtl, strings.ToArray());
+
+    }
 
     private static A ARecord(String Name, String Address)
         => new (DomainName.Parse(Name), DNSQueryClasses.IN, ZoneFixtures.DefaultTtl, IPv4Address.Parse(Address));
@@ -397,6 +431,163 @@ public class DnsPushServerTests
 
 
     [Test]
+    [Property("RFC", "8765 §6.2.1; 1035 §2.3.4")]
+    public async Task A_Name_With_A_Label_Of_63_Octets_Is_Subscribed()
+    {
+
+        await using var server     = await Start();
+        await using var connection = await ConnectTls(server);
+
+        // "labels 63 octets or less" (RFC 1035 §2.3.4): the longest label there
+        // is, under the zone, and nothing there yet - which is "not an error"
+        // either (§6.2.1).
+        var name     = new String('l', 63) + "." + ZoneFixtures.Origin;
+        var response = await Subscribe(connection, 0x4063, name, RawDnsType.A);
+
+        Assert.That(response.RCode, Is.EqualTo(NOERROR),
+                    "a label of 63 octets is a label, and a name in the zone without records is subscribed (§6.2.1)");
+
+    }
+
+
+    // "The DSO-DATA for a SUBSCRIBE request MUST contain exactly one NAME,
+    // TYPE, and CLASS" (§6.2.1). One that does not is "a malformed request",
+    // which is what FORMERR says (§6.2.2): an error the server answers, not a
+    // fatal one, so the session goes on.
+    [TestCase("an octet after the class")]
+    [TestCase("a label and nothing after it")]
+    [TestCase("a name of 256 octets")]
+    [TestCase("a label that is not UTF-8")]
+    [Property("RFC", "8765 §6.2.1, §6.2.2; 1035 §2.3.4; 2181 §11")]
+    public async Task A_Subscribe_That_Cannot_Be_Read_Is_FORMERR(String What)
+    {
+
+        const Byte FORMERR = 1;
+
+        Byte[] data = What switch {
+
+            "an octet after the class"      => [.. RawDnsWriter.NameBytes(Multi), 0x00, 0x01, 0x00, 0x01, 0x00],
+
+            // Four octets, as many as a type and a class: a length octet and
+            // its label, with no root label to end the name.
+            "a label and nothing after it"  => [0x03, (Byte) 'a', (Byte) 'b', (Byte) 'c'],
+
+            // Three labels of 63 octets and one of 62 are 255 octets with their
+            // length octets, and the root label makes 256: "255 octets or less"
+            // is the limit of a name (RFC 1035 §2.3.4).
+            "a name of 256 octets"          => [.. Label(63), .. Label(63), .. Label(63), .. Label(62), 0x00, 0x00, 0x01, 0x00, 0x01],
+
+            // RFC 2181 §11 allows any octets in a label; Hermod holds names as
+            // text and refuses what is not UTF-8. FINDINGS.md, "Interpretations",
+            // records why the suite pins the refusal rather than the limit.
+            _                               => [0x01, 0xFF, .. RawDnsWriter.NameBytes(ZoneFixtures.Origin), 0x00, 0x01, 0x00, 0x01]
+
+        };
+
+        await using var server     = await Start();
+        await using var connection = await ConnectTls(server);
+
+        Assert.That(await connection.SendAsync(RawDsoMessage.Request(0x4F4F, new RawDsoTlv(RawDsoType.Subscribe, data))), Is.True);
+
+        var response = await Next(connection, Answer);
+
+        Assert.That(response, Is.Not.Null, $"a SUBSCRIBE with {What} is answered");
+
+        Assert.Multiple(() => {
+            Assert.That(response!.MessageId, Is.EqualTo(0x4F4F), "the MESSAGE ID of the SUBSCRIBE (§6.2.2)");
+            Assert.That(response.RCode,      Is.EqualTo(FORMERR), $"FORMERR: a SUBSCRIBE with {What} is a malformed request (§6.2.2)");
+        });
+
+        await AssertSessionGoesOn(connection, $"after a FORMERR for a SUBSCRIBE with {What}");
+
+        static Byte[] Label(Int32 Length)
+            => [(Byte) Length, .. Enumerable.Repeat((Byte) 'l', Length)];
+
+    }
+
+
+    [Test]
+    [Property("RFC", "8765 §2, §6.3.1")]
+    public async Task A_CNAME_Belongs_To_A_Subscription_Of_Any_Type()
+    {
+
+        await using var server     = await Start();
+        await using var connection = await ConnectTls(server);
+
+        // "a record of type CNAME in a zone matches any DNS TYPE in a query or
+        // subscription" (§2), and for a subscription that is not of type ANY a
+        // client accepts a record whose type "must either be CNAME or match"
+        // (§6.3.1).
+        var response = await Subscribe(connection, 0x4C4E, ZoneFixtures.CNameAlias, RawDnsType.A);
+
+        Assert.That(response.RCode, Is.EqualTo(NOERROR));
+
+        var initial = await NextPush(connection);
+
+        Assert.That(initial, Is.Not.Null, "the alias has a record its subscription of type A matches: the CNAME");
+
+        Assert.That(initial!.Select(change => change.Type), Is.EquivalentTo(new[] { RawDnsType.CNAME }),
+                    "the CNAME of the name, and nothing else");
+
+    }
+
+
+    [Test]
+    [Property("RFC", "8765 §6.2.1, §6.3.1")]
+    public async Task A_Subscription_Of_Class_ANY_Gets_The_Records_Of_The_Name()
+    {
+
+        await using var server     = await Start();
+        await using var connection = await ConnectTls(server);
+
+        // §6.2.1 tells a specific subscription from one where "TYPE nor CLASS
+        // are ANY (255)", and §6.3.1 matches the class of a record only "if
+        // the CLASS in the SUBSCRIBE request was not ANY".
+        var response = await Subscribe(connection, 0x4A4A, Multi, RawDnsType.A, RawDnsClass.ANY);
+
+        Assert.That(response.RCode, Is.EqualTo(NOERROR), "a SUBSCRIBE of class ANY for a name in the zone");
+
+        var initial = await NextPush(connection);
+
+        Assert.That(initial, Is.Not.Null, "and the records there are follow it");
+
+        var set = new AnswerSet();
+
+        set.Apply(initial!, Multi);
+
+        Assert.That(set.Records, Is.EquivalentTo(ZoneFixtures.MultiAddresses.Select(address => (RawDnsType.A, A(address)))),
+                    "every A record of the name, in class IN, which ANY includes");
+
+    }
+
+
+    [Test]
+    [Property("RFC", "8765 §6.2.2; 4035 §2.6")]
+    public async Task A_DS_At_A_Delegation_Is_The_Parents_To_Subscribe_To()
+    {
+
+        const String child = "child.conformance.test.";
+
+        await using var server = await Start();
+
+        server.Zone.Add(new NS(DomainName.Parse(child), DNSQueryClasses.IN, ZoneFixtures.DefaultTtl, DomainName.Parse("ns1.child.conformance.test.")));
+
+        await using var connection = await ConnectTls(server);
+
+        // The control: at the cut and below it, the child is authoritative and
+        // this server is not.
+        Assert.That((await Subscribe(connection, 0x4D01, child, RawDnsType.A)).RCode, Is.EqualTo(NOTAUTH),
+                    "NOTAUTH: the server is not authoritative for an A record at a delegation (§6.2.2)");
+
+        // DS "RRsets are authoritative for the parent when they appear at the
+        // parent side of a zone cut" (RFC 4035 §2.6).
+        Assert.That((await Subscribe(connection, 0x4D02, child, RawDnsType.DS)).RCode, Is.EqualTo(NOERROR),
+                    "the DS RRset at the cut is this server's, and may be subscribed to though there is none yet (§6.2.1)");
+
+    }
+
+
+    [Test]
     [Property("RFC", "8765 §5, §7")]
     public async Task No_Subscription_Over_Plain_TCP()
     {
@@ -442,6 +633,186 @@ public class DnsPushServerTests
 
         await AssertForciblyAborted(connection,
                                     "a SUBSCRIBE that duplicates the name, type and class of an active subscription (§6.2.1)");
+
+    }
+
+    #endregion
+
+
+    #region What a PUSH carries
+
+    [Test]
+    [Property("RFC", "8765 §6.3, §6.3.1")]
+    public async Task A_Record_Added_Removed_And_Added_Again_Is_Pushed_Each_Time()
+    {
+
+        const String again = "again.conformance.test.";
+
+        await using var server     = await Start();
+        await using var connection = await ConnectTls(server);
+
+        Assert.That((await Subscribe(connection, 0x4A01, again, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+
+        var set = new AnswerSet();
+
+        foreach (var (step, there) in new[] { ("added", true), ("removed", false), ("added again", true) })
+        {
+
+            if (there)
+                server.Zone.Add(ARecord(again, "192.0.2.99"));
+            else
+                server.Zone.Remove(DNSServiceName.Parse(again), DNSResourceRecordTypes.A);
+
+            var changes = await NextPush(connection);
+
+            Assert.That(changes, Is.Not.Null, $"the record {step} is pushed (§6.3)");
+
+            set.Apply(changes!, again);
+
+            Assert.That(set.Records,
+                        there ? Is.EquivalentTo(new[] { (RawDnsType.A, A("192.0.2.99")) }) : Is.Empty,
+                        $"the client's copy of the answer set after the record was {step}");
+
+        }
+
+    }
+
+
+    [Test]
+    [Property("RFC", "8765 §6.3.1; 6762 §18.14")]
+    public async Task Owner_Names_In_A_Push_Are_Compressed()
+    {
+
+        await using var server     = await Start();
+        await using var connection = await ConnectTls(server);
+
+        Assert.That((await Subscribe(connection, 0x4C01, Multi, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+
+        var raw = await connection.ReceiveMessageAsync(Answer);
+
+        Assert.That(raw, Is.Not.Null, "the initial PUSH");
+        Assert.That(RawDsoMessage.Parse(raw!).PushChanges(), Has.Count.EqualTo(ZoneFixtures.MultiAddresses.Length),
+                    "one change notification for each A record of the name, all three of one owner");
+
+        // Sixteen octets of headers, the name once in full and then twice as a
+        // pointer, and fourteen octets of type, class, TTL, RDLEN and address
+        // for each record.
+        var name = RawDnsWriter.NameBytes(Multi).Length;
+
+        Assert.That(raw!.Length, Is.EqualTo(16 + (name + 14) + 2 * (2 + 14)),
+                    "a server SHOULD use standard DNS name compression, and owner names should always be compressed (§6.3.1): the second and third owner names point to the first");
+
+    }
+
+
+    // "Servers may generate PUSH messages up to a maximum DNS message length
+    // of 16,382 bytes, counting from the start of the DSO 12-byte header"
+    // (§6.3.1): one of exactly that length is one a server may send.
+    [TestCase("alone")]
+    [TestCase("after a smaller change of the same change set")]
+    [Property("RFC", "8765 §6.3.1")]
+    public async Task A_Push_Of_Exactly_16382_Octets_Is_Sent(String How)
+    {
+
+        await using var server     = await Start();
+        await using var connection = await ConnectTls(server);
+
+        Assert.That((await Subscribe(connection, 0x4B01, Large, RawDnsType.TXT)).RCode, Is.EqualTo(NOERROR));
+
+        var exact = TxtForPushOf(16_382, 'x');
+
+        // With the smaller one first, the two do not fit into one PUSH, and the
+        // exact one goes into a PUSH of its own after the first is sent.
+        if (How == "alone")
+            server.Zone.Add(exact);
+        else
+            server.Zone.Add(new TXT(DomainName.Parse(Large), DNSQueryClasses.IN, ZoneFixtures.DefaultTtl, "small"), exact);
+
+        var wanted  = How == "alone" ? 1 : 2;
+        var set     = new AnswerSet();
+        var lengths = new List<Int32>();
+
+        while (set.Records.Count < wanted)
+        {
+
+            var push = await Next(connection, Answer);
+
+            Assert.That(push, Is.Not.Null, $"every record is pushed: {set.Records.Count} of {wanted} so far, in PUSH messages of {String.Join(", ", lengths)} octets");
+            Assert.That(push!.PrimaryTlv?.Type, Is.EqualTo(RawDsoType.Push));
+            Assert.That(push.Wire.Length, Is.LessThanOrEqualTo(16_382), "servers MUST NOT generate PUSH messages larger than this (§6.3.1)");
+
+            lengths.Add(push.Wire.Length);
+            set.Apply(push.PushChanges(), Large);
+
+        }
+
+        Assert.That(lengths, Has.Member(16_382),
+                    "the record whose change notification fills a PUSH to exactly 16,382 octets goes in one of exactly that length");
+
+    }
+
+
+    [Test]
+    [Property("RFC", "8765 §6.3.1")]
+    public async Task A_Record_Too_Large_For_Any_Push_Does_Not_Make_An_Empty_One()
+    {
+
+        await using var server     = await Start();
+        await using var connection = await ConnectTls(server);
+
+        Assert.That((await Subscribe(connection, 0x4B02, Large, RawDnsType.TXT)).RCode, Is.EqualTo(NOERROR));
+
+        // One octet more than a PUSH may have: "Servers MUST NOT generate PUSH
+        // messages larger than this" (§6.3.1), so this one cannot be pushed at
+        // all. What can be is the change after it.
+        server.Zone.Add(TxtForPushOf(16_383, 'y'));
+        server.Zone.Add(new TXT(DomainName.Parse(Large), DNSQueryClasses.IN, ZoneFixtures.DefaultTtl, "after"));
+
+        var changes = await NextPush(connection);
+
+        Assert.That(changes, Is.Not.Null, "the change that fits is pushed");
+
+        Assert.That(changes!.Select(change => change.RData.Length), Is.EqualTo(new[] { 6 }),
+                    "the next PUSH carries the record that fits, and no PUSH before it came without a change notification (§6.3.1: a PUSH Message MUST contain at least one)");
+
+    }
+
+
+    // Hermod's own limit, as DNSServerOptions.DNSPushMaxQueuedChanges documents
+    // it: "How many record changes may wait for one client to read them. A
+    // client that falls further behind is forcibly aborted". The initial PUSH
+    // waits too, with a change for each record there is.
+    [TestCase(3, true,  TestName = "The_Initial_Push_Counts_Against_The_Changes_That_May_Wait(as many as may wait)")]
+    [TestCase(2, false, TestName = "The_Initial_Push_Counts_Against_The_Changes_That_May_Wait(one more than may wait)")]
+    [Property("RFC", "8765 §6.3; 8490 §5.3")]
+    public async Task The_Initial_Push_Counts_Against_The_Changes_That_May_Wait(Int32 Limit, Boolean Pushed)
+    {
+
+        await using var server     = await Start(MaxQueuedChanges: Limit);
+        await using var connection = await ConnectTls(server);
+
+        if (Pushed)
+        {
+            Assert.That((await Subscribe(connection, 0x4B03, Multi, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+            Assert.That(await NextPush(connection), Has.Count.EqualTo(ZoneFixtures.MultiAddresses.Length),
+                        $"three changes, and {Limit} may wait: the initial PUSH is sent");
+            return;
+        }
+
+        // The abort may come before the SUBSCRIBE's response is read, and on
+        // Windows a TCP RST discards what the client has not read yet: the
+        // response may or may not arrive, and a PUSH must not.
+        Assert.That(await connection.SendAsync(RawDsoMessage.Request(0x4B03, RawDsoTlv.Subscribe(Multi, RawDnsType.A, RawDnsClass.IN))), Is.True);
+
+        var (end, before) = await connection.ReceiveEndAsync(TimeSpan.FromSeconds(5));
+
+        var pushes = before.Select(RawDsoMessage.Parse).Where(message => message.PrimaryTlv?.Type == RawDsoType.Push).ToArray();
+
+        Assert.Multiple(() => {
+            Assert.That(pushes,      Is.Empty, "nothing is pushed");
+            Assert.That(end.Outcome, Is.EqualTo(RawStreamOutcome.Reset),
+                        $"three changes where {Limit} may wait: the client is forcibly aborted, a TCP RST (RFC 8490 §5.3) — this was {end}");
+        });
 
     }
 
@@ -501,6 +872,68 @@ public class DnsPushServerTests
         server.Zone.Add(ARecord(Multi, "192.0.2.13"));
 
         Assert.That(await NextPush(connection), Is.Not.Null, "and the subscription that is active stays so");
+
+    }
+
+    #endregion
+
+
+    #region RECONFIRM
+
+    // What a RECONFIRM asks of a server that is no Discovery Proxy is left open
+    // (§6.5); what the message is, is not. "There is no server response to a
+    // RECONFIRM message" (§6.5.1), and the length of the RDATA is whatever
+    // DSO-LENGTH leaves for it, since there is no RDLEN - which may be none:
+    // "an Address Prefix List Resource Record [RFC3123] may have empty RDATA"
+    // (§6.3.1).
+    [TestCase(RawDnsType.A, new Byte[] { 192, 0, 2, 10 }, TestName = "A_Reconfirm_Is_Not_Answered_And_The_Session_Goes_On(an A record)")]
+    [TestCase((UInt16) 42,  new Byte[0],                  TestName = "A_Reconfirm_Is_Not_Answered_And_The_Session_Goes_On(an APL record without RDATA)")]
+    [Property("RFC", "8765 §6.3.1, §6.5, §6.5.1")]
+    public async Task A_Reconfirm_Is_Not_Answered_And_The_Session_Goes_On(UInt16 Type, Byte[] RData)
+    {
+
+        await using var server = await Start();
+
+        var (connection, _) = await SubscribedToMulti(server);
+
+        await using var _c = connection;
+
+        Assert.That(await connection.SendAsync(RawDsoMessage.Unidirectional(RawDsoTlv.Reconfirm(Multi, Type, RawDnsClass.IN, RData))), Is.True);
+
+        await AssertSessionGoesOn(connection, "there is no server response to a RECONFIRM message (§6.5.1), and it ends nothing");
+
+    }
+
+
+    // "The DSO-DATA in a RECONFIRM Primary TLV MUST contain exactly one
+    // record" (§6.5.1). One that does not is no message a compliant client
+    // sends, and as a unidirectional message it has no response to carry an
+    // error: what is left is the fatal error of RFC 8490 §5.3.1.
+    [TestCase("a name and nothing after it")]
+    [TestCase("a compression pointer for a name")]
+    [Property("RFC", "8765 §6.5.1; 8490 §5.3.1")]
+    public async Task A_Reconfirm_That_Cannot_Be_Read_Aborts(String What)
+    {
+
+        Byte[] data = What switch {
+
+            "a name and nothing after it"  => RawDnsWriter.NameBytes(Multi),
+
+            // A pointer to offset 12, the TLV's own header, then a type, a class
+            // and an address: a record but for its name.
+            _                              => [0xC0, 0x0C, 0x00, 0x01, 0x00, 0x01, 192, 0, 2, 10]
+
+        };
+
+        await using var server = await Start();
+
+        var (connection, _) = await SubscribedToMulti(server);
+
+        await using var _c = connection;
+
+        Assert.That(await connection.SendAsync(RawDsoMessage.Unidirectional(new RawDsoTlv(RawDsoType.Reconfirm, data))), Is.True);
+
+        await AssertForciblyAborted(connection, $"a RECONFIRM with {What}");
 
     }
 
@@ -580,6 +1013,73 @@ public class DnsPushServerTests
 
 
     #region A subscription is an active operation
+
+    [Test]
+    [Category(TestCategories.Slow)]
+    [Property("RFC", "8490 §6.3, §6.4.1; 8765 §6.4.1")]
+    public async Task After_Its_Last_Unsubscribe_A_Session_Can_Be_Inactive_Again()
+    {
+
+        await using var server     = await Start(InactivityTimeout: TimeSpan.FromSeconds(1));
+        await using var connection = await ConnectTls(server);
+
+        Assert.That(await connection.SendAsync(RawDsoMessage.Request(0x4E11, RawDsoTlv.Keepalive(1_000, 15_000))), Is.True);
+        Assert.That((await Next(connection, Answer))?.PrimaryTlv?.U32At(0), Is.EqualTo(1_000u), "an inactivity timeout of one second");
+
+        Assert.That((await Subscribe(connection, 0x4E12, Multi, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+        Assert.That(await NextPush(connection), Is.Not.Null);
+
+        // A long-lived operation is "in progress" for "as long as the operation
+        // is active, i.e., until it is canceled" (8490 §6.3). Canceled, it
+        // leaves a session with nothing in progress.
+        Assert.That(await connection.SendAsync(RawDsoMessage.Unidirectional(RawDsoTlv.Unsubscribe(0x4E12))), Is.True);
+
+        var started      = DateTime.UtcNow;
+        var (end, _)     = await connection.ReceiveEndAsync(TimeSpan.FromSeconds(12));
+        var after        = DateTime.UtcNow - started;
+
+        Assert.That(end.Outcome, Is.EqualTo(RawStreamOutcome.Reset),
+                    $"a client that stays after its last subscription ended is inactive, and is forcibly aborted after five seconds (8490 §6.4.1) — this was {end} after {after.TotalSeconds:F1} s");
+
+    }
+
+
+    [Test]
+    [Category(TestCategories.Slow)]
+    [Property("RFC", "8490 §6.3, §6.5.1, §6.5.2")]
+    public async Task A_Subscribed_Session_That_Sends_Nothing_Is_Aborted_After_Twice_The_Keepalive_Interval()
+    {
+
+        await using var server     = await Start(KeepaliveInterval: TimeSpan.FromSeconds(10));
+        await using var connection = await ConnectTls(server);
+
+        Assert.That(await connection.SendAsync(RawDsoMessage.Request(0x4E21, RawDsoTlv.Keepalive(15_000, 10_000))), Is.True);
+        Assert.That((await Next(connection, Answer))?.PrimaryTlv?.U32At(4), Is.EqualTo(10_000u),
+                    "the keepalive interval the server is configured with: ten seconds, the least there may be (§6.5.2)");
+
+        Assert.That((await Subscribe(connection, 0x4E22, Multi, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+        Assert.That(await NextPush(connection), Is.Not.Null);
+
+        // The subscription keeps the session from being inactive (§6.3), but
+        // "twice the keepalive interval value ... without any DNS messages
+        // being sent or received" and "the server SHOULD consider the client
+        // delinquent and SHOULD forcibly abort the DSO Session" (§6.5.1).
+        var started  = DateTime.UtcNow;
+        var (end, _) = await connection.ReceiveEndAsync(TimeSpan.FromSeconds(30));
+        var after    = DateTime.UtcNow - started;
+
+        Assert.Multiple(() => {
+
+            Assert.That(end.Outcome, Is.EqualTo(RawStreamOutcome.Reset),
+                        $"a subscribed client that sends no Keepalives is forcibly aborted (§6.5.1) — this was {end} after {after.TotalSeconds:F1} s");
+
+            Assert.That(after, Is.GreaterThan(TimeSpan.FromSeconds(15)),
+                        "and not at the inactivity timeout of fifteen seconds, which a subscription suspends (§6.3)");
+
+        });
+
+    }
+
 
     [Test]
     [Category(TestCategories.Slow)]
