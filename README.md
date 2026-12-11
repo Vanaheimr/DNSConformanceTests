@@ -603,12 +603,14 @@ unanswered it sends no second, which RFC 8490 §6.5.1 may ask for.
 It does. §6.5.1 has the client send a Keepalive whenever the keepalive interval
 passes "without any DNS messages being sent or received", and a Keepalive that
 went out is one sent. Hermod waited for its answer instead, and sent nothing
-more on that session. That is finding 116, one case red at 1cbbfbc2 and marked
-`KnownIssue`: a session with a keepalive interval of ten seconds whose first
-Keepalive goes unanswered, and no second one 16 seconds later. With it the
-Client project is 502 ✅ · 1 ❌, and the offline suite 2463 ✅ · 1 ❌ · 4 skips.
+more on that session. That is finding 116, one case red at 1cbbfbc2 and passing
+from fd6bc3c1 on: a session with a keepalive interval of ten seconds whose
+first Keepalive goes unanswered, and the second one an interval later. Hermod
+fd6bc3c1 lets the interval run from the unanswered Keepalive, and the pin moved
+to it. With it the Client project is 503 ✅ · 0 ❌, and the offline suite
+2464 ✅ · 0 ❌ · 4 skips.
 
-The suite has found 116 RFC deviations in Hermod. All but the last are fixed;
+The suite has found 116 RFC deviations in Hermod. All are fixed;
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.
 
