@@ -138,9 +138,19 @@ BLOCKS = {
                        only=("DNSStreamDSO.cs", "DSOEstablishment.cs", "DNSPushClient.cs",
                              "DNSPushDiscovery.cs", "DNSPushWatcher.cs"),
                        wide_bench=("Server", "SecureTransports"),
-                       wide_only=("DNS/Client/DNSStreamDSO.cs", "DNS/Client/DSOEstablishment.cs")),
+                       wide_only=("DNS/Client/DNSStreamDSO.cs", "DNS/Client/DSOEstablishment.cs"),
+                       # The test classes the triage after pass 2 grew; a replay
+                       # asks them alone (see sweep_wide_folder.REPLAY_CLASSES).
+                       replay_classes={
+                           "DNS/Client/DNSStreamDSO.cs":      ("DsoClientTests", "DnsPushClientTests"),
+                           "DNS/Client/DSOEstablishment.cs":  ("DsoClientTests",),
+                           "DNS/Client/DNSPushClient.cs":     ("DnsPushClientTests",),
+                           "DNS/Client/DNSPushDiscovery.cs":  ("DnsPushDiscoveryTests",),
+                           "DNS/Client/DNSPushWatcher.cs":    ("DnsPushDiscoveryTests",),
+                       }),
     "dso-server": dict(root=r"DNS\Server", exclude=(), judge="Server",
-                       only=("DNSStreamSession.cs", "DNSPushSession.cs")),
+                       only=("DNSStreamSession.cs", "DNSPushSession.cs"),
+                       replay_classes=("DsoServerTests", "DnsPushServerTests")),
 
 }
 

@@ -150,6 +150,21 @@ def main():
         if len(p) >= 4:
             entries.append(p)
 
+    # A block whose second pass judged only some of its files (`wide_only` in
+    # sweep_folder.py) has the first pass as the verdict for the others: no
+    # other project constructs what those files hold, so a survivor of its own
+    # judge has survived everywhere it can be seen.
+    wide_only = BLOCKS[name].get("wide_only")
+    if wide_only:
+        first = os.path.join(HERE, "results", "%s-pass1.tsv" % name)
+        for line in io.open(first, encoding="utf-8"):
+            p = line.rstrip("\n").split("\t")
+            if len(p) >= 4 and p[0] not in wide_only:
+                if p[3] == "SURVIVED":
+                    entries.append([p[0], p[1], p[2], "SURVIVED-EVERYWHERE"] + p[4:])
+                elif p[3] in ("TIMED-OUT", "SETUP-ERROR", "PARSE-ERROR", "STALE-BINARY"):
+                    entries.append(p)
+
     # A line can carry the same operator more than once, and the sweep has told
     # the occurrences apart in a sixth column since sweep_folder.py learned to.
     # This key had not: it kept the first occurrence and dropped the others, so
