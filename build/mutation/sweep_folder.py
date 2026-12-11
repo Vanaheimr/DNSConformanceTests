@@ -125,9 +125,20 @@ BLOCKS = {
     # 3ec1d3ae - the SSH client, the stream clients, DNSClient, the server - is
     # left for a later slice.
     "dso-wire":   dict(root=r"DNS\DSO", exclude=(), judge="Server"),
+    # Pass 2 of dso-client asks only the projects that can reach the code, and
+    # only of the two files they can reach. DNSPushClient, DNSPushDiscovery and
+    # DNSPushWatcher are built by the Client project's tests alone - the Server
+    # project names their options, not them - so for those three the Client
+    # project's verdict in pass 1 is the whole bench's. DNSStreamDSO and
+    # DSOEstablishment lie under every TCP and TLS client, which the Server and
+    # SecureTransports projects run. The full bench would have taken sixteen
+    # hours, 246 survivors at four minutes each, to ask projects that cannot
+    # construct the classes the mutants sit in.
     "dso-client": dict(root=r"DNS\Client", exclude=(), judge="Client",
                        only=("DNSStreamDSO.cs", "DSOEstablishment.cs", "DNSPushClient.cs",
-                             "DNSPushDiscovery.cs", "DNSPushWatcher.cs")),
+                             "DNSPushDiscovery.cs", "DNSPushWatcher.cs"),
+                       wide_bench=("Server", "SecureTransports"),
+                       wide_only=("DNS/Client/DNSStreamDSO.cs", "DNS/Client/DSOEstablishment.cs")),
     "dso-server": dict(root=r"DNS\Server", exclude=(), judge="Server",
                        only=("DNSStreamSession.cs", "DNSPushSession.cs")),
 

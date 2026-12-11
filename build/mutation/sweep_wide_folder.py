@@ -135,7 +135,8 @@ def main():
 
     # A replay asks the block's own judge again and nothing else: what the rest
     # of the bench says about these mutants is pass 2's answer, and it stays true.
-    bench   = [block["judge"]] if replay else [b for b in BENCH if b != block["judge"]]
+    bench   = [block["judge"]] if replay else [b for b in BENCH if b != block["judge"] and
+                                                   b in block.get("wide_bench", BENCH)]
 
     killed, survived = (("KILLED-ON-REPLAY", "SURVIVED-ON-REPLAY") if replay else
                         ("KILLED-ELSEWHERE", "SURVIVED-EVERYWHERE"))
@@ -157,7 +158,7 @@ def main():
         key = (p[0], int(p[1]), p[2])
         k   = int(p[5]) if len(p) >= 6 else tally.get(key, 0)
         tally[key] = tally.get(key, 0) + 1
-        if p[3] not in SETTLED:
+        if p[3] not in SETTLED and (replay or "wide_only" not in block or p[0] in block["wide_only"]):
             survivors.append((p[0], int(p[1]), p[2], k))
 
     # Round-robin over the files rather than straight down the list. Pass 1
