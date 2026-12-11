@@ -47,6 +47,7 @@ DNS/Client/DNSStreamDSO.cs	1705	equality-to-inequality	equivalent		No rearm afte
 DNS/Client/DNSStreamDSO.cs	1744	greater-to-ge	equivalent		At >= now in the close's predicate: one tick	0
 DNS/Client/DNSStreamDSO.cs	1759	false-to-true	equivalent		closed = true when CloseGracefullyOf throws. It throws only after the client is disposed, when the stream lock is	0
 DNS/Client/DNSStreamDSO.cs	1766	equality-to-inequality	equivalent		session != Session after a close. The predicate has set session to null already, so both read nothing	0
+DNS/Client/DNSStreamDSO.cs	1842	logical-and-to-or	superseded		finding 116: fd6bc3c1 took the guard away, so a Keepalive left unanswered no longer holds back the next one (RFC 8490 §6.5.1)	0
 DNS/Client/DNSStreamDSO.cs	1849	less-to-less-or-equal	equivalent		at <= next.At: on a tie the keepalive is chosen over the close or the check due at the same instant. A close that is due rearms the timer and is taken at the next firing, a check finds the same keepalive due	0
 DNS/Client/DNSStreamDSO.cs	1861	logical-or-to-and	killed	sessions-asked-for-and-kept		0
 DNS/Client/DNSStreamDSO.cs	1861	logical-or-to-and	killed	subscriptions-keep-a-session-busy		1

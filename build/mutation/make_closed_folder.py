@@ -2136,14 +2136,15 @@ DSO_SERVER_SUPERSEDED = {}
 # Each fails the test written for it; the replay's file says so, and what it
 # measured is beside it.
 #
-# Open are 35:
+# One row is superseded: DNSStreamDSO 1842, the guard that held back a second
+# Keepalive while one was unanswered. RFC 8490 section 6.5.1 ("at any time ...
+# elapses without any DNS messages being sent or received") asks for that
+# second one, and that was finding 116. fd6bc3c1 fixed it by taking the guard
+# away, and the line it was on is gone.
 #
-#   DNSStreamDSO   1842        a second Keepalive while one is unanswered.
-#                              Hermod never sends one, and RFC 8490 section
-#                              6.5.1 ("at any time ... elapses without any DNS
-#                              messages being sent or received") asks for
-#                              it: finding 116.
-#   DNSStreamDSO   502, 709    a write that throws after its message was built
+# Open are 34:
+#
+#   DNSStreamDSO   502, 709   a write that throws after its message was built
 #   DNSStreamDSO   589, 696, 1681, 1795, 595, 702, 1687, 1801, 1485
 #                              a session whose connection was replaced, or a
 #                              cancel, between the callback and the write
@@ -2389,7 +2390,16 @@ DSO_CLIENT_EQUIVALENT = {
 
 }
 
-DSO_CLIENT_SUPERSEDED = {}
+DSO_CLIENT_SUPERSEDED = {
+
+    "DNS/Client/DNSStreamDSO.cs": {
+
+        1842: "finding 116: fd6bc3c1 took the guard away, so a Keepalive left unanswered "
+              "no longer holds back the next one (RFC 8490 §6.5.1)",
+
+    },
+
+}
 
 
 LEDGERS = {
