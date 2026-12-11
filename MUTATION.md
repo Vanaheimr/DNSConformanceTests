@@ -881,7 +881,7 @@ the tests:
   DSO Session alive by sending a DSO Keepalive message." A Keepalive that went
   out is a message sent, so the next interval runs from it, and when that one
   passes in silence the sentence asks for another. Hermod waits for the
-  answer instead. It is not pursued here, and it has no finding number.
+  answer instead. That is finding 116.
 
 The other 34 are races and windows no test can hold open:
 
