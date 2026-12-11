@@ -91,6 +91,18 @@ public sealed class HermodServerFixtureOptions
     public Boolean?              EnableDNSPush          { get; init; }
     public Boolean?              DNSPushOverTCP         { get; init; }
 
+    /// <summary>
+    /// How many record changes may wait for one DNS Push client to read them.
+    /// Null keeps the server's own default.
+    /// </summary>
+    public Int32?                DNSPushMaxQueuedChanges { get; init; }
+
+    /// <summary>
+    /// How long a plain DNS stream may wait for its next message. Null keeps the
+    /// server's own default.
+    /// </summary>
+    public TimeSpan?             TCPReadTimeout         { get; init; }
+
 }
 
 
@@ -195,7 +207,9 @@ public sealed class HermodServerFixture : IAsyncDisposable
                                  DSORetryDelayOnStop   = Options.DSORetryDelayOnStop  ?? defaults.DSORetryDelayOnStop,
                                  DSOStopGracePeriod    = Options.DSOStopGracePeriod   ?? defaults.DSOStopGracePeriod,
                                  EnableDNSPush         = Options.EnableDNSPush        ?? defaults.EnableDNSPush,
-                                 DNSPushOverTCP        = Options.DNSPushOverTCP       ?? defaults.DNSPushOverTCP
+                                 DNSPushOverTCP        = Options.DNSPushOverTCP       ?? defaults.DNSPushOverTCP,
+                                 DNSPushMaxQueuedChanges = Options.DNSPushMaxQueuedChanges ?? defaults.DNSPushMaxQueuedChanges,
+                                 TCPReadTimeout        = Options.TCPReadTimeout       ?? defaults.TCPReadTimeout
 
                              }
 

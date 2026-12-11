@@ -121,6 +121,49 @@ public class DsoServerTests
 
     }
 
+    /// <summary>
+    /// Send a message once a second for the given time, reading whatever comes
+    /// back in between: how the connection ended, or null if it lasted.
+    /// </summary>
+    /// <param name="Message">The message, for a MESSAGE ID of its own each time.</param>
+    private static async Task<RawStreamEvent?> SendEverySecond(RawStreamConnection   Connection,
+                                                               Func<UInt16, Byte[]>  Message,
+                                                               TimeSpan              For)
+    {
+
+        var until = DateTime.UtcNow + For;
+
+        for (UInt16 id = 0x7001; DateTime.UtcNow < until; id++)
+        {
+
+            var next = DateTime.UtcNow + TimeSpan.FromSeconds(1);
+
+            await Connection.SendAsync(Message(id));
+
+            while (true)
+            {
+
+                var left = next - DateTime.UtcNow;
+
+                if (left <= TimeSpan.Zero)
+                    break;
+
+                var seen = await Connection.ReceiveAsync(left);
+
+                if (seen.Outcome is RawStreamOutcome.Closed or RawStreamOutcome.Reset)
+                    return seen;
+
+                if (seen.Outcome == RawStreamOutcome.TimedOut)
+                    break;
+
+            }
+
+        }
+
+        return null;
+
+    }
+
     #endregion
 
 
@@ -177,6 +220,35 @@ public class DsoServerTests
 
         await Establish(connection);
         await AssertAnswersOrdinaryQueries(connection, "on an established DSO session");
+
+    }
+
+
+    [Test]
+    [Property("RFC", "8490 §6.4.2, §7.1")]
+    public async Task An_Inactivity_Timeout_Of_Zero_Is_Granted_As_Zero()
+    {
+
+        // "A server may dictate any value it chooses for the inactivity timeout
+        // ... including values under one second, or even zero" (§6.4.2): zero is
+        // a timeout, not a missing one, and goes on the wire as it is.
+        await using var eager = await HermodServerFixture.StartAsync(new HermodServerFixtureOptions {
+                                                                         DSOInactivityTimeout = TimeSpan.Zero
+                                                                     });
+
+        await using var connection = await RawStreamConnection.ConnectAsync(eager.TcpPort);
+
+        var response = await Establish(connection);
+
+        Assert.Multiple(() => {
+
+            Assert.That(response.PrimaryTlv!.U32At(0), Is.Zero,
+                        "the inactivity timeout of zero the server is configured with: the client should close as soon as it is done (§6.4.2)");
+
+            Assert.That(response.PrimaryTlv.U32At(4), Is.GreaterThanOrEqualTo(10_000),
+                        "the keepalive interval is the server's own and still at least ten seconds (§7.1)");
+
+        });
 
     }
 
@@ -332,16 +404,20 @@ public class DsoServerTests
     }
 
 
-    [Test]
+    // "A DSO-LENGTH of 0 essentially provides for 4 bytes of padding (the
+    // minimum amount)" (§7.3): a TLV with no data at all, and the last of the
+    // message, so that its four octets of header are all that is left to read.
+    [TestCase(23, TestName = "Padding_In_A_Request_Means_Padding_In_Its_Response(23 octets)")]
+    [TestCase(0,  TestName = "Padding_In_A_Request_Means_Padding_In_Its_Response(none, only the TLV header)")]
     [Property("RFC", "8490 §7.3")]
-    public async Task Padding_In_A_Request_Means_Padding_In_Its_Response()
+    public async Task Padding_In_A_Request_Means_Padding_In_Its_Response(Int32 Octets)
     {
 
         await using var connection = await Connect();
 
         // "PADDING bytes of any value MUST be accepted" (§7.3), so not zeros.
         var response = await Exchange(connection,
-                                      RawDsoMessage.Request(0x9AD0, ClientKeepalive, RawDsoTlv.Padding(23, 0xA5)));
+                                      RawDsoMessage.Request(0x9AD0, ClientKeepalive, RawDsoTlv.Padding(Octets, 0xA5)));
 
         Assert.That(response, Is.Not.Null);
 
@@ -392,6 +468,50 @@ public class DsoServerTests
         await connection.SendAsync(RawDsoMessage.Unidirectional(ClientKeepalive));
 
         await AssertForciblyAborted(connection, "a DSO Keepalive message with a zero MESSAGE ID (§7.1)");
+
+    }
+
+
+    // What no compliant peer sends is a fatal error (§5.3.1), and only one
+    // malformed request is answered instead: the one whose counts are not zero
+    // (§5.4). Each of these is a request, with a MESSAGE ID that a FORMERR
+    // could carry, so that answering one is a choice the server got wrong and
+    // not one it could not make.
+    [TestCase("a TLV header cut short")]
+    [TestCase("a DSO-LENGTH past the end of the message")]
+    [TestCase("a Keepalive TLV of seven octets")]
+    [TestCase("a Retry Delay TLV of three octets")]
+    [TestCase("no TLV at all")]
+    [Property("RFC", "8490 §5.3.1, §5.4.2, §7.1, §7.2")]
+    public async Task A_Request_That_Cannot_Be_Read_Aborts(String What)
+    {
+
+        const UInt16 id = 0x0BAD;
+
+        Byte[] request = What switch {
+
+            // Two octets where a TLV's four of type and length would be.
+            "a TLV header cut short"                     => [.. RawDsoMessage.Request(id, ClientKeepalive), 0x00, 0x01],
+
+            // A Keepalive that announces its eight octets and brings four.
+            "a DSO-LENGTH past the end of the message"   => [.. RawDsoMessage.Build(id, []), 0x00, 0x01, 0x00, 0x08, 0x00, 0x00, 0x3A, 0x98],
+
+            // "The DSO-DATA for the Keepalive TLV is as follows": two times 32
+            // bits (§7.1), and 32 bits for the Retry Delay (§7.2).
+            "a Keepalive TLV of seven octets"            => RawDsoMessage.Request(id, new RawDsoTlv(RawDsoType.Keepalive,  [0, 0, 0x3A, 0x98, 0, 0x3A, 0x98])),
+            "a Retry Delay TLV of three octets"          => RawDsoMessage.Request(id, new RawDsoTlv(RawDsoType.RetryDelay, [0, 0x03, 0xE8])),
+
+            // "A DSO request message ... MUST contain at least one TLV" (§5.4.2).
+            _                                            => RawDsoMessage.Build(id, [])
+
+        };
+
+        await using var connection = await Connect();
+
+        await Establish(connection);
+        await connection.SendAsync(request);
+
+        await AssertForciblyAborted(connection, $"a DSO request with {What} (§5.3.1)");
 
     }
 
@@ -482,6 +602,126 @@ public class DsoServerTests
     #endregion
 
 
+    #region What keeps a session active
+
+    [Test]
+    [Category(TestCategories.Slow)]
+    [Property("RFC", "8490 §6.3, §6.4.1, §7.1")]
+    public async Task Keepalives_Alone_Do_Not_Keep_A_Session_Active()
+    {
+
+        await using var strict     = await HermodServerFixture.StartAsync(new HermodServerFixtureOptions {
+                                                                              DSOInactivityTimeout = TimeSpan.FromSeconds(1)
+                                                                          });
+        await using var connection = await RawStreamConnection.ConnectAsync(strict.TcpPort);
+
+        await Establish(connection);
+
+        // "a DSO Keepalive message resets only the keepalive timer, not the
+        // inactivity timeout timer" (§6.3). One a second keeps the keepalive
+        // timer far from running out and leaves the inactivity timer to run:
+        // five seconds, the floor of §6.4.1 for a timeout of one.
+        var started = DateTime.UtcNow;
+        var end     = await SendEverySecond(connection, id => RawDsoMessage.Request(id, ClientKeepalive), TimeSpan.FromSeconds(10));
+        var after   = DateTime.UtcNow - started;
+
+        Assert.That(end?.Outcome, Is.EqualTo(RawStreamOutcome.Reset),
+                    $"a client that sends nothing but Keepalives is inactive, and is forcibly aborted when it does not close (§6.4.1) — after {after.TotalSeconds:F1} s this was {end?.ToString() ?? "a session still open"}");
+
+    }
+
+
+    // "the generation or reception of any complete DNS message (including DNS
+    // requests, responses, updates, DSO messages, etc.) resets both timers"
+    // (§6.3) - whatever the message was answered with, and whether it was
+    // answered at all.
+    [TestCase("a request answered DSOTYPENI")]
+    [TestCase("a request answered FORMERR")]
+    [TestCase("a SUBSCRIBE answered REFUSED")]
+    [TestCase("an UNSUBSCRIBE of nothing")]
+    [Category(TestCategories.Slow)]
+    [Property("RFC", "8490 §6.3, §6.4.1")]
+    public async Task Any_Other_DSO_Message_Keeps_A_Session_Active(String What)
+    {
+
+        Func<UInt16, Byte[]> message = What switch {
+
+            "a request answered DSOTYPENI"  => id => RawDsoMessage.Request(id, new RawDsoTlv(RawDsoType.Experimental, [1])),
+
+            // A count that is not zero: FORMERR (§5.4).
+            "a request answered FORMERR"    => id => RawDsoMessage.Build(id, [ClientKeepalive], QdCount: 1),
+
+            // Plain TCP, where the server refuses DNS Push (RFC 8765 §5).
+            "a SUBSCRIBE answered REFUSED"  => id => RawDsoMessage.Request(id, RawDsoTlv.Subscribe(ZoneFixtures.AName, RawDnsType.A)),
+
+            // Silently ignored (RFC 8765 §6.4.1), and a DSO message all the same.
+            _                               => id => RawDsoMessage.Unidirectional(RawDsoTlv.Unsubscribe(id))
+
+        };
+
+        await using var strict     = await HermodServerFixture.StartAsync(new HermodServerFixtureOptions {
+                                                                              DSOInactivityTimeout = TimeSpan.FromSeconds(1)
+                                                                          });
+        await using var connection = await RawStreamConnection.ConnectAsync(strict.TcpPort);
+
+        await Establish(connection);
+
+        var end = await SendEverySecond(connection, message, TimeSpan.FromSeconds(8));
+
+        Assert.That(end, Is.Null,
+                    $"{What} once a second is activity: eight seconds on, past the five an inactive session has (§6.4.1), the session is still there — this was {end}");
+
+        await AssertAnswersOrdinaryQueries(connection, $"after eight seconds of {What}");
+
+    }
+
+
+    [Test]
+    [Category(TestCategories.Slow)]
+    [Property("RFC", "8490 §6.2, §6.4.1, §7.1")]
+    public async Task An_Established_Session_Is_Not_Held_To_The_Read_Timeout_Of_A_Plain_Stream()
+    {
+
+        await using var hasty = await HermodServerFixture.StartAsync(new HermodServerFixtureOptions {
+                                                                         TCPReadTimeout = TimeSpan.FromSeconds(2)
+                                                                     });
+
+        // The control: an idle connection that is no DSO session ends at the
+        // server's read timeout.
+        await using (var plain = await RawStreamConnection.ConnectAsync(hasty.TcpPort))
+        {
+
+            var (end, _) = await plain.ReceiveEndAsync(TimeSpan.FromSeconds(6));
+
+            Assert.That(end.Outcome, Is.Not.EqualTo(RawStreamOutcome.TimedOut),
+                        "an idle connection without a DSO session ends at the server's read timeout of two seconds");
+
+        }
+
+        await using var connection = await RawStreamConnection.ConnectAsync(hasty.TcpPort);
+
+        var granted = await Establish(connection);
+
+        Assert.That(granted.PrimaryTlv!.U32At(0), Is.GreaterThan(4_000u),
+                    "the inactivity timeout the Keepalive granted is longer than the wait below");
+
+        // An established session lives by the timeouts its Keepalive granted
+        // (§6.2, §7.1): the client "may speculatively keep an inactive DSO
+        // Session open" for its inactivity timeout, and the server aborts it
+        // only after five seconds or twice that timeout, whichever is longer
+        // (§6.4.1).
+        var idle = await connection.ReceiveAsync(TimeSpan.FromSeconds(4));
+
+        Assert.That(idle.Outcome, Is.EqualTo(RawStreamOutcome.TimedOut),
+                    $"four idle seconds into an established session, twice the read timeout of a plain stream, this was {idle}");
+
+        await AssertAnswersOrdinaryQueries(connection, "after four idle seconds on an established session");
+
+    }
+
+    #endregion
+
+
     #region The end of a session
 
     [Test]
@@ -521,14 +761,17 @@ public class DsoServerTests
     }
 
 
-    [Test]
+    // A delay of zero is a delay too: §7.2 sets no lower bound on the time
+    // "within which the initiator MUST NOT retry", and Hermod's options take it.
+    [TestCase(3000u, TestName = "A_Server_That_Stops_Sends_A_Retry_Delay_And_Then_Ignores_Requests(3 s)")]
+    [TestCase(0u,    TestName = "A_Server_That_Stops_Sends_A_Retry_Delay_And_Then_Ignores_Requests(none)")]
     [Category(TestCategories.Slow)]
-    [Property("RFC", "8490 §6.6.1, §6.6.1.1, §7.2.1")]
-    public async Task A_Server_That_Stops_Sends_A_Retry_Delay_And_Then_Ignores_Requests()
+    [Property("RFC", "8490 §6.6.1, §6.6.1.1, §7.2, §7.2.1")]
+    public async Task A_Server_That_Stops_Sends_A_Retry_Delay_And_Then_Ignores_Requests(UInt32 DelayMs)
     {
 
         var stopping = await HermodServerFixture.StartAsync(new HermodServerFixtureOptions {
-                                                                DSORetryDelayOnStop = TimeSpan.FromSeconds(3),
+                                                                DSORetryDelayOnStop = TimeSpan.FromMilliseconds(DelayMs),
                                                                 DSOStopGracePeriod  = TimeSpan.FromSeconds(3)
                                                             });
 
@@ -554,7 +797,7 @@ public class DsoServerTests
                 Assert.That(retry.MessageId,        Is.Zero,  "the MESSAGE ID MUST be set to zero (§7.2.1)");
                 Assert.That(retry.PrimaryTlv?.Type, Is.EqualTo(RawDsoType.RetryDelay));
                 Assert.That(retry.PrimaryTlv?.Data.Length, Is.EqualTo(4), "the delay in 32 bits (§7.2)");
-                Assert.That(retry.PrimaryTlv!.U32At(0), Is.EqualTo(3000), "the delay the server is configured with");
+                Assert.That(retry.PrimaryTlv!.U32At(0), Is.EqualTo(DelayMs), "the delay the server is configured with");
 
             });
 

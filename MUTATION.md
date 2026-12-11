@@ -41,8 +41,11 @@ test project that exercises each:
 | `presentation` | `ADNSResourceRecord.cs`, `RRSIG.cs`, `SPF.cs`, `TXT.cs` and `URI.cs` in `DNS/ResourceRecords` | ResourceRecords | 190 | a slice, measured once, **closed**, 5 that never finish |
 | `specialuse-client` | `SpecialUseNames.cs`, `NameResolution.cs` and `DNSClient.cs` in `DNS/Client` | Client | 229 | a slice, measured once on .NET 11, **4 open** |
 | `specialuse-server` | `SpecialUseZones.cs`, `AuthoritativeDNSRequestHandler.cs`, `InMemoryDNSZone.cs`, `IDNSZoneStore.cs` and `DNSServer.cs` in `DNS/Server` | Server | 276 | a slice, measured once on .NET 11, **24 open**, 22 of them the `server` block's, 1 never measured |
+| `dso-wire` | `DNS/DSO` | Server | 102 | a slice, measured once, **closed** |
+| `dso-server` | `DNSStreamSession.cs` and `DNSPushSession.cs` in `DNS/Server` | Server | 98 | a slice, measured once, **6 open** |
+| `dso-client` | `DNSStreamDSO.cs`, `DSOEstablishment.cs`, `DNSPushClient.cs`, `DNSPushDiscovery.cs` and `DNSPushWatcher.cs` in `DNS/Client` | Client | 464 | a slice, measured once, **35 open**, 2 measured by hand |
 
-The last five rows are not blocks. They are the files a fix rewrote after its
+The last eight rows are not blocks. They are the files a fix rewrote after its
 block had been measured, swept again at the fix's revision with the block's
 judge, and given ledgers of their own: findings 88 and 89 rewrote the SvcParam
 presentation, and finding 87 the TCP and TLS clients' queries. Findings 90 to
@@ -53,8 +56,11 @@ the `records` block after its second measurement, and the `presentation` slice
 measured them at the fixes' revision. Findings 101 to 109 brought the special-use
 names to the client and the server after both blocks had been measured, and the
 two `specialuse` slices measured the eight files at `3ec1d3ae`, the first sweep
-on .NET 11. The counts in the table are each slice's
-latest measurement. See *The result: the special-use names of findings 101 to
+on .NET 11. DNS Stateful Operations and DNS Push Notifications came after
+every block had been measured, and the three `dso` slices measured them at
+`1cbbfbc2`. The counts in the table are each slice's
+latest measurement. See *The result: DSO and DNS Push*, *The result: the
+special-use names of findings 101 to
 109*, *The result: the presentation readers of findings 98 to
 100*, *The result: the stream clients after #219*, *The result: both slices
 again, after findings 90 to 92*, and before them *The result: the stream
@@ -649,6 +655,250 @@ and `NameResolution.cs`'s fourteen go with them.
 equivalents and its account of the stack overflow stand. Its 13 open rows are
 the 13 of *Where the 27 are* that lie outside `NameResolution.cs`.
 
+
+## The result: DSO and DNS Push
+
+DNS Stateful Operations (RFC 8490) and DNS Push Notifications (RFC 8765) came
+to Hermod after every block had been measured, and nothing of them was in any
+measurement. Three slices measure them at `1cbbfbc2`, after findings 114 and
+115, on .NET 11:
+
+- `dso-wire`, the folder `DNS/DSO`: DSO messages and TLVs as they are read and
+  written, and the TLVs of RFC 8765. Judged by the Server project, whose tests
+  build and read every DSO message themselves.
+- `dso-server`, `DNSStreamSession.cs` and `DNSPushSession.cs` in `DNS/Server`:
+  a DSO session on the server, and its subscriptions and PUSH messages.
+- `dso-client`, `DNSStreamDSO.cs`, `DSOEstablishment.cs`, `DNSPushClient.cs`,
+  `DNSPushDiscovery.cs` and `DNSPushWatcher.cs` in `DNS/Client`: the client's
+  DSO session, the push client, finding a push server, and the watcher that
+  polls where none takes the subscription.
+
+The rest of what changed since `3ec1d3ae` (the SSH client, the stream clients,
+`DNSClient` and the server around the sessions) is left for a later slice.
+
+| | `dso-wire` | `dso-server` | `dso-client` |
+|---|---:|---:|---:|
+| mutants | 102 | 98 | 464 |
+| not viable (would not compile) | 16 | 13 | 69 |
+| killed by the judge, pass 1 | 38 | 23 | 147 |
+| no verdict in pass 1 | 0 | 0 | 2 |
+| killed by another project | 9 | 0 | 0 |
+| survived everywhere | 39 | 62 | 246 |
+| not really code | 7 | 0 | 4 |
+| host-only (`ConfigureAwait`) | 0 | 23 | 65 |
+| real gaps | **32** | **39** | **177** |
+| killed by a test written for them | 23 | 22 | 89 |
+| equivalent | 9 | 11 | 53 |
+| open | **0** | **6** | **35** |
+
+By file:
+
+| file | mutants |
+|---|---:|
+| `DSOMessage.cs` | 50 |
+| `DSOPushTLVs.cs` | 29 |
+| `DSOTLV.cs` | 23 |
+| `DNSStreamSession.cs` | 51 |
+| `DNSPushSession.cs` | 47 |
+| `DNSStreamDSO.cs` | 177 |
+| `DNSPushClient.cs` | 142 |
+| `DNSPushWatcher.cs` | 124 |
+| `DNSPushDiscovery.cs` | 20 |
+| `DSOEstablishment.cs` | 1 |
+
+### A second pass only where it can see something
+
+Pass 2 asks every other project about each survivor. For `dso-client` that
+would have been 246 survivors at about four minutes each, sixteen hours, and
+most of it spent asking projects that cannot construct the classes the mutants
+sit in. `DNSPushClient`, `DNSPushDiscovery` and `DNSPushWatcher` are built by
+the Client project's tests alone; the Server project names their options, not
+them. For those three the Client project's verdict in pass 1 is the whole
+bench's. `DNSStreamDSO` and `DSOEstablishment` lie under every TCP and TLS
+client, so the Server and SecureTransports projects run them, and pass 2 asked
+those two projects about their 88 survivors. Neither killed one. `dso-server`
+went to the whole bench, and nothing else killed any of its 62 either.
+`sweep_folder.py` records the restriction in the block (`wide_bench`,
+`wide_only`).
+
+### The tests, and a replay that asks only them
+
+The triage wrote 85 cases for the real gaps, all in classes that existed: 14
+in `DsoServerTests` and 21 in `DnsPushServerTests` for the server and the
+wire, and 15 in `DsoClientTests`, 21 in `DnsPushClientTests` and 14 in
+`DnsPushDiscoveryTests` for the client. Among them:
+
+- On the wire: a request that cannot be read is aborted, one case for each way
+  of being unreadable; a SUBSCRIBE that cannot be read is FORMERR and a
+  RECONFIRM that cannot be read is aborted; a label of 63 octets is
+  subscribed; an inactivity timeout of zero is granted as zero (§6.4.2 says
+  "or even zero"); a server that stops may send a Retry Delay of none.
+- On the server: a CNAME belongs to a subscription of any type, class ANY gets
+  the records of the name, and a DS at a delegation is the parent's; a PUSH of
+  exactly 16,382 octets is sent, and a record too large for any PUSH makes no
+  empty one; owner names in a PUSH are compressed; the initial PUSH counts
+  against the changes that may wait. Keepalives alone do not keep a session
+  active, and any other DSO message does (§6.3); a subscribed session that
+  sends nothing is aborted after twice its keepalive interval (§6.5.2); an
+  established session is not held to the read timeout of a plain stream.
+- On the client: two callers at once share one Keepalive and its outcome; a
+  server that never answers it is aborted after 30 seconds (§5.1.1); the
+  timeouts in the response to a later Keepalive are kept (§7.1), and one that
+  has already elapsed closes the session at once (§7.1.1); a query defers the
+  Keepalive, and an outstanding one keeps the session active. A subscription
+  keeps its session active until it is unsubscribed, and a SUBSCRIBE
+  awaiting its response does so without holding back the Keepalive. Five more
+  PUSH messages that cannot be read end the session; a TTL of no meaning is
+  ignored, and records age out by their TTL once the session is gone. The
+  watcher answers its DNS client from the push, polls the resolver and not the
+  client's cache, reports only real changes, and lets a server that can be
+  reached again take over, with the polled records staying until its first
+  PUSH.
+
+One test found nothing to fix: a DS at a delegation is subscribed in the
+parent, as RFC 4035 §2.6 places it, and Hermod does so already.
+
+A replay asks the block's judge about the gaps again with the new tests in
+place. Until now it ran the judge's whole project for every mutant. A block can now name the test classes
+its replay asks (`replay_classes` in `sweep_folder.py`), for the whole block
+or per file, and `sweep_wide_folder.py --replay` runs those alone. Each file
+of `dso-client` asks its own: `DNSStreamDSO.cs` the DSO client and push client
+tests, `DSOEstablishment.cs` the DSO client tests, `DNSPushClient.cs` the push
+client tests, and the discovery and the watcher their own class, 31 to 75 cases
+for a mutant.
+
+The first replay of `dso-client` reported twelve kills that were nothing of
+the kind. The baseline had counted the tests of all four classes, 106, and
+each mutant ran only its file's: 75, 43 or 31, a "moved test count" every
+time. The baseline now runs once for each set of classes, and the twelve were
+replayed again. All twelve survived, and nine of them were the triage's
+equivalents. `dso-client-replay.tsv.before-count-fix` keeps the first replay.
+
+### Four tests that asked less than they meant to
+
+Four rows the triage expected a test to kill survived the replay.
+
+- `DNSPushWatcher.cs:337`, the guard that keeps a poll with no answer from
+  reporting an empty change. The test's first poll was meant to fail with a
+  SERVFAIL, but `DNSClient` asks once more after one (`MaxRetries` is 1), and
+  the second answer was the record. The watcher never saw a failed poll. With
+  two SERVFAILs it does, and the mutant reports a third, empty, change.
+- `DNSPushWatcher.cs:879`, `ForceUpdate: true` on the poll's query. The test
+  put an address into the client's cache and expected the mutant's poll to
+  read it from there. But a watch first finds the zone (§6.1), with an SOA
+  query for the name, and the NODATA it gets takes the client's cache entry
+  for the name, address and all. The test now lets a first watch learn the
+  zone, checks that the cache holds the old address, and watches again: the
+  mutant's poll reads 192.0.2.80 where the resolver says .81.
+- `DNSStreamDSO.cs:527`, `&&` read as `||` where a caller that joined a
+  session reads its outcome. The triage expected the NOTIMP case of two calls
+  at once to see it. But every path that ends an establishment without a
+  session sets the session to null first, so the mutant differs only for an
+  established session that ended before the joiner woke, and then only if a
+  server Keepalive had changed its timeouts in between. That is a race, and it
+  is open.
+- `DNSStreamDSO.cs:734`, occurrence 0, `session is null && …` in
+  `EndLongLived`. With a session present the mutant reads as the original. It
+  differs when the UNSUBSCRIBE comes after the session ended, or on another
+  connection: an UNSUBSCRIBE racing the session's end before the push client
+  has heard of it. Open as well.
+
+Two more were never replayed: `DNSPushWatcher.cs:646` `==`→`!=` and `801`,
+which move the polled records out and back when a push server takes over. The
+mutant loses that race nearly always, and the triage left both out of the
+replay as doubtful. Planted by hand, each fails
+`A_Server_That_Can_Be_Reached_Again_Takes_Over_And_The_Polled_Records_Stay`
+in two runs of two.
+
+The two rows pass 1 could not measure, `DNSPushWatcher.cs:681` and `830`, spin
+instead of polling, and the class hangs on older tests that have no deadline.
+They timed out in the replay too. Planted by hand,
+`Without_A_Zone_Or_A_Push_Server_The_Records_Are_Asked_For` fails on each
+within twenty seconds. They stay unmeasured in the classification, which
+counts them neither as gaps nor as closed.
+
+`results/dso-client-replay.tsv` records the six hand-planted verdicts, and
+`dso-client-replay.tsv.before-hand-check` keeps what the replay measured.
+
+### A test that lost a race of its own
+
+The first replay of `dso-server` never started: its baseline was 1 of 72
+red. Eight runs of the 72 afterwards were green, under load as well. The
+second replay ran, and recorded two kills that the triage had called
+equivalent: `DNSStreamSession.cs:718`, where the constructor sets the two
+fields together and `||` and `&&` cannot differ, and `DNSPushSession.cs:629`.
+Both said 1 of 72.
+
+Planted by hand and run three times each with a test log, 718 passed all
+three, and 629 failed once. The test was
+`The_Initial_Push_Counts_Against_The_Changes_That_May_Wait(one more than may
+wait)`, and the failure was that its SUBSCRIBE got no response. With one
+change fewer allowed than the initial PUSH holds, the server aborts the
+connection as soon as it queues that PUSH, and the RST can overtake the
+response: on Windows a RST discards what the client has not read yet. The test
+now sends the SUBSCRIBE and reads to the end, takes a response if one came,
+and asserts that no PUSH did and that the end was a RST. Twenty runs of it are
+green. The two rows are corrected to survived, and
+`dso-server-replay.tsv.before-hand-check` keeps the measured file.
+
+`sweep_wide_folder.py` now writes the output of a baseline that is not clean
+to `results/<block>-baseline-failure.log`, so that a red baseline names its
+test.
+
+### What the three slices left
+
+**`dso-wire` is closed.** Its nine equivalents are lengths of 65,535 octets
+that no DSO message reaches (the largest is a PUSH, capped at 16,382), the
+text a Keepalive TLV gives the log, two refusals behind `DSOMessage.IsDSO`,
+which every caller asks first, RCODE 15, compression of a name that is the
+first thing written, and a name of 256 octets that `DNSServiceName` refuses
+either way.
+
+**`dso-server` leaves six open:**
+
+| line | what |
+|---|---|
+| `DNSPushSession.cs:318` | `Ended = true`, which only a dispose racing a zone change sees |
+| `DNSPushSession.cs:352` | the early queue, which fills only while a write is blocked |
+| `DNSStreamSession.cs:204` | `TCPReadTimeout > 0`, an option no RFC gives a meaning |
+| `DNSStreamSession.cs:223` | `busy = true` while a message is handled: no seam reaches the instant |
+| `DNSStreamSession.cs:331` | `!Established \|\| Busy`, with no seam either |
+| `DNSStreamSession.cs:844` | the `RetryDelaySent` half of the guard, occurrence 1 |
+
+Its equivalents are a batch with no change, which makes no PUSH; the recount
+after an UNSUBSCRIBE of nothing; extra wakes of a writer that drains its
+whole queue; a removal and an addition of one identity in one revision, which
+the zone never reports; the class of a SUBSCRIBE's zone lookup, which decides
+only Found against NoData; two deadline ties; and the two rows above.
+
+**`dso-client` leaves 35 open.** One is a question about Hermod and not about
+the tests:
+
+- `DNSStreamDSO.cs:1842`. While one Keepalive is unanswered, Hermod sends no
+  second. RFC 8490 §6.5.1: "If, at any time during the life of the DSO Session,
+  the keepalive interval value [...] elapses without any DNS messages being
+  sent or received on a DSO Session, the client MUST take action to keep the
+  DSO Session alive by sending a DSO Keepalive message." A Keepalive that went
+  out is a message sent, so the next interval runs from it, and when that one
+  passes in silence the sentence asks for another. Hermod waits for the
+  answer instead. It is not pursued here, and it has no finding number.
+
+The other 34 are races and windows no test can hold open:
+
+| file | lines | what |
+|---|---|---|
+| `DNSStreamDSO.cs` | 502, 709 | a write that throws after its message was built |
+| `DNSStreamDSO.cs` | 589, 595, 696, 702, 1485, 1681, 1687, 1795, 1801 | a session whose connection was replaced, or a cancel, between the callback and the write |
+| `DNSStreamDSO.cs` | 1739, 1744 (`\|\|`), 1745, 1778 | closing an idle session against activity in the same instant |
+| `DNSStreamDSO.cs` | 527 (`\|\|`), 734 (occurrence 0) | above |
+| `DNSPushClient.cs` | 639, 759, 818, 1032 | the windows of one subscription attempt |
+| `DNSPushDiscovery.cs` | 144, 145 | a stale SOA answer whose SOA does not enclose the name |
+| `DNSPushWatcher.cs` | 646 (`&&`, twice), 782, 805, 883 | the first PUSH before the change hook is attached, and exceptions `DNSClient` does not throw |
+| `DNSPushWatcher.cs` | 1098 (two), 1100, 1198 (`\|\|`) | a lost session whose re-SUBSCRIBE is refused, and the first PUSH after a takeover: a TLS push server the test can script would reach them |
+| `DNSPushWatcher.cs` | 1219, 1222 | AA and RA on an answer the client builds itself, which no rule fixes |
+
+The equivalents are one-tick boundaries, and guards behind others that decide
+first. Each is in `make_closed_folder.py` with its reason.
 
 ## The result: the special-use names of findings 101 to 109
 

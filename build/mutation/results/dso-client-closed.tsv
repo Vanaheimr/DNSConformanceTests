@@ -1,0 +1,148 @@
+# Gaps of the 'dso-client' block that are no longer gaps, keyed to the same
+# revision as the verdicts.
+# 'killed' means a mutation taken from this sweep's output now fails a test.
+# 'equivalent' means the mutation is real and the program is the same either way.
+# 'superseded' means the line the verdict belongs to was replaced by a fix.
+# file	line	operator	state	round	why	occurrence
+DNS/Client/DNSStreamDSO.cs	416	greater-to-ge	equivalent		retryNotBefore >= now: a Retry Delay that ends on this very tick still bars the session for that one tick	0
+DNS/Client/DNSStreamDSO.cs	419	greater-to-ge	equivalent		notSupportedUntil >= now, 416's tick for the not-supported mark	0
+DNS/Client/DNSStreamDSO.cs	447	equality-to-inequality	killed	sessions-asked-for-and-kept		0
+DNS/Client/DNSStreamDSO.cs	527	equality-to-inequality	killed	sessions-asked-for-and-kept		0
+DNS/Client/DNSStreamDSO.cs	608	true-to-false	equivalent		Touch(Activity: false) after a request was written. The request is pending until its response, which keeps the session busy and touches it with activity; LastMessage is set either way	0
+DNS/Client/DNSStreamDSO.cs	645	equality-to-inequality	equivalent		No Reschedule in Withdraw. Withdraw follows a write that failed, which it does only when the connection is gone, and its reader then ends the session	0
+DNS/Client/DNSStreamDSO.cs	682	false-to-true	killed	subscriptions-keep-a-session-busy		0
+DNS/Client/DNSStreamDSO.cs	714	true-to-false	killed	subscriptions-keep-a-session-busy		0
+DNS/Client/DNSStreamDSO.cs	734	logical-or-to-and	equivalent		session.Connection != Connection && LongLived == 0: it differs only for a call on the session's own connection with LongLived at zero, and EndLongLived is called only after a SUBSCRIBE that was counted	1
+DNS/Client/DNSStreamDSO.cs	734	equality-to-inequality	killed	subscriptions-keep-a-session-busy		0
+DNS/Client/DNSStreamDSO.cs	734	inequality-to-equality	killed	subscriptions-keep-a-session-busy		0
+DNS/Client/DNSStreamDSO.cs	763	greater-to-ge	equivalent		retryNotBefore >= TickCount64 in Bars, 416's tick once more	0
+DNS/Client/DNSStreamDSO.cs	803	equality-to-inequality	killed	sessions-asked-for-and-kept		0
+DNS/Client/DNSStreamDSO.cs	804	true-to-false	equivalent		Touch(Activity: false) when a query is sent. The query keeps the session busy until its answer, which touches it with activity, or until it gives up; and the check timer, armed from the send, finds the close due at the same firing either way	0
+DNS/Client/DNSStreamDSO.cs	837	logical-and-to-or	killed	sessions-asked-for-and-kept		0
+DNS/Client/DNSStreamDSO.cs	876	true-to-false	equivalent		Touch(Activity: false) when an answer arrives. The answer is offered here before its query is withdrawn, so the session is still busy, and the check that follows is armed from the answer - the instant the close is due in the original as well	0
+DNS/Client/DNSStreamDSO.cs	884	true-to-false	equivalent		return false after a DSO message was handled, offering it to the queries as well. The only DSO messages whose MESSAGE ID a query could have are a server's requests, QR=0, and no query accepts a message with QR=0	0
+DNS/Client/DNSStreamDSO.cs	901	equality-to-inequality	killed	sessions-asked-for-and-kept		0
+DNS/Client/DNSStreamDSO.cs	951	logical-and-to-or	equivalent		MessageId == EstablishingId || State == Establishing. While the session is Establishing the establishing Keepalive is the only request pending, and once it is Established that ID is no longer pending	0
+DNS/Client/DNSStreamDSO.cs	961	logical-and-to-or	killed	subscriptions-keep-a-session-busy		0
+DNS/Client/DNSStreamDSO.cs	962	equality-to-inequality	killed	subscriptions-keep-a-session-busy		0
+DNS/Client/DNSStreamDSO.cs	996	equality-to-inequality	killed	sessions-asked-for-and-kept		0
+DNS/Client/DNSStreamDSO.cs	1101	false-to-true	killed	sessions-asked-for-and-kept		0
+DNS/Client/DNSStreamDSO.cs	1117	true-to-false	equivalent		Touch(Activity: false) for a PUSH. A PUSH comes only while a subscription is active, which keeps the session busy, and the last UNSUBSCRIBE sets LastActivity itself (EndLongLived)	0
+DNS/Client/DNSStreamDSO.cs	1188	true-to-false	killed	sessions-asked-for-and-kept		0
+DNS/Client/DNSStreamDSO.cs	1216	false-to-true	equivalent		Acceptable's return false read as true after Fatal. Fatal has ended the session, and Apply and HandleResponse stop at session != Session	0
+DNS/Client/DNSStreamDSO.cs	1365	equality-to-inequality	killed	sessions-asked-for-and-kept		0
+DNS/Client/DNSStreamDSO.cs	1382	greater-to-ge	equivalent		delay >= NotSupportedPeriod: on a tie both choices are the same period	0
+DNS/Client/DNSStreamDSO.cs	1409	inequality-to-equality	killed	sessions-asked-for-and-kept		0
+DNS/Client/DNSStreamDSO.cs	1413	equality-to-inequality	killed	sessions-asked-for-and-kept		0
+DNS/Client/DNSStreamDSO.cs	1453	true-to-false	equivalent		Ended = false, so a second Stop would raise SessionEnded again. Every path into Stop sets session to null first under the lock, so Stop runs once per session	0
+DNS/Client/DNSStreamDSO.cs	1508	true-to-false	equivalent		ended = false before the read loop, so a reader that throws does not end the session. ReadWhileAsync throws only when the lifetime is cancelled, in Dispose, which ends the session itself	0
+DNS/Client/DNSStreamDSO.cs	1559	less-to-less-or-equal	equivalent		now <= EstablishDeadline: NoResponse one tick later	0
+DNS/Client/DNSStreamDSO.cs	1577	logical-or-to-and	equivalent		At > now && Action == Check, which acts on any action that is not yet due. Every Arm is computed from Next() at the time, and the timer does not fire before its due time, so an action reaches OnTimer only once it is due	0
+DNS/Client/DNSStreamDSO.cs	1577	greater-to-ge	equivalent		At >= now: a due action waits one more tick	0
+DNS/Client/DNSStreamDSO.cs	1624	inequality-to-equality	killed	sessions-asked-for-and-kept		0
+DNS/Client/DNSStreamDSO.cs	1665	logical-or-to-and	equivalent		session != Session && State != Established in SendKeepaliveAsync. A timer of a session that is no longer current goes on to the write, whose callback returns null for it	0
+DNS/Client/DNSStreamDSO.cs	1670	true-to-false	killed	sessions-asked-for-and-kept		0
+DNS/Client/DNSStreamDSO.cs	1697	false-to-true	killed	sessions-asked-for-and-kept		0
+DNS/Client/DNSStreamDSO.cs	1705	equality-to-inequality	equivalent		No rearm after a Keepalive that could not be written. The write fails only when the connection is gone, and its reader ends the session	0
+DNS/Client/DNSStreamDSO.cs	1744	greater-to-ge	equivalent		At >= now in the close's predicate: one tick	0
+DNS/Client/DNSStreamDSO.cs	1759	false-to-true	equivalent		closed = true when CloseGracefullyOf throws. It throws only after the client is disposed, when the stream lock is	0
+DNS/Client/DNSStreamDSO.cs	1766	equality-to-inequality	equivalent		session != Session after a close. The predicate has set session to null already, so both read nothing	0
+DNS/Client/DNSStreamDSO.cs	1849	less-to-less-or-equal	equivalent		at <= next.At: on a tie the keepalive is chosen over the close or the check due at the same instant. A close that is due rearms the timer and is taken at the next firing, a check finds the same keepalive due	0
+DNS/Client/DNSStreamDSO.cs	1861	logical-or-to-and	killed	sessions-asked-for-and-kept		0
+DNS/Client/DNSStreamDSO.cs	1861	logical-or-to-and	killed	subscriptions-keep-a-session-busy		1
+DNS/Client/DNSStreamDSO.cs	1861	false-to-true	killed	subscriptions-keep-a-session-busy		0
+DNS/Client/DNSStreamDSO.cs	1862	true-to-false	killed	subscriptions-keep-a-session-busy		0
+DNS/Client/DNSStreamDSO.cs	1887	equality-to-inequality	equivalent		Touch reschedules only when not established. OnTimer recomputes Next() at every firing, and a touch only ever moves a due time later, so the timer that is armed fires early and rearms	0
+DNS/Client/DNSStreamDSO.cs	1921	less-to-less-or-equal	killed	sessions-asked-for-and-kept		0
+DNS/Client/DNSStreamDSO.cs	1982	greater-to-ge	equivalent		left >= 0 in ToDateTime: on the tick the mark ends it reports that tick instead of none	0
+DNS/Client/DNSStreamDSO.cs	2004	true-to-false	equivalent		disposed = false in Dispose. DNSTCPClient keeps its own disposed flag and checks it before every call into its DSO half	0
+DNS/Client/DNSPushClient.cs	276	equality-to-inequality	killed	pushes-applied		0
+DNS/Client/DNSPushClient.cs	520	true-to-false	equivalent		SingleReader = false: the dispatcher is the channel's only reader, and the flag is a hint for its implementation	0
+DNS/Client/DNSPushClient.cs	521	false-to-true	killed	pushes-applied		0
+DNS/Client/DNSPushClient.cs	708	true-to-false	killed	subscribing-again		0
+DNS/Client/DNSPushClient.cs	738	logical-or-to-and	killed	subscribing-again		0
+DNS/Client/DNSPushClient.cs	739	true-to-false	killed	subscribing-again		0
+DNS/Client/DNSPushClient.cs	846	equality-to-inequality	killed	subscribing-again		0
+DNS/Client/DNSPushClient.cs	852	greater-to-ge	equivalent		A server's delay >= the backoff: on a tie the wait is the same	0
+DNS/Client/DNSPushClient.cs	857	greater-to-ge	equivalent		notBefore - now >= wait: on a tie the same value is assigned	0
+DNS/Client/DNSPushClient.cs	874	greater-to-ge	equivalent		A >= B in Later: on a tie the same instant	0
+DNS/Client/DNSPushClient.cs	967	logical-or-to-and	equivalent		It lets through only subscriptions that are Subscribing with no connection yet: attempts waiting on a session still being established, which get the same wait from their own failed establishment - the not-supported mark was set before Stop	0
+DNS/Client/DNSPushClient.cs	967	inequality-to-equality	killed	subscribing-again		0
+DNS/Client/DNSPushClient.cs	976	equality-to-inequality	killed	subscribing-again		0
+DNS/Client/DNSPushClient.cs	1061	equality-to-inequality	killed	pushes-applied		0
+DNS/Client/DNSPushClient.cs	1093	logical-and-to-or	killed	pushes-applied		0
+DNS/Client/DNSPushClient.cs	1094	equality-to-inequality	killed	pushes-applied		0
+DNS/Client/DNSPushClient.cs	1111	logical-or-to-and	killed	pushes-applied		0
+DNS/Client/DNSPushClient.cs	1111	greater-to-ge	equivalent		Added.Count >= 0: a subscription is in the change list only after a change was added to one of its two lists, so the guard is true either way	0
+DNS/Client/DNSPushClient.cs	1111	greater-to-ge	equivalent		Removed.Count >= 0, for the same reason	1
+DNS/Client/DNSPushClient.cs	1156	less-to-less-or-equal	equivalent		Wire.Length <= 16: a PUSH of sixteen octets has a TLV of length 0, which is refused as a PUSH without any change in the original as well	0
+DNS/Client/DNSPushClient.cs	1159	false-to-true	equivalent		return true for a message shorter than its header and TLV header. DSOMessage.TryParse has refused that already: only a parsed PUSH comes here	0
+DNS/Client/DNSPushClient.cs	1175	false-to-true	equivalent		return true for a TLV that runs past the message, which TryParse refuses before	0
+DNS/Client/DNSPushClient.cs	1184	true-to-false	equivalent		The MemoryStream's publiclyVisible and writable flags. No reader on this path asks for its buffer or writes to it	0
+DNS/Client/DNSPushClient.cs	1184	false-to-true	equivalent		The MemoryStream's publiclyVisible and writable flags. No reader on this path asks for its buffer or writes to it	0
+DNS/Client/DNSPushClient.cs	1201	false-to-true	killed	pushes-that-cannot-be-read		0
+DNS/Client/DNSPushClient.cs	1209	false-to-true	killed	pushes-that-cannot-be-read		0
+DNS/Client/DNSPushClient.cs	1221	false-to-true	killed	pushes-that-cannot-be-read		0
+DNS/Client/DNSPushClient.cs	1239	ge-to-greater	killed	pushes-applied		0
+DNS/Client/DNSPushClient.cs	1264	true-to-false	equivalent		The flags of 1184 on the second MemoryStream	0
+DNS/Client/DNSPushClient.cs	1264	false-to-true	equivalent		The flags of 1184 on the second MemoryStream	0
+DNS/Client/DNSPushClient.cs	1275	false-to-true	killed	pushes-that-cannot-be-read		0
+DNS/Client/DNSPushClient.cs	1278	logical-or-to-and	killed	pushes-that-cannot-be-read		0
+DNS/Client/DNSPushClient.cs	1281	false-to-true	killed	pushes-that-cannot-be-read		0
+DNS/Client/DNSPushClient.cs	1322	le-to-less	equivalent		expires < now instead of <=: a record whose TTL ends on this tick goes at the maintainer's next pass, a tick later, with the same report	0
+DNS/Client/DNSPushClient.cs	1328	logical-or-to-and	killed	pushes-applied		0
+DNS/Client/DNSPushClient.cs	1328	less-to-less-or-equal	equivalent		On a tie the same tick is chosen	0
+DNS/Client/DNSPushClient.cs	1372	logical-or-to-and	killed	pushes-applied		0
+DNS/Client/DNSPushClient.cs	1372	less-to-less-or-equal	equivalent		On a tie the same tick is chosen	0
+DNS/Client/DNSPushClient.cs	1378	le-to-less	equivalent		A retry due on this very tick is taken at the next pass, a tick later	0
+DNS/Client/DNSPushClient.cs	1385	less-to-less-or-equal	equivalent		On a tie the same tick is chosen	0
+DNS/Client/DNSPushClient.cs	1454	equality-to-inequality	killed	pushes-applied		0
+DNS/Client/DNSPushClient.cs	1483	true-to-false	killed	the-push-clients-lifetime		0
+DNS/Client/DNSPushClient.cs	1503	equality-to-inequality	killed	the-push-clients-lifetime		0
+DNS/Client/DNSPushWatcher.cs	303	logical-or-to-and	killed	polling		0
+DNS/Client/DNSPushWatcher.cs	303	greater-to-ge	killed	polling		0
+DNS/Client/DNSPushWatcher.cs	303	greater-to-ge	killed	polling		1
+DNS/Client/DNSPushWatcher.cs	332	le-to-less	equivalent		A record that expires on the very tick of the poll	0
+DNS/Client/DNSPushWatcher.cs	337	greater-to-ge	killed	polling		0
+DNS/Client/DNSPushWatcher.cs	497	true-to-false	killed	answered-from-the-push		0
+DNS/Client/DNSPushWatcher.cs	646	equality-to-inequality	killed	the-takeover		0
+DNS/Client/DNSPushWatcher.cs	646	greater-to-ge	equivalent		due >= 0: one tick	0
+DNS/Client/DNSPushWatcher.cs	659	true-to-false	killed	answered-from-the-push		0
+DNS/Client/DNSPushWatcher.cs	676	ge-to-greater	equivalent		At the exact tick the wait is 0 ms, and the next pass polls	0
+DNS/Client/DNSPushWatcher.cs	752	false-to-true	killed	polling		0
+DNS/Client/DNSPushWatcher.cs	765	logical-and-to-or	killed	the-takeover		0
+DNS/Client/DNSPushWatcher.cs	765	less-to-less-or-equal	equivalent		A retry due on this tick is tried at the next poll	0
+DNS/Client/DNSPushWatcher.cs	801	false-to-true	killed	the-takeover		0
+DNS/Client/DNSPushWatcher.cs	879	true-to-false	killed	polling		0
+DNS/Client/DNSPushWatcher.cs	889	logical-or-to-and	killed	polling		0
+DNS/Client/DNSPushWatcher.cs	890	logical-or-to-and	killed	polling		0
+DNS/Client/DNSPushWatcher.cs	899	logical-and-to-or	killed	polling		0
+DNS/Client/DNSPushWatcher.cs	900	logical-and-to-or	killed	polling		0
+DNS/Client/DNSPushWatcher.cs	900	equality-to-inequality	killed	polling		0
+DNS/Client/DNSPushWatcher.cs	901	equality-to-inequality	killed	polling		0
+DNS/Client/DNSPushWatcher.cs	901	equality-to-inequality	killed	polling		2
+DNS/Client/DNSPushWatcher.cs	906	greater-to-ge	killed	polling		0
+DNS/Client/DNSPushWatcher.cs	912	less-to-less-or-equal	equivalent		At equality both sides give MaximumPollInterval	0
+DNS/Client/DNSPushWatcher.cs	1030	equality-to-inequality	killed	the-watchers-lifetime		0
+DNS/Client/DNSPushWatcher.cs	1113	less-to-less-or-equal	equivalent		Zero either way	0
+DNS/Client/DNSPushWatcher.cs	1138	logical-and-to-or	killed	the-watchers-lifetime		0
+DNS/Client/DNSPushWatcher.cs	1177	logical-or-to-and	killed	answered-from-the-push		0
+DNS/Client/DNSPushWatcher.cs	1177	equality-to-inequality	killed	answered-from-the-push		0
+DNS/Client/DNSPushWatcher.cs	1178	false-to-true	killed	answered-from-the-push		0
+DNS/Client/DNSPushWatcher.cs	1184	logical-and-to-or	killed	answered-from-the-push		0
+DNS/Client/DNSPushWatcher.cs	1187	false-to-true	killed	answered-from-the-push		0
+DNS/Client/DNSPushWatcher.cs	1198	inequality-to-equality	killed	answered-from-the-push		0
+DNS/Client/DNSPushWatcher.cs	1199	false-to-true	killed	answered-from-the-push		0
+DNS/Client/DNSPushWatcher.cs	1203	equality-to-inequality	killed	answered-from-the-push		0
+DNS/Client/DNSPushWatcher.cs	1211	logical-or-to-and	killed	answered-from-the-push		0
+DNS/Client/DNSPushWatcher.cs	1211	logical-or-to-and	killed	answered-from-the-push		1
+DNS/Client/DNSPushWatcher.cs	1211	equality-to-inequality	killed	answered-from-the-push		0
+DNS/Client/DNSPushWatcher.cs	1211	equality-to-inequality	killed	answered-from-the-push		1
+DNS/Client/DNSPushWatcher.cs	1212	false-to-true	killed	answered-from-the-push		0
+DNS/Client/DNSPushWatcher.cs	1217	equality-to-inequality	killed	answered-from-the-push		0
+DNS/Client/DNSPushWatcher.cs	1220	false-to-true	killed	answered-from-the-push		0
+DNS/Client/DNSPushWatcher.cs	1227	true-to-false	killed	answered-from-the-push		0
+DNS/Client/DNSPushWatcher.cs	1228	false-to-true	killed	answered-from-the-push		0
+DNS/Client/DNSPushWatcher.cs	1233	true-to-false	killed	answered-from-the-push		0
+DNS/Client/DNSPushWatcher.cs	1257	true-to-false	killed	the-watchers-lifetime		0
+DNS/Client/DNSPushDiscovery.cs	245	less-to-less-or-equal	equivalent		index <= left.Count in the weighted pick of RFC 2782: pick is never more than the total, and running reaches the total at the last record, so the loop breaks before index reaches the count	0

@@ -107,16 +107,31 @@ def build_all(bench):
 # bench do not look the same from here.
 KNOWN_ISSUE = ["--filter", "TestCategory!=KnownIssue"]
 
+# A replay of a block whose judge is large may name the test classes whose tests
+# changed since pass 1 ("replay_classes"): the rest of the judge already said
+# what it says about these mutants in pass 1, and asking it again only costs
+# time. Set by main() for a replay only.
+REPLAY_CLASSES = ()
+
+# What the last test run printed, kept for a baseline that is not clean.
+LAST_OUTPUT = ""
+
 
 def run_tests(proj, timeout=1800):
 
-    result = run(["dotnet", "test", proj, "--no-build", "-v", "q", "--nologo"] + KNOWN_ISSUE,
+    expression = "TestCategory!=KnownIssue"
+
+    if REPLAY_CLASSES:
+        expression += "&(" + "|".join("FullyQualifiedName~." + c + "." for c in REPLAY_CLASSES) + ")"
+
+    result = run(["dotnet", "test", proj, "--no-build", "-v", "q", "--nologo", "--filter", expression],
                  timeout=timeout)
 
     if result.returncode == TIMED_OUT:
         return TIMEOUT
 
-    out  = result.stdout or ""
+    global LAST_OUTPUT
+    out  = LAST_OUTPUT = result.stdout or ""
     f, t = FAILED.search(out), TOTAL.search(out)
     return (int(f.group(1)), int(t.group(1))) if f and t else None
 
@@ -135,7 +150,20 @@ def main():
 
     # A replay asks the block's own judge again and nothing else: what the rest
     # of the bench says about these mutants is pass 2's answer, and it stays true.
-    bench   = [block["judge"]] if replay else [b for b in BENCH if b != block["judge"]]
+    bench   = [block["judge"]] if replay else [b for b in BENCH if b != block["judge"] and
+                                                   b in block.get("wide_bench", BENCH)]
+
+    # replay_classes is either the classes for every file of the block, or a
+    # map from a file to its own: the baseline asks all of them, a mutant only
+    # those of its file.
+    global REPLAY_CLASSES
+    wanted = block.get("replay_classes", ()) if replay else ()
+    def classes_for(rel):
+        if isinstance(wanted, dict):
+            return tuple(wanted.get(rel, ()))
+        return tuple(wanted)
+    REPLAY_CLASSES = (tuple(sorted({c for v in wanted.values() for c in v}))
+                      if isinstance(wanted, dict) else tuple(wanted))
 
     killed, survived = (("KILLED-ON-REPLAY", "SURVIVED-ON-REPLAY") if replay else
                         ("KILLED-ELSEWHERE", "SURVIVED-EVERYWHERE"))
@@ -157,7 +185,7 @@ def main():
         key = (p[0], int(p[1]), p[2])
         k   = int(p[5]) if len(p) >= 6 else tally.get(key, 0)
         tally[key] = tally.get(key, 0) + 1
-        if p[3] not in SETTLED:
+        if p[3] not in SETTLED and (replay or "wide_only" not in block or p[0] in block["wide_only"]):
             survivors.append((p[0], int(p[1]), p[2], k))
 
     # Round-robin over the files rather than straight down the list. Pass 1
@@ -199,6 +227,12 @@ def main():
     if build_all(bench).returncode != 0:
         sys.exit("baseline build of the solution failed")
 
+    # A replay whose classes differ by file needs a baseline for each set of
+    # classes: a mutant runs only its own, and compared with the union every
+    # one of them would "move the test count".
+    sets     = (sorted({classes_for(rel) for rel in wanted})
+                if isinstance(wanted, dict) else [REPLAY_CLASSES])
+
     expected = {}
     caps     = {}
 
@@ -206,22 +240,30 @@ def main():
 
         proj     = project(b)
 
-        measured = time.time()
-        counted  = run_tests(proj)
-        seconds  = time.time() - measured
+        for classes in sets:
 
-        if counted is TIMEOUT or counted is None or counted[0] != 0:
-            sys.exit("baseline is not clean for %s: %s" % (b, counted))
+            REPLAY_CLASSES = classes
 
-        expected[b] = counted[1]
+            measured = time.time()
+            counted  = run_tests(proj)
+            seconds  = time.time() - measured
 
-        # Each project gets its own bound, ten times its clean run. Without one
-        # a single mutant that spins costs thirty minutes per project rather
-        # than per pass.
-        caps[b] = max(120, int(seconds * 10))
+            if counted is TIMEOUT or counted is None or counted[0] != 0:
+                # A red baseline says which test only in what dotnet printed.
+                with io.open(os.path.join(HERE, "results", "%s-baseline-failure.log" % name), "w", encoding="utf-8") as f:
+                    f.write(LAST_OUTPUT)
+                sys.exit("baseline is not clean for %s %s: %s" % (b, "|".join(classes), counted))
 
-        print("  baseline %-18s %4d tests in %3.0f s (a mutant gets %d s)"
-              % (b, counted[1], seconds, caps[b]), flush=True)
+            expected[(b, classes)] = counted[1]
+
+            # Each project gets its own bound, ten times its clean run. Without
+            # one a single mutant that spins costs thirty minutes per project
+            # rather than per pass.
+            caps[(b, classes)] = max(120, int(seconds * 10))
+
+            print("  baseline %-18s %4d tests in %3.0f s (a mutant gets %d s)%s"
+                  % (b, counted[1], seconds, caps[(b, classes)],
+                     ("  " + "|".join(classes)) if classes else ""), flush=True)
 
     print()
 
@@ -245,6 +287,11 @@ def main():
     for rel, line_no, op, occurrence in survivors:
 
         nth[0] = occurrence
+
+        if replay:
+            REPLAY_CLASSES = classes_for(rel)
+            if isinstance(wanted, dict) and not REPLAY_CLASSES:
+                sys.exit("no replay_classes for " + rel)
 
         if (rel, str(line_no), op, str(occurrence)) in done:
             continue
@@ -315,11 +362,11 @@ def main():
 
                 proj = project(b)
 
-                counted = run_tests(proj, timeout=caps[b])
+                counted = run_tests(proj, timeout=caps[(b, REPLAY_CLASSES)])
 
                 if counted is TIMEOUT:
                     verdict = "TIMED-OUT"
-                    detail  = "%s was still running after %d s" % (b, caps[b])
+                    detail  = "%s was still running after %d s" % (b, caps[(b, REPLAY_CLASSES)])
                     break
 
                 if counted is None:
@@ -332,9 +379,9 @@ def main():
                     detail  = "%s: %d of %d failed" % (b, failed, total)
                     break
 
-                if total != expected[b]:
+                if total != expected[(b, REPLAY_CLASSES)]:
                     verdict = killed
-                    detail  = "%s: the test count moved from %d to %d" % (b, expected[b], total)
+                    detail  = "%s: the test count moved from %d to %d" % (b, expected[(b, REPLAY_CLASSES)], total)
                     break
 
             record(rel, line_no, op, verdict, detail)

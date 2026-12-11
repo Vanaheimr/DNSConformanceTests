@@ -48,6 +48,8 @@ public class DnsPushDiscoveryTests
     private const UInt16 A    = 1;
     private const UInt16 AAAA = 28;
     private const UInt16 SRV  = 33;
+    private const UInt16 CNAME = 5;
+    private const UInt16 TXT   = 16;
 
     private static readonly TimeSpan QueryTimeout = TimeSpan.FromSeconds(2);
 
@@ -267,6 +269,61 @@ public class DnsPushDiscoveryTests
 
     private const String Zone = "conformance.test.";
     private const String Push = "_dns-push-tls._tcp.conformance.test.";
+
+    /// <summary>
+    /// A response with answers of any class: the question echoed, NOERROR.
+    /// </summary>
+    private static Byte[] Answer(Byte[]                                                               Request,
+                                 params (String Name, UInt16 Type, UInt16 Class, UInt32 Ttl, Byte[] Data)[]  Answers)
+    {
+
+        var query    = RawDnsReader.Parse(Request, RawDnsReaderOptions.Lenient);
+        var question = Request[12..(12 + query.Questions[0].Name.WireLength + 4)];
+
+        var writer   = new RawDnsWriter().
+                           Header(query.Id, (UInt16) RawDnsResponder.DefaultFlags, 1, (UInt16) Answers.Length, 0, 0).
+                           Bytes(question);
+
+        foreach (var (name, type, cls, ttl, data) in Answers)
+            writer.RR(name, type, cls, ttl, data);
+
+        return writer.ToArray();
+
+    }
+
+    private static String[] Addresses(DNSPushWatch Watch)
+        => [ .. Watch.Records.OfType<org.GraphDefined.Vanaheimr.Hermod.DNS.A>().Select(record => record.IPv4Address.ToString()).Order() ];
+
+    private static async Task<Boolean> Eventually(Func<Boolean> Condition, TimeSpan Timeout)
+    {
+
+        var until = DateTime.UtcNow + Timeout;
+
+        while (DateTime.UtcNow < until)
+        {
+            if (Condition())
+                return true;
+            await Task.Delay(25);
+        }
+
+        return Condition();
+
+    }
+
+    /// <summary>
+    /// A resolver that knows conformance.test. and its push server, behind
+    /// the given port, at 127.0.0.1.
+    /// </summary>
+    private static Resolver PushResolver(UInt16 Port)
+    {
+        var resolver = new Resolver();
+        resolver.Apexes.Add(Zone);
+        resolver.Srv[Push]                         = [ (0, 0, Port, "push.conformance.test.") ];
+        resolver.Address["push.conformance.test."] = ("127.0.0.1", 300);
+        return resolver;
+    }
+
+    private const String Printer = "printer.office.example.";
 
     #endregion
 
@@ -625,6 +682,95 @@ public class DnsPushDiscoveryTests
 
     #endregion
 
+    #region The watcher answers its DNS client from the push (README "The cache")
+
+    [TestCase(true,  TestName = "Queries_For_A_Pushed_Name_Are_Answered_From_The_Push(True)")]
+    [TestCase(false, TestName = "Queries_For_A_Pushed_Name_Are_Answered_From_The_Push(False)")]
+    public async Task Queries_For_A_Pushed_Name_Are_Answered_From_The_Push(Boolean AnswerQueries)
+    {
+
+        // RFC 8765 §6.3.1: while subscribed, the TTL of a pushed record "is not
+        // decremented" and "a client does not have to poll to verify that the
+        // record is still there": the pushed records are the answer. Hermod
+        // answers its DNS client from them, ahead of the cache, unless told not to.
+        await using var push     = await PushServer();
+        await using var resolver = PushResolver(push.TlsPort);
+
+        using var       client   = ClientOf(resolver, Cache: true);
+        await using var watcher  = WatcherOf(client);
+
+        if (!AnswerQueries)
+            watcher.AnswerQueries = false;
+
+        var watch = await watcher.WatchAsync(Name(ZoneFixtures.AName), DNSResourceRecordTypes.A);
+
+        Assert.That(watch.Mode, Is.EqualTo(DNSPushWatchModes.Pushed));
+        Assert.That(await Eventually(() => watch.Records.Count == 1, TimeSpan.FromSeconds(3)), Is.True, "the first PUSH carries the A record");
+
+        Int32 Asked() => resolver.Questions(A).Count(name => name == ZoneFixtures.AName);
+
+        var before = Asked();
+        var info   = await client.Query(Name(ZoneFixtures.AName), [ DNSResourceRecordTypes.A ], QueryTimeout);
+
+        if (!AnswerQueries)
+        {
+            Assert.Multiple(() => {
+                Assert.That(Asked(),                       Is.EqualTo(before + 1),       "AnswerQueries = false: the resolver is asked");
+                Assert.That(info.Origin.Port.ToUInt16(),   Is.EqualTo(resolver.Port),    "and answers");
+            });
+            return;
+        }
+
+        Assert.Multiple(() => {
+            Assert.That(Asked(),                                     Is.EqualTo(before),                       "the resolver is not asked for a pushed name");
+            Assert.That(info.Answers.OfType<org.GraphDefined.Vanaheimr.Hermod.DNS.A>().Select(a => a.IPv4Address.ToString()),
+                                                                     Is.EqualTo(new[] { ZoneFixtures.AAddress }), "the pushed record is the answer");
+            Assert.That(info.ResponseCode,                           Is.EqualTo(DNSResponseCodes.NoError));
+            Assert.That(info.IsValid,                                Is.True);
+            Assert.That(info.IsTimeout,                              Is.False);
+            Assert.That(info.IsTruncated,                            Is.False,                                 "the pushed RRset is whole (RFC 1035 §4.1.1 TC)");
+            Assert.That(info.Origin.Port.ToUInt16(),                 Is.EqualTo(push.TlsPort),                 "the answer says it came from the push server");
+            Assert.That(info.Origin.Transport,                       Is.EqualTo(DNSTransport.TLS),             "over TLS");
+        });
+
+    }
+
+    [TestCase(ZoneFixtures.CNameAlias, TestName = "Neither_An_Alias_Nor_A_Name_Without_Records_Is_Answered_From_The_Push(alias)")]
+    [TestCase(ZoneFixtures.TxtName,    TestName = "Neither_An_Alias_Nor_A_Name_Without_Records_Is_Answered_From_The_Push(empty)")]
+    public async Task Neither_An_Alias_Nor_A_Name_Without_Records_Is_Answered_From_The_Push(String Watched)
+    {
+
+        // §6.2.1: a SUBSCRIBE for A matches a CNAME of the name too, and "A client may
+        // SUBSCRIBE to records that are unknown to the server". An alias is the
+        // resolver's to follow; a name without records is no answer either.
+        await using var push     = await PushServer();
+        await using var resolver = PushResolver(push.TlsPort);
+
+        using var       client   = ClientOf(resolver, Cache: true);
+        await using var watcher  = WatcherOf(client);
+
+        var watch = await watcher.WatchAsync(Name(Watched), DNSResourceRecordTypes.A);
+
+        Assert.That(watch.Mode, Is.EqualTo(DNSPushWatchModes.Pushed));
+
+        // Past the first PUSH, or past the query time after which a server that
+        // pushed nothing holds nothing (README "The first PUSH").
+        await Task.Delay(QueryTimeout + TimeSpan.FromMilliseconds(500));
+
+        Int32 Asked() => resolver.Questions(A).Count(name => name == Watched);
+
+        var before = Asked();
+        var info   = await client.Query(Name(Watched), [ DNSResourceRecordTypes.A ], QueryTimeout);
+
+        Assert.Multiple(() => {
+            Assert.That(Asked(),                       Is.EqualTo(before + 1),    "the resolver is asked");
+            Assert.That(info.Origin.Port.ToUInt16(),   Is.EqualTo(resolver.Port), "and answers");
+        });
+
+    }
+
+    #endregion
+
     #region Polling where no server takes the subscription (§6.8)
 
     [Test]
@@ -667,6 +813,351 @@ public class DnsPushDiscoveryTests
 
     }
 
+    [TestCase(false, TestName = "Without_A_Zone_Or_A_Push_Server_The_Records_Are_Asked_For(no zone)")]
+    [TestCase(true,  TestName = "Without_A_Zone_Or_A_Push_Server_The_Records_Are_Asked_For(no SRV)")]
+    public async Task Without_A_Zone_Or_A_Push_Server_The_Records_Are_Asked_For(Boolean WithZone)
+    {
+
+        // §6.8: "it may be that the zone apex discovery fails, or there is no
+        // "_dns-push-tls._tcp.<zone>" SRV record" — the client "will obtain the
+        // answer it seeks via a conventional DNS query instead".
+        await using var resolver = new Resolver();
+
+        if (WithZone)
+        {
+            resolver.Apexes.Add("office.example.");
+            resolver.Address[Printer] = ("192.0.2.80", 300);
+        }
+        else
+            resolver.Override = (name, type, request) => name == Printer && type == A
+                                                             ? Response(request, 0, [ (name, A, 300, RawDnsWriter.IPv4("192.0.2.80")) ], [])
+                                                             : Response(request, 0, [], []);
+
+        using var       client  = ClientOf(resolver);
+        await using var watcher = WatcherOf(client);
+
+        // A watch that neither subscribes nor asks would never return.
+        using var cts   = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var       watch = await watcher.WatchAsync(Name(Printer), DNSResourceRecordTypes.A, CancellationToken: cts.Token);
+
+        Assert.Multiple(() => {
+            Assert.That(watch.Mode,         Is.EqualTo(DNSPushWatchModes.Polling));
+            Assert.That(Addresses(watch),   Is.EqualTo(new[] { "192.0.2.80" }), "the records were asked for");
+        });
+
+    }
+
+    [Test]
+    public async Task A_Poll_Asks_The_Resolver_Not_The_Clients_Cache()
+    {
+
+        // §6.8 waits two seconds past the TTL so that the answer "has definitely
+        // expired from the cache" of the resolver: the poll is a query that goes
+        // out, not one the client answers from its own cache.
+        await using var resolver = new Resolver();
+        resolver.Apexes.Add("office.example.");
+        resolver.Address[Printer] = ("192.0.2.80", 300);
+
+        using var       client  = ClientOf(resolver, Cache: true);
+        await using var watcher = WatcherOf(client);
+
+        // The discovery asks for the SOA of the name first, and the NODATA it gets
+        // takes the client's cache entry for the name, address and all. A first
+        // watch learns the zone, so the second one finds it in the cache, and its
+        // poll leaves the address there for 300 s.
+        await (await watcher.WatchAsync(Name(Printer), DNSResourceRecordTypes.A)).DisposeAsync();
+
+        resolver.Address[Printer] = ("192.0.2.81", 300);                                  // the resolver is idle now
+
+        // The control: the client's cache still holds the old address.
+        var cached = await client.Query(Name(Printer), [ DNSResourceRecordTypes.A ], QueryTimeout);
+
+        var watch  = await watcher.WatchAsync(Name(Printer), DNSResourceRecordTypes.A);
+
+        // And a polled name is no pushed one: the client answers it as ever.
+        var info  = await client.Query(Name(Printer), [ DNSResourceRecordTypes.A ], QueryTimeout);
+
+        Assert.Multiple(() => {
+            Assert.That(cached.Answers.OfType<org.GraphDefined.Vanaheimr.Hermod.DNS.A>().Select(a => a.IPv4Address.ToString()),
+                                                    Is.EqualTo(new[] { "192.0.2.80" }), "the control: the cache holds the old address");
+            Assert.That(watch.Mode,                 Is.EqualTo(DNSPushWatchModes.Polling));
+            Assert.That(Addresses(watch),           Is.EqualTo(new[] { "192.0.2.81" }), "the resolver's answer, not the cached one");
+            Assert.That(info,                       Is.Not.Null);
+            Assert.That(info.Answers.Any(),         Is.True, "the client still answers a polled name");
+        });
+
+    }
+
+    [Test]
+    [Category(TestCategories.Slow)]
+    public async Task Only_Real_Changes_Are_Reported_And_A_Record_Gone_Is_Removed()
+    {
+
+        // §6.8: the query is "repeated at some interval to detect when the answer
+        // RRset changes". A failed query is no change, an answer as before is no
+        // change, and a NODATA after the record is its removal.
+        await using var resolver = new Resolver();
+        resolver.Apexes.Add("office.example.");
+
+        var asked = 0;
+
+        resolver.Override = (name, type, request) => {
+
+            if (name != Printer || type != A)
+                return null;
+
+            // DNSClient asks once more after a SERVFAIL (MaxRetries is 1), so the
+            // first poll fails only when both answers are SERVFAIL.
+            return Interlocked.Increment(ref asked) switch {
+                1 or 2 => Response(request, 2, [], []),                                                   // SERVFAIL
+                3 or 4 => Response(request, 0, [ (name, A, 1, RawDnsWriter.IPv4("192.0.2.80")) ], []),
+                _      => null                                                                            // NODATA, the apex's SOA
+            };
+
+        };
+
+        var changes = new ConcurrentQueue<DNSPushChanges>();
+
+        using var       client  = ClientOf(resolver);
+        await using var watcher = WatcherOf(client);
+
+        watcher.RetryDelay = TimeSpan.FromSeconds(1);
+
+        await watcher.WatchAsync(Name(Printer), DNSResourceRecordTypes.A,
+                                 OnChanges: (_, change) => { changes.Enqueue(change); return Task.CompletedTask; });
+
+        Assert.That(await Eventually(() => changes.Any(change => change.Removed.Count > 0), TimeSpan.FromSeconds(12)), Is.True,
+                    "the record gone is reported removed");
+
+        await Task.Delay(500);
+
+        var all = changes.ToArray();
+
+        Assert.Multiple(() => {
+            Assert.That(all,                    Has.Length.EqualTo(2), "two changes: the record came, the record went — " +
+                                                                       String.Join(", ", all.Select(c => $"+{c.Added.Count}/-{c.Removed.Count}")));
+            Assert.That(all[0].Added.Count,     Is.EqualTo(1));
+            Assert.That(all[0].Removed,         Is.Empty);
+            Assert.That(all[^1].Added,          Is.Empty);
+            Assert.That(all[^1].Removed.Count,  Is.EqualTo(1));
+        });
+
+    }
+
+    [Test]
+    public async Task A_Poll_Keeps_Only_The_Watched_Name_Class_And_Type_And_A_Cname()
+    {
+
+        // The poll's counterpart of §6.3.1: "the record name MUST match the name
+        // given in the SUBSCRIBE request", "the TYPE of the record must either be
+        // CNAME or match the TYPE", and "the CLASS of the record must match".
+        const String Alias = "alias.office.example.";
+
+        await using var resolver = new Resolver();
+        resolver.Apexes.Add("office.example.");
+
+        resolver.Override = (name, type, request) => (name, type) switch {
+
+            (Printer, A) => Answer(request,
+                                   (Printer, A,   RawDnsClass.IN, 300, RawDnsWriter.IPv4("192.0.2.80")),
+                                   (Printer, TXT, RawDnsClass.IN, 300, new Byte[] { 3, (Byte) 'o', (Byte) 'f', (Byte) 'f' }),
+                                   (Printer, A,   RawDnsClass.CH, 300, RawDnsWriter.IPv4("192.0.2.81"))),
+
+            (Alias, A)   => Answer(request,
+                                   (Alias,   CNAME, RawDnsClass.IN, 300, RawDnsWriter.NameBytes(Printer)),
+                                   (Printer, A,     RawDnsClass.IN, 300, RawDnsWriter.IPv4("192.0.2.80"))),
+
+            _            => null
+
+        };
+
+        using var       client  = ClientOf(resolver);
+        await using var watcher = WatcherOf(client);
+
+        var printer = await watcher.WatchAsync(Name(Printer), DNSResourceRecordTypes.A);
+        var alias   = await watcher.WatchAsync(Name(Alias),   DNSResourceRecordTypes.A);
+
+        Assert.Multiple(() => {
+            Assert.That(printer.Records.Select(r => (r.Type, r.Class)), Is.EqualTo(new[] { (DNSResourceRecordTypes.A, DNSQueryClasses.IN) }),
+                        "neither the TXT record nor the A record of class CH");
+            Assert.That(Addresses(printer),                           Is.EqualTo(new[] { "192.0.2.80" }));
+            Assert.That(alias.Records.Select(r => r.Type),            Is.EqualTo(new[] { DNSResourceRecordTypes.CNAME }),
+                        "the alias's CNAME, and not the A record of its target");
+        });
+
+    }
+
+    [Test]
+    public async Task A_Stale_Answer_Is_No_Answer_And_The_Records_Age()
+    {
+
+        // RFC 8767 §7: "Stale data is used only when refreshing has failed". A
+        // client that serves stale hands it out when its resolver fails; for the
+        // watch that is a failed poll, after which the records age out (README:
+        // "where nobody answers, they age").
+        await using var resolver = new Resolver();
+        resolver.Apexes.Add("office.example.");
+
+        var asked = 0;
+
+        resolver.Override = (name, type, request) => name == Printer && type == A
+                                                         ? Interlocked.Increment(ref asked) == 1
+                                                               ? Response(request, 0, [ (name, A, 1, RawDnsWriter.IPv4("192.0.2.80")) ], [])
+                                                               : Response(request, 2, [], [])
+                                                         : null;
+
+        using var client = ClientOf(resolver, Cache: true);
+        client.ServeStale = TimeSpan.FromMinutes(1);
+
+        var changes = new ConcurrentQueue<DNSPushChanges>();
+
+        await using var watcher = WatcherOf(client);
+
+        var watch = await watcher.WatchAsync(Name(Printer), DNSResourceRecordTypes.A,
+                                             OnChanges: (_, change) => { changes.Enqueue(change); return Task.CompletedTask; });
+
+        Assert.That(Addresses(watch), Is.EqualTo(new[] { "192.0.2.80" }));
+
+        var removed = await Eventually(() => changes.Any(change => change.Removed.Count == 1), TimeSpan.FromSeconds(5));
+
+        Assert.Multiple(() => {
+            Assert.That(removed,        Is.True, "the second poll gets SERVFAIL and a stale answer: the record, expired, is removed");
+            Assert.That(watch.Records,  Is.Empty);
+        });
+
+    }
+
+    [Test]
+    [Category(TestCategories.Slow)]
+    public async Task A_Server_That_Can_Be_Reached_Again_Takes_Over_And_The_Polled_Records_Stay()
+    {
+
+        // §6.8: "After a temporary misconfiguration has been remedied, this allows
+        // a client that is polling to return to using DNS Push Notifications". The
+        // push server's target has no address at first; once it has one, the next
+        // poll subscribes. The README: "the polled records stay until it" — the
+        // first PUSH, which brings the same record.
+        await using var push     = await PushServer();
+        await using var resolver = new Resolver();
+        using var       reachable = new ManualResetEventSlim();
+
+        resolver.Apexes.Add(Zone);
+        resolver.Srv[Push]                  = [ (0, 0, push.TlsPort, "push.conformance.test.") ];
+        resolver.Address[ZoneFixtures.AName] = (ZoneFixtures.AAddress, 1);
+        resolver.Override = (name, type, request) => name == "push.conformance.test." && type == A && reachable.IsSet
+                                                         ? Response(request, 0, [ (name, A, 300, RawDnsWriter.IPv4("127.0.0.1")) ], [])
+                                                         : null;
+
+        var changes = new ConcurrentQueue<DNSPushChanges>();
+
+        using var       client  = ClientOf(resolver);
+        await using var watcher = WatcherOf(client);
+
+        watcher.RetryDelay = TimeSpan.FromSeconds(1);
+
+        var watch = await watcher.WatchAsync(Name(ZoneFixtures.AName), DNSResourceRecordTypes.A,
+                                             OnChanges: (_, change) => { changes.Enqueue(change); return Task.CompletedTask; });
+
+        Assert.That(watch.Mode, Is.EqualTo(DNSPushWatchModes.Polling), "no address for the push server: polling");
+
+        reachable.Set();
+
+        Assert.That(await Eventually(() => watch.Mode == DNSPushWatchModes.Pushed, TimeSpan.FromSeconds(8)), Is.True,
+                    "after its retry delay the server is tried again, before the next poll, and takes the subscription");
+
+        await Task.Delay(TimeSpan.FromSeconds(1));
+
+        var all = changes.ToArray();
+
+        Assert.Multiple(() => {
+            Assert.That(all.Where(change => change.Removed.Count > 0), Is.Empty,
+                        "the polled record was not taken away and brought back by the takeover");
+            Assert.That(all,                Has.Length.EqualTo(1), "one change: the polled record");
+            Assert.That(Addresses(watch),   Is.EqualTo(new[] { ZoneFixtures.AAddress }));
+        });
+
+    }
+
+
     #endregion
+
+    #region The watcher's lifetime
+
+    [Test]
+    public async Task Ending_One_Of_Two_Watches_Keeps_The_Session_For_The_Other()
+    {
+
+        // §6.7: closing the session cancels "all subscriptions" on it. A watch
+        // that ends takes its own subscription away, not its neighbour's.
+        await using var push     = await PushServer();
+        await using var resolver = PushResolver(push.TlsPort);
+
+        using var       client  = ClientOf(resolver);
+        await using var watcher = WatcherOf(client);
+
+        var first  = await watcher.WatchAsync(Name(ZoneFixtures.AName),     DNSResourceRecordTypes.A);
+        var second = await watcher.WatchAsync(Name(ZoneFixtures.MultiName), DNSResourceRecordTypes.A);
+
+        Assert.That(watcher.Sessions, Is.EqualTo(1), "one server, one session");
+
+        await first.DisposeAsync();
+
+        var afterFirst = watcher.Sessions;
+
+        await second.DisposeAsync();
+
+        Assert.Multiple(() => {
+            Assert.That(afterFirst,        Is.EqualTo(1),                          "the session stays for the other watch");
+            Assert.That(watcher.Sessions,  Is.EqualTo(0),                          "and goes with the last");
+            Assert.That(first.Mode,        Is.EqualTo(DNSPushWatchModes.Ended));
+        });
+
+    }
+
+    [Test]
+    public async Task Disposing_An_Ended_Watch_Again_Leaves_Its_Successor_Alone()
+    {
+
+        // IAsyncDisposable: calls after the first are to be ignored. The name is
+        // watched again in between, under the same name, type and class.
+        await using var resolver = new Resolver();
+        resolver.Apexes.Add("office.example.");
+        resolver.Address[Printer] = ("192.0.2.80", 300);
+
+        using var       client  = ClientOf(resolver);
+        await using var watcher = WatcherOf(client);
+
+        var first  = await watcher.WatchAsync(Name(Printer), DNSResourceRecordTypes.A);
+        await first.DisposeAsync();
+
+        var second = await watcher.WatchAsync(Name(Printer), DNSResourceRecordTypes.A);
+        await first.DisposeAsync();
+
+        Assert.Multiple(() => {
+            Assert.That(watcher.Watches,  Has.Count.EqualTo(1).And.Some.SameAs(second), "the second watch is still the watcher's");
+            Assert.That(second.Mode,      Is.EqualTo(DNSPushWatchModes.Polling));
+        });
+
+    }
+
+    [Test]
+    public async Task A_Disposed_Watcher_Takes_No_Watch()
+    {
+
+        await using var resolver = new Resolver();
+
+        using var client  = ClientOf(resolver);
+        var       watcher = WatcherOf(client);
+
+        await watcher.DisposeAsync();
+
+        Assert.That(async () => await watcher.WatchAsync(Name(Printer), DNSResourceRecordTypes.A),
+                    Throws.InstanceOf<ObjectDisposedException>(),
+                    "a disposed watcher takes no watch (IAsyncDisposable)");
+
+    }
+
+    #endregion
+
 
 }

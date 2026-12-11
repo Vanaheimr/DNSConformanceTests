@@ -27,6 +27,7 @@ public class DsoClientTests
     private static readonly DNSResourceRecordTypes[] TypeA = [ DNSResourceRecordTypes.A ];
 
     private const Byte NOERROR    = 0;
+    private const Byte FORMERR    = 1;
     private const Byte NOTIMP     = 4;
     private const Byte DSOTYPENI  = 11;
 
@@ -653,5 +654,481 @@ public class DsoClientTests
     }
 
     #endregion
+
+
+
+    #region Asking for a session that is there, or on its way
+
+    [Test]
+    [TestCase(true,  TestName = "Two_Calls_At_Once_Share_One_Keepalive_And_Its_Outcome(granted)")]
+    [TestCase(false, TestName = "Two_Calls_At_Once_Share_One_Keepalive_And_Its_Outcome(NOTIMP)")]
+    [Property("RFC", "8490 §5.1, §5.1.1")]
+    public async Task Two_Calls_At_Once_Share_One_Keepalive_And_Its_Outcome(Boolean Granted)
+    {
+
+        await using var server = new ScriptedDsoServer();
+        await using var client = ClientOf(server);
+
+        // Both before the connection is there: the second finds the first's
+        // Keepalive on its way, not a session.
+        var first      = client.EstablishDSOAsync();
+        var second     = client.EstablishDSOAsync();
+
+        var connection = await server.NextConnectionAsync(Step);
+        Assert.That(connection, Is.Not.Null, "the client connects to establish a session");
+
+        var raw        = await connection!.ReceiveMessageAsync(Step);
+        Assert.That(raw, Is.Not.Null, "and sends a Keepalive");
+
+        var request    = RawDsoMessage.Parse(raw!);
+        var another    = await connection.ReceiveAsync(Silence);
+
+        Assert.That(another.Outcome, Is.EqualTo(RawStreamOutcome.TimedOut),
+                    $"one DSO Session per connection (§5.1): the second call waits for the Keepalive that is out — it sent {another}");
+
+        await connection.SendAsync(Granted
+                                       ? RawDsoMessage.Build(request.MessageId, [RawDsoTlv.Keepalive(60_000, 60_000)], QR: true)
+                                       : RawDsoMessage.Build(request.MessageId, [], QR: true, RCode: NOTIMP));
+
+        var one = await first. WaitAsync(Step);
+        var two = await second.WaitAsync(Step);
+
+        Assert.Multiple(() => {
+
+            Assert.That(one.Result, Is.EqualTo(Granted ? DSOEstablishmentResults.Established : DSOEstablishmentResults.NotSupported));
+
+            Assert.That(two, Is.EqualTo(one), "and both learn the one outcome, with the same timeouts — none, where no session came of it");
+
+        });
+
+    }
+
+
+    [Test]
+    [Property("RFC", "8490 §7.1, §7.1.1")]
+    public async Task Asking_Again_For_A_Session_Reports_The_Timeouts_In_Force()
+    {
+
+        await using var server = new ScriptedDsoServer();
+        await using var client = ClientOf(server);
+
+        var connection = await Established(server, client, InactivityMs: 60_000, KeepaliveMs: 60_000);
+
+        await connection.SendAsync(RawDsoMessage.Unidirectional(RawDsoTlv.Keepalive(120_000, 180_000)));
+
+        Assert.That((await connection.ReceiveAsync(Silence)).Outcome, Is.EqualTo(RawStreamOutcome.TimedOut));
+
+        var again = await client.EstablishDSOAsync().WaitAsync(Step);
+        var next  = await connection.ReceiveAsync(Silence);
+
+        Assert.Multiple(() => {
+
+            Assert.That(again.Result,            Is.EqualTo(DSOEstablishmentResults.Established), "the session that is there");
+            Assert.That(next.Outcome,            Is.EqualTo(RawStreamOutcome.TimedOut),            "without a second Keepalive");
+
+            Assert.That(again.InactivityTimeout, Is.EqualTo(TimeSpan.FromMinutes(2)),
+                        "and the server's values from that Keepalive on, not the ones it granted first (§7.1.1)");
+            Assert.That(again.KeepaliveInterval, Is.EqualTo(TimeSpan.FromMinutes(3)));
+
+        });
+
+    }
+
+    #endregion
+
+
+    #region When no session comes of it
+
+    [Test]
+    [Property("RFC", "8490 §5.1.1")]
+    public async Task A_Server_That_Drops_The_Connection_Is_Marked_As_Not_Supporting_DSO()
+    {
+
+        await using var server = new ScriptedDsoServer();
+        await using var client = ClientOf(server);
+
+        var asked  = await Ask(server, client);
+
+        asked.Connection.CloseGracefully();
+
+        var result = await asked.Establishing.WaitAsync(Step);
+
+        Assert.Multiple(() => {
+
+            Assert.That(result.Result, Is.EqualTo(DSOEstablishmentResults.ConnectionDropped),
+                        "the server dropped the connection instead of answering the Keepalive");
+
+            Assert.That(client.DSONotSupportedUntil, Is.Not.Null,
+                        "if the server drops the connection the client SHOULD mark that service instance as not supporting DSO (§5.1.1)");
+
+        });
+
+        var again = await client.EstablishDSOAsync().WaitAsync(Step);
+
+        Assert.Multiple(() => {
+            Assert.That(again.Result,               Is.EqualTo(DSOEstablishmentResults.KnownNotToSupport));
+            Assert.That(server.ConnectionsAccepted, Is.EqualTo(1), "and asks no more");
+        });
+
+    }
+
+
+    [Test]
+    [Category(TestCategories.Slow)]
+    [Property("RFC", "8490 §5.1.1")]
+    public async Task A_Server_That_Never_Answers_The_Keepalive_Is_Aborted_After_30_Seconds()
+    {
+
+        await using var server = new ScriptedDsoServer();
+        await using var client = ClientOf(server);
+
+        var asked         = await Ask(server, client);
+
+        var started       = DateTime.UtcNow;
+        var (end, before) = await asked.Connection.ReceiveEndAsync(TimeSpan.FromSeconds(40));
+        var after         = DateTime.UtcNow - started;
+
+        Assert.Multiple(() => {
+
+            Assert.That(end.Outcome, Is.EqualTo(RawStreamOutcome.Reset),
+                        $"if the server sends no response the client SHOULD wait 30 seconds ... and MUST forcibly abort the connection (§5.1.1) — this was {end} after {after.TotalSeconds:F1} s");
+
+            Assert.That(after,  Is.GreaterThan(TimeSpan.FromSeconds(25)), "not before the 30 seconds");
+            Assert.That(before, Is.Empty, "with nothing sent while it waited");
+
+        });
+
+        var result = await asked.Establishing.WaitAsync(Step);
+
+        Assert.Multiple(() => {
+            Assert.That(result.Result,             Is.EqualTo(DSOEstablishmentResults.NoResponse));
+            Assert.That(client.DSONotSupportedUntil, Is.Not.Null, "the server will be assumed not to support DSO (§5.1.1)");
+        });
+
+    }
+
+
+    [Test]
+    [Property("RFC", "8490 §5.1.1; 7828 §3.2.2")]
+    public async Task After_NOTIMP_An_Edns_Tcp_Keepalive_Of_Zero_Closes_The_Connection()
+    {
+
+        await using var server = new ScriptedDsoServer();
+        await using var client = ClientOf(server);
+
+        var asked = await Ask(server, client);
+
+        await asked.Connection.SendAsync(RawDsoMessage.Build(asked.Request.MessageId, [], QR: true, RCode: NOTIMP));
+
+        Assert.That((await asked.Establishing.WaitAsync(Step)).Result, Is.EqualTo(DSOEstablishmentResults.NotSupported));
+
+        // No session: RFC 7828 is what there is. An OPT record whose one
+        // option is edns-tcp-keepalive with a TIMEOUT of 0.
+        var opt = new RawDnsWriter().Opt(1232, options: [0x00, 0x0B, 0x00, 0x02, 0x00, 0x00]).ToArray();
+
+        await QueryAnswered(client, asked.Connection, opt);
+
+        var (end, _) = await asked.Connection.ReceiveEndAsync(Step);
+
+        Assert.That(end.Outcome, Is.EqualTo(RawStreamOutcome.Closed),
+                    $"a client that receives the edns-tcp-keepalive option with a TIMEOUT value of 0 SHOULD ... initiate closing the connection (RFC 7828 §3.2.2) — no DSO Session is there to forbid the option; this was {end}");
+
+    }
+
+    #endregion
+
+
+    #region What keeps a session active
+
+    [Test]
+    [Property("RFC", "8490 §5.4, §5.4.5")]
+    public async Task A_Request_With_Nonzero_Counts_Gets_FORMERR_And_The_Session_Goes_On()
+    {
+
+        await using var server = new ScriptedDsoServer();
+        await using var client = ClientOf(server);
+
+        var connection = await Established(server, client);
+
+        await connection.SendAsync(RawDsoMessage.Build(0x2222, [new RawDsoTlv(RawDsoType.Experimental, [1, 2])], QdCount: 1));
+
+        var raw = await connection.ReceiveMessageAsync(Step);
+
+        Assert.That(raw, Is.Not.Null, "a DSO request whose counts are not zero is answered");
+
+        var response = RawDsoMessage.Parse(raw!);
+
+        Assert.Multiple(() => {
+            Assert.That(response.QR,        Is.True);
+            Assert.That(response.MessageId, Is.EqualTo(0x2222));
+            Assert.That(response.RCode,     Is.EqualTo(FORMERR), "if any of the count fields are not zero, then a FORMERR MUST be returned (§5.4)");
+        });
+
+        Assert.That((await connection.ReceiveAsync(Silence)).Outcome, Is.EqualTo(RawStreamOutcome.TimedOut),
+                    "and the session goes on");
+
+    }
+
+
+    [Test]
+    [Property("RFC", "8490 §6.3")]
+    public async Task A_Query_On_A_Session_Is_Answered_And_The_Session_Goes_On()
+    {
+
+        await using var server = new ScriptedDsoServer();
+        await using var client = ClientOf(server);
+
+        var connection = await Established(server, client);
+
+        await QueryAnswered(client, connection);
+
+        Assert.Multiple(() => {
+            Assert.That(client.DSOSessionState, Is.EqualTo(DSOSessionStates.Established), "an answer without an edns-tcp-keepalive option is no error on a session");
+        });
+
+        Assert.That((await connection.ReceiveAsync(Silence)).Outcome, Is.EqualTo(RawStreamOutcome.TimedOut),
+                    "and the session goes on");
+
+        await QueryAnswered(client, connection);
+
+    }
+
+
+    [Test]
+    [Category(TestCategories.Slow)]
+    [Property("RFC", "8490 §6.3")]
+    public async Task A_Session_Is_Not_Inactive_While_A_Query_Is_Outstanding()
+    {
+
+        await using var server = new ScriptedDsoServer();
+        await using var client = ClientOf(server);
+
+        var connection = await Established(server, client, InactivityMs: 1_000, KeepaliveMs: 3_600_000);
+
+        var query = client.Query(DNSServiceName.Parse("dso.example."), TypeA, TimeSpan.FromSeconds(8));
+        var raw   = await connection.ReceiveMessageAsync(Step);
+
+        Assert.That(raw, Is.Not.Null, "the query reaches the server on the session's connection");
+
+        var meanwhile = await connection.ReceiveAsync(TimeSpan.FromMilliseconds(2500));
+
+        Assert.That(meanwhile.Outcome, Is.EqualTo(RawStreamOutcome.TimedOut),
+                    $"for as long as the client has an outstanding operation in progress, the inactivity timer remains cleared (§6.3) — this was {meanwhile}");
+
+        await connection.SendAsync(ScriptedDsoServer.AnswerTo(raw!));
+
+        Assert.That((await query).Answers, Is.Not.Empty, "and the late answer is taken");
+
+    }
+
+
+    [Test]
+    [Category(TestCategories.Slow)]
+    [Property("RFC", "8490 §6.3, §7.1")]
+    public async Task Keepalives_From_The_Server_Do_Not_Keep_A_Session_Active()
+    {
+
+        await using var server = new ScriptedDsoServer();
+        await using var client = ClientOf(server);
+
+        var connection = await Established(server, client, InactivityMs: 2_000, KeepaliveMs: 3_600_000);
+
+        var started = DateTime.UtcNow;
+        var last    = new RawStreamEvent(RawStreamOutcome.TimedOut);
+
+        while (DateTime.UtcNow - started < TimeSpan.FromSeconds(6))
+        {
+
+            await connection.SendAsync(RawDsoMessage.Unidirectional(RawDsoTlv.Keepalive(2_000, 3_600_000)));
+
+            last = await connection.ReceiveAsync(TimeSpan.FromMilliseconds(500));
+
+            if (last.Outcome != RawStreamOutcome.TimedOut)
+                break;
+
+        }
+
+        var after = DateTime.UtcNow - started;
+
+        Assert.Multiple(() => {
+
+            Assert.That(last.Outcome, Is.EqualTo(RawStreamOutcome.Closed),
+                        $"a DSO Keepalive message resets only the keepalive timer, not the inactivity timeout timer (§6.3): the client closes at its inactivity timeout all the same — this was {last} after {after.TotalSeconds:F1} s");
+
+            Assert.That(after, Is.LessThan(TimeSpan.FromSeconds(4.5)), "at two seconds");
+
+        });
+
+    }
+
+
+    [Test]
+    [Category(TestCategories.Slow)]
+    [Property("RFC", "8490 §6.3, §5.4.5")]
+    public async Task An_Unknown_Request_From_The_Server_Keeps_A_Session_Active()
+    {
+
+        await using var server = new ScriptedDsoServer();
+        await using var client = ClientOf(server);
+
+        var connection = await Established(server, client, InactivityMs: 3_000, KeepaliveMs: 3_600_000);
+
+        Assert.That((await connection.ReceiveAsync(TimeSpan.FromSeconds(2))).Outcome, Is.EqualTo(RawStreamOutcome.TimedOut));
+
+        await connection.SendAsync(RawDsoMessage.Request(0x3232, new RawDsoTlv(RawDsoType.Experimental, [1, 2])));
+
+        var sent = DateTime.UtcNow;
+        var raw  = await connection.ReceiveMessageAsync(Step);
+
+        Assert.That(raw, Is.Not.Null);
+        Assert.That(RawDsoMessage.Parse(raw!).RCode, Is.EqualTo(DSOTYPENI));
+
+        var (end, _) = await connection.ReceiveEndAsync(TimeSpan.FromSeconds(6));
+        var after    = DateTime.UtcNow - sent;
+
+        Assert.Multiple(() => {
+
+            Assert.That(end.Outcome, Is.EqualTo(RawStreamOutcome.Closed), $"the session is closed at its inactivity timeout — {end}");
+
+            Assert.That(after, Is.GreaterThan(TimeSpan.FromSeconds(2.4)),
+                        $"but counted from the server's request: the reception of any complete DNS message resets both timers (§6.3) — it came {after.TotalSeconds:F1} s after it");
+
+        });
+
+    }
+
+
+    [Test]
+    [Property("RFC", "8490 §7.1.1")]
+    public async Task An_Inactivity_Timeout_That_Has_Already_Elapsed_Closes_The_Session_At_Once()
+    {
+
+        await using var server = new ScriptedDsoServer();
+        await using var client = ClientOf(server);
+
+        var connection = await Established(server, client, InactivityMs: 60_000, KeepaliveMs: 60_000);
+
+        Assert.That((await connection.ReceiveAsync(Silence)).Outcome, Is.EqualTo(RawStreamOutcome.TimedOut));
+
+        // A second and a half of inactivity behind it, and one second allowed.
+        await connection.SendAsync(RawDsoMessage.Unidirectional(RawDsoTlv.Keepalive(1_000, 60_000)));
+
+        var (end, _) = await connection.ReceiveEndAsync(TimeSpan.FromSeconds(1));
+
+        Assert.That(end.Outcome, Is.EqualTo(RawStreamOutcome.Closed),
+                    $"if the current inactivity timer value is already greater than the new inactivity timeout, the client MUST immediately begin closing this DSO Session (§7.1.1) — this was {end}");
+
+    }
+
+    #endregion
+
+
+    #region The client's own Keepalives
+
+    [Test]
+    [Category(TestCategories.Slow)]
+    [Property("RFC", "8490 §7.1")]
+    public async Task The_Timeouts_In_The_Response_To_A_Later_Keepalive_Are_Respected()
+    {
+
+        await using var server = new ScriptedDsoServer();
+        await using var client = ClientOf(server);
+
+        var connection = await Established(server, client, InactivityMs: UInt32.MaxValue, KeepaliveMs: 10_000);
+
+        var raw = await connection.ReceiveMessageAsync(TimeSpan.FromSeconds(16));
+
+        Assert.That(raw, Is.Not.Null, "a Keepalive at the keepalive interval");
+
+        var keepalive = RawDsoMessage.Parse(raw!);
+
+        Assert.That(keepalive.PrimaryTlv?.Type, Is.EqualTo(RawDsoType.Keepalive));
+
+        // An inactivity timeout of one second now, ten seconds after the last
+        // activity.
+        await connection.SendAsync(RawDsoMessage.Build(keepalive.MessageId,
+                                                       [RawDsoTlv.Keepalive(1_000, 10_000)],
+                                                       QR: true));
+
+        var (end, _) = await connection.ReceiveEndAsync(TimeSpan.FromSeconds(3));
+
+        Assert.That(end.Outcome, Is.EqualTo(RawStreamOutcome.Closed),
+                    $"in a server response to a client-initiated DSO Keepalive request message, the Session Timeouts contain the server's chosen values from this point forward, which the client MUST respect (§7.1) — this was {end}");
+
+    }
+
+
+    [Test]
+    [Category(TestCategories.Slow)]
+    [Property("RFC", "8490 §6.3, §6.5.1")]
+    public async Task A_Keepalive_Exchange_Does_Not_Keep_A_Session_Active()
+    {
+
+        await using var server = new ScriptedDsoServer();
+        await using var client = ClientOf(server);
+
+        var connection  = await Established(server, client, InactivityMs: 12_000, KeepaliveMs: 10_000);
+        var established = DateTime.UtcNow;
+
+        var raw = await connection.ReceiveMessageAsync(TimeSpan.FromSeconds(12));
+
+        Assert.That(raw, Is.Not.Null, "a Keepalive at the keepalive interval, before the inactivity timeout");
+
+        var keepalive = RawDsoMessage.Parse(raw!);
+
+        Assert.That(keepalive.PrimaryTlv?.Type, Is.EqualTo(RawDsoType.Keepalive));
+
+        await connection.SendAsync(RawDsoMessage.Build(keepalive.MessageId,
+                                                       [RawDsoTlv.Keepalive(12_000, 10_000)],
+                                                       QR: true));
+
+        var (end, _) = await connection.ReceiveEndAsync(TimeSpan.FromSeconds(7));
+        var after    = DateTime.UtcNow - established;
+
+        Assert.That(end.Outcome, Is.EqualTo(RawStreamOutcome.Closed),
+                    $"a DSO Keepalive message exchange resets only the keepalive timer, not the inactivity timer (§6.5.1): the session is closed twelve seconds after it was established — this was {end} after {after.TotalSeconds:F1} s");
+
+    }
+
+
+    [Test]
+    [Category(TestCategories.Slow)]
+    [Property("RFC", "8490 §6.5.1")]
+    public async Task A_Query_Sent_On_A_Session_Defers_Its_Keepalive()
+    {
+
+        await using var server = new ScriptedDsoServer();
+        await using var client = ClientOf(server);
+
+        var connection  = await Established(server, client, InactivityMs: UInt32.MaxValue, KeepaliveMs: 10_000);
+
+        Assert.That((await connection.ReceiveAsync(TimeSpan.FromSeconds(6))).Outcome, Is.EqualTo(RawStreamOutcome.TimedOut));
+
+        // A query that is never answered: what the client sent is all there is.
+        var query = client.Query(DNSServiceName.Parse("dso.example."), TypeA, Step);
+        var raw   = await connection.ReceiveMessageAsync(Step);
+
+        Assert.That(raw, Is.Not.Null);
+        Assert.That(RawDsoMessage.IsDso(raw!), Is.False, "the query");
+
+        var sent      = DateTime.UtcNow;
+        var keepalive = await connection.ReceiveMessageAsync(TimeSpan.FromSeconds(14));
+        var after     = DateTime.UtcNow - sent;
+
+        try { await query; } catch { }
+
+        Assert.Multiple(() => {
+
+            Assert.That(keepalive, Is.Not.Null, "a Keepalive in the end");
+
+            Assert.That(after, Is.GreaterThan(TimeSpan.FromSeconds(8)),
+                        $"the keepalive interval elapses without any DNS messages being sent or received (§6.5.1) only ten seconds after the query was sent — the Keepalive came {after.TotalSeconds:F1} s after it");
+
+        });
+
+    }
+
+    #endregion
+
 
 }
