@@ -1,12 +1,13 @@
 # Conformance Findings — Hermod DNS
 
-What this suite caught. One hundred and fifteen RFC deviations in the Hermod DNS
+What this suite caught. One hundred and sixteen RFC deviations in the Hermod DNS
 stack, each with chapter and verse, the mechanism, the fix, and the test that now
 pins it.
 
-Every one of them is fixed and every one is defended by a test — so this reads
-as a record, not a backlog. It stays because the tests do not explain
-themselves: several of them look arbitrary until you know which bug they were
+Every one of them but the last is fixed and every one is defended by a test —
+so this reads as a record, not a backlog. Finding 116, the Keepalive a client
+left unanswered, is open, and its tracker is red on purpose. It stays because
+the tests do not explain themselves: several of them look arbitrary until you know which bug they were
 shaped to catch, and that reasoning lives here.
 
 One section is **current documentation rather than record**:
@@ -132,6 +133,7 @@ what is queued, what is out of scope — are not here at all; they live in
 | 113 | A client dialled one of a server's addresses and gave up when it failed | **High** | 8305 §4, §5 | ✅ fixed |
 | 114 | A push client read a PUSH longer than 16,382 octets | Low | 8765 §6.3.1 | ✅ fixed |
 | 115 | A push client answered a SUBSCRIBE, UNSUBSCRIBE or RECONFIRM request from the server with DSOTYPENI | Low | 8765 §6.2, §6.4, §6.5, 8490 §5.4.1 | ✅ fixed |
+| 116 | A DSO client sent no Keepalive while one of its own went unanswered | Low | 8490 §6.5.1, §7.1 | ⏳ **open** |
 
 The Status column was uniform until finding 58, which is the first to land
 **open** — documented here, with its test left red as the tracking signal that
@@ -6858,6 +6860,57 @@ suite's `DsoClientTests` holds the DSO client without DNS Push to its
 DSOTYPENI. Merged as
 [`1cbbfbc2`](https://github.com/Vanaheimr/Hermod/commit/1cbbfbc2), on Hermod
 master from there on.
+
+Severity is **Low**.
+
+---
+
+## 116 — A DSO client sent no Keepalive while one of its own went unanswered
+
+*RFC 8490 §6.5.1*:
+
+> If, at any time during the life of the DSO Session, the keepalive
+> interval value (i.e., 15 seconds by default) elapses without any DNS
+> messages being sent or received on a DSO Session, the client MUST
+> take action to keep the DSO Session alive by sending a DSO Keepalive
+> message (Section 7.1).
+
+*§7.1*, of the KEEPALIVE INTERVAL:
+
+> This is the interval at which a client MUST generate DSO keepalive
+> traffic to maintain connection state.
+
+A Keepalive that went out is a DNS message sent, so the next interval runs from
+it. When that interval passes in silence too, the sentence asks for another
+Keepalive. Nothing in RFC 8490 has the client wait for the answer to the first
+one, and §6.1 has an initiator that has several messages to send not wait for
+each response before the next.
+
+`DNSStreamDSO`'s timer scheduled a Keepalive only while none of its own was
+outstanding. When one went unanswered on an established session, no further
+Keepalive went out, then or later, and the session stayed as it was. §5.1.1's
+abort after 30 seconds covers only the Keepalive that establishes a session.
+
+**What it costs.** A session that carries nothing but Keepalives, a DNS Push
+subscription waiting for changes being the usual one, goes silent on the
+client's side after a single unanswered Keepalive. A server that counts the
+silence aborts it after twice the keepalive interval (§6.5.1), and a NAT
+gateway on the path forgets it. The client learns of neither until the next
+message fails.
+
+**How it was found.** By the mutation re-measure of the DSO slice at
+`1cbbfbc2`. The mutant that dropped the condition — a Keepalive while one was
+outstanding — survived, and it was the one that did what §6.5.1 says.
+
+**Repro**: `DsoClientTests.A_Keepalive_Left_Unanswered_Is_Followed_By_The_Next_One`,
+red at `1cbbfbc2`. A session with an infinite inactivity timeout and a
+keepalive interval of ten seconds, the shortest a server may grant. Its first
+Keepalive comes after the interval, and the server does not answer it. The
+test waits 16 seconds for the second and gets nothing. Beside it,
+`A_Quiet_Session_Gets_A_Keepalive_At_Its_Keepalive_Interval` passes: the first
+Keepalive is not in question.
+
+**The fix**: ⏳ open.
 
 Severity is **Low**.
 

@@ -653,6 +653,60 @@ public class DsoClientTests
 
     }
 
+
+    [Test]
+    [Category(TestCategories.Slow)]
+    [Category(TestCategories.KnownIssue)]  // finding 116
+    [Property("RFC", "8490 §6.5.1, §7.1")]
+    public async Task A_Keepalive_Left_Unanswered_Is_Followed_By_The_Next_One()
+    {
+
+        await using var server = new ScriptedDsoServer();
+        await using var client = ClientOf(server);
+
+        var connection = await Established(server, client, InactivityMs: UInt32.MaxValue, KeepaliveMs: 10_000);
+
+        var raw        = await connection.ReceiveMessageAsync(TimeSpan.FromSeconds(16));
+
+        Assert.That(raw, Is.Not.Null,
+                    "if the keepalive interval elapses without any DNS messages, the client MUST send a DSO Keepalive (§6.5.1)");
+
+        var first      = RawDsoMessage.Parse(raw!);
+
+        Assert.That(first.PrimaryTlv?.Type, Is.EqualTo(RawDsoType.Keepalive));
+
+        // The server says nothing: the Keepalive was the last message sent or
+        // received, and the interval starts again from it.
+        var started    = DateTime.UtcNow;
+        var next       = await connection.ReceiveAsync(TimeSpan.FromSeconds(16));
+        var after      = DateTime.UtcNow - started;
+
+        Assert.That(next.Outcome, Is.EqualTo(RawStreamOutcome.Message),
+                    "if, at any time during the life of the DSO Session, the keepalive interval value elapses without any DNS messages being sent or received on a DSO Session, the client MUST take action to keep the DSO Session alive by sending a DSO Keepalive message (§6.5.1) — " +
+                    $"an unanswered Keepalive of its own is no reason to stop: this was {next.Outcome} after {after.TotalSeconds:F1} s");
+
+        var second     = RawDsoMessage.Parse(next.Message!);
+
+        Assert.Multiple(() => {
+
+            Assert.That(second.PrimaryTlv?.Type, Is.EqualTo(RawDsoType.Keepalive));
+            Assert.That(second.QR,               Is.False);
+            Assert.That(second.MessageId,        Is.Not.Zero.And.Not.EqualTo(first.MessageId),
+                        "a second request while the first is outstanding has a MESSAGE ID of its own (§5.4.1)");
+
+            Assert.That(after, Is.InRange(TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(15)),
+                        $"one keepalive interval after the first — it came after {after.TotalSeconds:F1} s");
+
+        });
+
+        await connection.SendAsync(RawDsoMessage.Build(second.MessageId, [RawDsoTlv.Keepalive(UInt32.MaxValue, 10_000)], QR: true));
+        await connection.SendAsync(RawDsoMessage.Build(first.MessageId,  [RawDsoTlv.Keepalive(UInt32.MaxValue, 10_000)], QR: true));
+
+        Assert.That((await connection.ReceiveAsync(Silence)).Outcome, Is.EqualTo(RawStreamOutcome.TimedOut),
+                    "and with both answered, out of order, the session goes on");
+
+    }
+
     #endregion
 
 

@@ -2141,8 +2141,8 @@ DSO_SERVER_SUPERSEDED = {}
 #   DNSStreamDSO   1842        a second Keepalive while one is unanswered.
 #                              Hermod never sends one, and RFC 8490 section
 #                              6.5.1 ("at any time ... elapses without any DNS
-#                              messages being sent or received") may ask for
-#                              it. Not pursued here.
+#                              messages being sent or received") asks for
+#                              it: finding 116.
 #   DNSStreamDSO   502, 709    a write that throws after its message was built
 #   DNSStreamDSO   589, 696, 1681, 1795, 595, 702, 1687, 1801, 1485
 #                              a session whose connection was replaced, or a
