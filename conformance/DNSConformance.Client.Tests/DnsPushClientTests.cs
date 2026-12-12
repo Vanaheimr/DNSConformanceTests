@@ -332,6 +332,50 @@ public class DnsPushClientTests
 
     }
 
+    /// <summary>
+    /// RFC 8765 §6.2.2: "For RCODE = 9 (NOTAUTH), the time delay applies to requests for other
+    /// names falling within the same zone. [...] For all other RCODEs, the time delay applies to
+    /// all subsequent requests to this server." A SUBSCRIBE refused with a Retry Delay of two
+    /// seconds, or answered DSOTYPENI, whose delay "SHOULD be one hour" where the server gives
+    /// none: a subscription to another name, asked for right after, waits as well.
+    /// </summary>
+    [TestCase(REFUSED,   2_000)]
+    [TestCase(DSOTYPENI, 0)]
+    [Category(TestCategories.KnownIssue)]  // finding 117
+    [Property("RFC", "8765 §6.2.2")]
+    public async Task A_Refusal_Holds_Back_The_Subscriptions_To_Other_Names(Byte RCode, Int32 RetryDelayMs)
+    {
+
+        await using var s = NewSession();
+
+        var subscribing = s.Push.SubscribeAsync(DNSServiceName.Parse(Name), DNSResourceRecordTypes.A);
+        var subscribe   = await ReadSubscribe(s);
+
+        await s.Connection!.SendAsync(RawDsoMessage.Build(subscribe.MessageId,
+                                                          RetryDelayMs > 0 ? [RawDsoTlv.RetryDelay((UInt32) RetryDelayMs)] : [],
+                                                          QR:     true,
+                                                          RCode:  RCode));
+
+        await subscribing.WaitAsync(Step);
+
+        var other = s.Push.SubscribeAsync(DNSServiceName.Parse(Other), DNSResourceRecordTypes.A);
+        var next  = await s.Connection.ReceiveAsync(TimeSpan.FromMilliseconds(1200));
+
+        Assert.That(next.Outcome, Is.EqualTo(RawStreamOutcome.TimedOut),
+                    $"the delay applies to all subsequent requests to this server (RFC 8765 §6.2.2), but {(next.Message is { } m ? RawDsoMessage.Parse(m) : next)} went out");
+
+        if (RetryDelayMs == 0)
+            return;
+
+        // Once the delay is over, both are asked for again.
+        var later = await ReadSubscribe(s);
+
+        Assert.That(later.PrimaryTlv?.Type, Is.EqualTo(RawDsoType.Subscribe), "after the delay, the server is asked again");
+
+        await other.WaitAsync(Step).ContinueWith(_ => { });
+
+    }
+
     [Test]
     [Property("RFC", "8765 §6.4")]
     public async Task A_Subscribe_Cancelled_In_Flight_Is_Unsubscribed_When_Accepted()

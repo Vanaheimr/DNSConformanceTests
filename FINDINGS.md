@@ -1,12 +1,13 @@
 # Conformance Findings — Hermod DNS
 
-What this suite caught. One hundred and sixteen RFC deviations in the Hermod DNS
+What this suite caught. One hundred and seventeen RFC deviations in the Hermod DNS
 stack, each with chapter and verse, the mechanism, the fix, and the test that now
 pins it.
 
-Every one of them is fixed and every one is defended by a test — so this reads
-as a record, not a backlog. It stays because the tests do not explain
-themselves: several of them look arbitrary until you know which bug they were
+Every one of them but the last is fixed and every one is defended by a test —
+so this reads as a record, not a backlog. Finding 117, the retry delay of a
+refused SUBSCRIBE, is open, and its trackers are red on purpose. It stays
+because the tests do not explain themselves: several of them look arbitrary until you know which bug they were
 shaped to catch, and that reasoning lives here.
 
 One section is **current documentation rather than record**:
@@ -133,6 +134,7 @@ what is queued, what is out of scope — are not here at all; they live in
 | 114 | A push client read a PUSH longer than 16,382 octets | Low | 8765 §6.3.1 | ✅ fixed |
 | 115 | A push client answered a SUBSCRIBE, UNSUBSCRIBE or RECONFIRM request from the server with DSOTYPENI | Low | 8765 §6.2, §6.4, §6.5, 8490 §5.4.1 | ✅ fixed |
 | 116 | A DSO client sent no Keepalive while one of its own went unanswered | Low | 8490 §6.5.1, §7.1 | ✅ fixed |
+| 117 | A push client sent other SUBSCRIBEs to a server inside the retry delay of a refused one | Low | 8765 §6.2.2 | ⏳ **open** |
 
 The Status column was uniform until finding 58, which is the first to land
 **open** — documented here, with its test left red as the tracking signal that
@@ -6922,6 +6924,68 @@ interval of 600 ms, is new; with the old rule planted back it is red. Merged as
 master from there on.
 
 Severity was **Low**.
+
+---
+
+## 117 — A push client sent other SUBSCRIBEs to a server inside the retry delay of a refused one
+
+*RFC 8765 §6.2.2*, of a SUBSCRIBE response with a nonzero RCODE:
+
+> In any case, the client shouldn't retry the subscription to this
+> server right away.
+
+and, after the delay it recommends for each RCODE:
+
+> For RCODE = 9 (NOTAUTH), the time delay applies to requests for other
+> names falling within the same zone.  Requests for names falling
+> within other zones are not subject to the delay.  For all other
+> RCODEs, the time delay applies to all subsequent requests to this
+> server.
+
+For NOTIMP and DSOTYPENI the delay "SHOULD be one hour", and the recommended
+values "apply both to the default values a server should place in the Retry
+Delay Additional TLV and the default values a client should assume if the
+server provides no Retry Delay Additional TLV".
+
+RFC 8490 §7.2.2 has the delay of a Response Additional TLV apply "only to the
+failed operation, not to the DSO Session as a whole". RFC 8765 says which
+operations those are for a SUBSCRIBE: every later one to that server, except
+after NOTAUTH, where only the names of the same zone wait.
+
+`DNSPushClient` held back only the subscription that was refused. It set that
+subscription's own retry time and nothing else; the session-wide times it
+checks come from a Retry Delay operation or a failed Keepalive, not from the
+answer to a SUBSCRIBE. A subscription to another name, asked for a moment
+later, went out at once. `DNSPushWatcher` keeps its delays per watch, and lets
+go of the push client after a refusal, so a new watch asked the same server
+again too.
+
+**What it costs.** A name server with DSO but without DNS Push gets a SUBSCRIBE
+for every name a station watches, and again for every new watch. The white
+paper's station subscribes to up to sixteen names at once (section 6.1). A
+server that sheds load with REFUSED and a Retry Delay gets the next
+subscription right away, which is the case §6.2.2 asks the client to avoid.
+
+**How it was found.** By the conformance cases for subscriptions at a client's
+own name servers (RFC 8765 §6.1; white paper "DNS Push for OCPP", decision
+Q3), which Hermod built after the mutation sweep at `1cbbfbc2`.
+
+**Repro**, all red at `fd6bc3c1`:
+- `DnsPushClientTests.A_Refusal_Holds_Back_The_Subscriptions_To_Other_Names`,
+  twice. A SUBSCRIBE is refused with a Retry Delay of two seconds, or answered
+  DSOTYPENI without one. The SUBSCRIBE for another name goes out within
+  milliseconds.
+- `DnsPushAtTheNameServersTests.A_Name_Server_Without_DSO_Is_Not_Asked_Again_For_Another_Name`,
+  for NOTIMP and DSOTYPENI, over DNS over TLS on the watcher.
+- `DnsPushAtTheNameServersTests.A_Refusal_Holds_Back_Every_Subscription_To_That_Server_For_Its_Retry_Delay`:
+  REFUSED with three seconds, and the second name's SUBSCRIBE after 0.0 s.
+
+NOTAUTH is left out. A subscription at a client's own name server has no zone
+the client knows, and the zone is what decides whether NOTAUTH's delay applies.
+
+**The fix**: ⏳ open.
+
+Severity is **Low**.
 
 ---
 

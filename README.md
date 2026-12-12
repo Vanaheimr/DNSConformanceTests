@@ -639,7 +639,46 @@ Hermod passed them all. Seven mutants planted in `DNSDelegatedDSO` and
 Server project is 311 ✅ · 0 ❌, the Client project 512 ✅ · 0 ❌, and the
 offline suite 2483 ✅ · 0 ❌ · 4 skips.
 
-The suite has found 116 RFC deviations in Hermod. All are fixed;
+RFC 8765 §6.1 has a client try "its normal configured DNS recursive resolver"
+first, and the white paper makes that the station's way to subscribe: at its
+own name servers, in their order, on the connection it asks them on (decision
+Q3), over SSH in the channel it already uses, and on the port of DNS Push only
+where that connection takes no DSO session. Hermod built it as
+`DNSPushWatcher`'s subscriptions at name servers, after the sweep. The suite
+plays the name server over DNS over TLS and over SSH: it answers the queries
+and reads every DSO message. 24 cases cover:
+- the SUBSCRIBE on the connection the queries use, its records and changes
+  arriving, and a query for the name answered from them;
+- each SUBSCRIBE RCODE of §6.2.2 told as its PushStatus, with the name asked
+  for;
+- a refusal leaving the other subscription at that server;
+- the push port dialled after NOTIMP or DSOTYPENI, and not after REFUSED or
+  SERVFAIL;
+- `SubscribeAt` and `SubscribeAtNameServers`;
+- the first name server that accepts keeping the subscription;
+- a reset session subscribing again, with its first PUSH bringing the change.
+
+Eight mutants planted in `DNSPushWatcher` and `DNSClient` each fail the case
+written for them.
+
+Three cases are red, and they are finding 117. §6.2.2 has the retry delay of a
+refused SUBSCRIBE apply "to all subsequent requests to this server", except
+after NOTAUTH. Hermod applied it to the refused name alone: a SUBSCRIBE for
+another name went out at once after NOTIMP and DSOTYPENI, whose delay "SHOULD
+be one hour", and inside a REFUSED's three seconds. Two cases on
+`DNSPushClient` alone show the same thing, so five trackers are marked
+`KnownIssue`.
+
+A sixth red case has no finding number. A Retry Delay from the first name
+server should take the subscription to the second (white paper §6.1). Hermod
+keeps it with the first and waits the delay out. RFC 8490 is kept, since
+nothing reaches the first server within its delay, and no RFC asks for the
+move.
+
+With them the Client project is 532 ✅ · 6 ❌, and the offline suite
+2503 ✅ · 6 ❌ · 4 skips.
+
+The suite has found 117 RFC deviations in Hermod. All but the last are fixed;
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.
 

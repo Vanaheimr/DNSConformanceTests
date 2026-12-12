@@ -1,0 +1,866 @@
+using System.Collections.Concurrent;
+using System.Threading.Channels;
+
+using NUnit.Framework;
+
+using org.GraphDefined.Vanaheimr.Hermod;
+using org.GraphDefined.Vanaheimr.Hermod.DNS;
+
+using DNSConformance.Core;
+using DNSConformance.Core.RawDns;
+using DNSConformance.Core.Scripted;
+
+namespace DNSConformance.Client.Tests;
+
+/// <summary>
+/// DNS Push (RFC 8765) at a client's own name servers, on Hermod's watcher: RFC 8765 §6.1 has
+/// a client open "a DSO session to its normal configured DNS recursive resolver" first, and the
+/// white paper "DNS Push for OCPP" makes that the station's way to subscribe - at its configured
+/// name servers, in their order, on the connection it asks them on (section 3.3, section 4.1,
+/// decision Q3), over SSH in the channel it already uses (section 4.2), and on the port of DNS
+/// Push only where that connection takes no DSO session (section 7.1, <c>PushPort</c>).
+/// </summary>
+/// <remarks>
+/// The test plays the name servers. Every query and every DSO message the client sends arrives
+/// at a <see cref="StreamScriptServer"/>, over DNS over TLS or over a channel of the subsystem
+/// "dns@open.charging.cloud"; the queries are answered with one A record, the DSO messages are
+/// read octet for octet and answered by the test with messages the suite builds. Hermod's own
+/// server is not involved.
+/// </remarks>
+[TestFixture]
+[Property("RFC", "8765")]
+[Property("WhitePaper", "DNS Push for OCPP §3.3, §4.1, §4.2, §6.1, §7.1")]
+public class DnsPushAtTheNameServersTests
+{
+
+    private static readonly TimeSpan Step     = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Silence  = TimeSpan.FromMilliseconds(1500);
+
+    private const String Name     = "push.example.";
+    private const String Other    = "other.example.";
+
+    private const Byte NOERROR    = 0;
+    private const Byte FORMERR    = 1;
+    private const Byte SERVFAIL   = 2;
+    private const Byte NOTIMP     = 4;
+    private const Byte REFUSED    = 5;
+    private const Byte NOTAUTH    = 9;
+    private const Byte DSOTYPENI  = 11;
+
+    /// <summary>
+    /// The address every query is answered with (<see cref="StreamScriptServer"/>).
+    /// </summary>
+    private const String Asked    = "192.0.2.53";
+
+
+    #region Helpers
+
+    /// <summary>
+    /// One of the station's name servers, scripted: queries are answered at once, a Keepalive
+    /// that establishes a session is answered with long timeouts, and every other DSO message
+    /// goes to the test.
+    /// </summary>
+    private sealed class NameServer : IAsyncDisposable
+    {
+
+        private readonly Channel<(StreamScriptServer.Connection Connection, RawDsoMessage Message)> dso = Channel.CreateUnbounded<(StreamScriptServer.Connection, RawDsoMessage)>();
+
+        public StreamScriptServer          Server   { get; }
+        public DNSServerConfig             Config   { get; }
+        public ConcurrentQueue<String>     Queries  { get; } = new();
+
+        /// <summary>How many DSO messages other than a Keepalive arrived.</summary>
+        public Int32                       DSOMessages;
+
+        public NameServer(String Transport)
+        {
+
+            Server = new StreamScriptServer(Transport, OnMessage);
+
+            Config = Transport switch {
+                         "DoT"  => new DNSServerConfig(IPv4Address.Localhost, IPPort.Parse((UInt16) Server.Port), DNSTransport.TLS),
+                         "SSH"  => DNSServerConfig.OverSSH(IPv4Address.Localhost,
+                                                           ScriptedSshServer.ClientOptions(ScriptedSshServer.SharedHostKey, ScriptedSshServer.SharedClientKey),
+                                                           IPPort.Parse((UInt16) Server.Port)),
+                         _      => throw new ArgumentException($"No name server over {Transport}", nameof(Transport))
+                     };
+
+        }
+
+        private async Task OnMessage(StreamScriptServer.Connection Connection, Byte[] Message)
+        {
+
+            if (!RawDsoMessage.IsDso(Message))
+            {
+                Queries.Enqueue(StreamScriptServer.NameOf(Message));
+                await Connection.Answer(Message);
+                return;
+            }
+
+            var message = RawDsoMessage.Parse(Message);
+
+            if (message.PrimaryTlv?.Type == RawDsoType.Keepalive && !message.QR && message.MessageId != 0)
+            {
+                await Connection.SendMessage(RawDsoMessage.Build(message.MessageId, [RawDsoTlv.Keepalive(UInt32.MaxValue, 3_600_000)], QR: true));
+                return;
+            }
+
+            Interlocked.Increment(ref DSOMessages);
+            dso.Writer.TryWrite((Connection, message));
+
+        }
+
+        /// <summary>
+        /// The next DSO message, or null if none comes in time.
+        /// </summary>
+        public async Task<(StreamScriptServer.Connection Connection, RawDsoMessage Message)?> Next(TimeSpan? Timeout = null)
+        {
+
+            // A read that is cancelled takes nothing out of the channel.
+            using var timeout = new CancellationTokenSource(Timeout ?? Step);
+
+            try
+            {
+                return await dso.Reader.ReadAsync(timeout.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return null;
+            }
+
+        }
+
+        /// <summary>
+        /// The next SUBSCRIBE, its layout checked.
+        /// </summary>
+        public async Task<(StreamScriptServer.Connection Connection, RawDsoMessage Subscribe)> NextSubscribe(String Of = Name)
+        {
+
+            var next = await Next();
+
+            Assert.That(next, Is.Not.Null, $"a SUBSCRIBE for {Of} reaches the name server");
+
+            AssertSubscribe(next!.Value.Message, Of);
+
+            return next.Value;
+
+        }
+
+        public ValueTask DisposeAsync()
+            => Server.DisposeAsync();
+
+    }
+
+    /// <summary>
+    /// The station: a DNS client that asks the given name servers, in their order, and its
+    /// watcher, which looks for no push servers of the zone - "a station subscribes at its name
+    /// servers only" (white paper §3.3; <c>Services</c> empty).
+    /// </summary>
+    private sealed class Station : IAsyncDisposable
+    {
+
+        public required DNSClient       Resolver  { get; init; }
+        public required DNSPushWatcher  Watcher   { get; init; }
+
+        public ConcurrentQueue<(DNSServerConfig NameServer, String Name, DNSPushAttemptResults Result, DNSResponseCodes? ResponseCode)> Told { get; } = new();
+
+        public async ValueTask DisposeAsync()
+        {
+            try { await Watcher.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10)); } catch { }
+            try { await Resolver.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10)); } catch { }
+        }
+
+    }
+
+    private static Station NewStation(TimeSpan? RetryDelay = null, params NameServer[] NameServers)
+    {
+
+        var resolver = new DNSClient(ManualDNSServers:  NameServers.Select(nameServer => nameServer.Config),
+                                     QueryTimeout:      Step,
+                                     UseQueryCache:     true) {
+                           RemoteCertificateValidator = (_, _, _, _) => TLSValidationResult.Success()
+                       };
+
+        var watcher  = new DNSPushWatcher(resolver) {
+                           Services      = [],
+                           QueryTimeout  = Step,
+                           RetryDelay    = RetryDelay ?? TimeSpan.FromMinutes(5)
+                       };
+
+        var station  = new Station { Resolver = resolver, Watcher = watcher };
+
+        watcher.OnNameServerAnswered += (_, _, nameServer, name, _, result, responseCode) => {
+            station.Told.Enqueue((nameServer, name.FullName.TrimEnd('.') + ".", result, responseCode));
+            return Task.CompletedTask;
+        };
+
+        return station;
+
+    }
+
+    /// <summary>
+    /// A SUBSCRIBE as RFC 8765 §6.2.1 lays it out, for the A records of a name.
+    /// </summary>
+    private static void AssertSubscribe(RawDsoMessage Message, String Of = Name)
+    {
+
+        Assert.Multiple(() => {
+            Assert.That(Message.PrimaryTlv?.Type, Is.EqualTo(RawDsoType.Subscribe), $"a SUBSCRIBE, not {Message}");
+            Assert.That(Message.QR,               Is.False);
+            Assert.That(Message.Opcode,           Is.EqualTo(RawDsoMessage.DSOOpcode), "the OPCODE of DSO (RFC 8765 §6.2.1)");
+            Assert.That(Message.MessageId,        Is.Not.Zero, "a SUBSCRIBE is a request: its MESSAGE ID is nonzero (RFC 8490 §5.4.1)");
+            Assert.That(new[] { Message.QdCount, Message.AnCount, Message.NsCount, Message.ArCount }, Is.All.Zero,
+                        "the four count fields must be zero (RFC 8765 §6.2.1)");
+        });
+
+        var data    = Message.PrimaryTlv!.Data;
+        var offset  = 0;
+        var owner   = RawDnsReader.ReadName(data, ref offset);
+
+        Assert.Multiple(() => {
+            Assert.That(owner.Canonical,                            Is.EqualTo(Of.TrimEnd('.')));
+            Assert.That(data.Length - offset,                       Is.EqualTo(4), "the name, the type and the class, and nothing more (RFC 8765 §6.2.1)");
+            Assert.That((data[offset]     << 8) | data[offset + 1], Is.EqualTo(RawDnsType.A),   "TYPE");
+            Assert.That((data[offset + 2] << 8) | data[offset + 3], Is.EqualTo(RawDnsClass.IN), "CLASS");
+        });
+
+    }
+
+    private static Task Respond(StreamScriptServer.Connection Connection, RawDsoMessage Subscribe, Byte RCode, params RawDsoTlv[] Tlvs)
+        => Connection.SendMessage(RawDsoMessage.Build(Subscribe.MessageId, Tlvs, QR: true, RCode: RCode));
+
+    private static Byte[] Change(String Owner, UInt32 Ttl, String Address)
+    {
+
+        var rdata = System.Net.IPAddress.Parse(Address).GetAddressBytes();
+
+        return [.. RawDnsWriter.NameBytes(Owner),
+                (Byte) (RawDnsType.A  >> 8), (Byte) RawDnsType.A,
+                (Byte) (RawDnsClass.IN >> 8), (Byte) RawDnsClass.IN,
+                (Byte) (Ttl >> 24), (Byte) (Ttl >> 16), (Byte) (Ttl >> 8), (Byte) Ttl,
+                (Byte) (rdata.Length >> 8), (Byte) rdata.Length,
+                .. rdata];
+
+    }
+
+    private static Task Push(StreamScriptServer.Connection Connection, params Byte[][] Changes)
+        => Connection.SendMessage(RawDsoMessage.Unidirectional(new RawDsoTlv(RawDsoType.Push, [.. Changes.SelectMany(change => change)])));
+
+    private static String[] Addresses(DNSPushWatch Watch)
+        => [.. Watch.Records.OfType<A>().Select(record => record.IPv4Address.ToString()).Order()];
+
+    private static DNSServiceName Service(String Of)
+        => DNSServiceName.Parse(Of);
+
+    private static async Task<Boolean> Eventually(Func<Boolean> Condition, TimeSpan? Timeout = null)
+    {
+
+        var until = DateTime.UtcNow + (Timeout ?? Step);
+
+        while (DateTime.UtcNow < until)
+        {
+            if (Condition())
+                return true;
+            await Task.Delay(25);
+        }
+
+        return Condition();
+
+    }
+
+    /// <summary>
+    /// Watch the A records of a name, answer its SUBSCRIBE NOERROR and push one record.
+    /// </summary>
+    private static async Task<(DNSPushWatch Watch, StreamScriptServer.Connection Connection)> Pushed(Station     S,
+                                                                                                       NameServer  At,
+                                                                                                       String      Of       = Name,
+                                                                                                       String      Address  = "192.0.2.1")
+    {
+
+        var watching                  = S.Watcher.WatchAsync(Service(Of), DNSResourceRecordTypes.A);
+        var (connection, subscribe)   = await At.NextSubscribe(Of);
+
+        await Respond(connection, subscribe, NOERROR);
+        await Push(connection, Change(Of, 300, Address));
+
+        var watch = await watching.WaitAsync(Step);
+
+        Assert.That(await Eventually(() => watch.Mode == DNSPushWatchModes.Pushed && Addresses(watch).SequenceEqual(new[] { Address })), Is.True,
+                    $"the watch is pushed, with what was pushed: {watch.Mode}, {String.Join(", ", Addresses(watch))}");
+
+        return (watch, connection);
+
+    }
+
+    #endregion
+
+
+    #region A_Watch_Subscribes_At_The_Name_Server_On_The_Connection_It_Asks_On
+
+    /// <summary>
+    /// RFC 8765 §6.1: "The client begins by opening a DSO session to its normal configured DNS
+    /// recursive resolver and requesting a Push Notification subscription." White paper §4.1,
+    /// decision Q3: over TLS on the connection it already asks on - one connection fewer; §4.2:
+    /// over SSH "in the channel it already uses for queries". T1 and T2: one SUBSCRIBE, NOERROR,
+    /// a first PUSH with the records; a change pushed reaches the station; <c>PushStatus</c>
+    /// <c>Subscribed</c>, <c>PushSubscriptions</c> 1. A query for the pushed name is answered
+    /// with what was pushed, and does not go out.
+    /// </summary>
+    [TestCase("DoT")]
+    [TestCase("SSH")]
+    [Property("RFC", "8765 §6.1, §6.2.1, §6.3")]
+    public async Task A_Watch_Subscribes_At_The_Name_Server_On_The_Connection_It_Asks_On(String Transport)
+    {
+
+        await using var ns = new NameServer(Transport);
+        await using var s  = NewStation(null, ns);
+
+        var asked = await s.Resolver.Query(Service(Other), [DNSResourceRecordTypes.A]);
+
+        Assert.That(asked.Answers.OfType<A>().Select(record => record.IPv4Address.ToString()), Is.EqualTo(new[] { Asked }),
+                    "the name server is asked as before");
+        Assert.That(ns.Server.ConnectionCount, Is.EqualTo(1));
+
+        var (watch, connection) = await Pushed(s, ns);
+
+        Assert.Multiple(() => {
+            Assert.That(connection.Number,                   Is.EqualTo(1),         "the SUBSCRIBE goes out on the connection the queries go out on (decision Q3)");
+            Assert.That(ns.Server.ConnectionCount,           Is.EqualTo(1),         "no second connection to the name server");
+            Assert.That(watch.NameServer,                    Is.EqualTo(ns.Config), "pushed by the station's own name server");
+            Assert.That(watch.Server,                        Is.Null,               "no push server of the zone was looked for");
+            Assert.That(s.Watcher.SubscriptionsAt(ns.Config), Is.EqualTo(1),       "PushSubscriptions (white paper §7.1)");
+            Assert.That(s.Told.Select(told => (told.Result, told.ResponseCode)),
+                        Is.EqualTo(new[] { (DNSPushAttemptResults.Subscribed, (DNSResponseCodes?) DNSResponseCodes.NoError) }),
+                        "PushStatus Subscribed (white paper §7.1)");
+        });
+
+        await Push(connection, Change(Name, 300, "192.0.2.2"));
+
+        Assert.That(await Eventually(() => Addresses(watch).SequenceEqual(new[] { "192.0.2.1", "192.0.2.2" })), Is.True,
+                    $"the change pushed reached the watch (T2): {String.Join(", ", Addresses(watch))}");
+
+        var queries  = ns.Queries.Count;
+        var answer   = await s.Resolver.Query(Service(Name), [DNSResourceRecordTypes.A]);
+
+        Assert.Multiple(() => {
+            Assert.That(answer.Answers.OfType<A>().Select(record => record.IPv4Address.ToString()).Order(),
+                        Is.EqualTo(new[] { "192.0.2.1", "192.0.2.2" }), "the station's cache has the pushed records (T2)");
+            Assert.That(ns.Queries.Count, Is.EqualTo(queries), "and is answered from them, without a query");
+        });
+
+    }
+
+    #endregion
+
+    #region What_The_Name_Server_Answered_Is_Its_Push_Status
+
+    /// <summary>
+    /// White paper §7.1, <c>DNSServerController.PushStatus</c>: what became of the last attempt.
+    /// RFC 8765 §6.2.2 lists the RCODEs of a SUBSCRIBE response: NOTIMP and DSOTYPENI from a
+    /// server without DSO or without DNS Push (T5: <c>NotSupported</c>), REFUSED and NOTAUTH
+    /// from one that will not take this subscription, and other errors, after which it is to
+    /// be tried again later - "clients MUST be prepared to accept and handle SUBSCRIBE Responses
+    /// with any other nonzero RCODE error values". In every case the name is asked for, as
+    /// before (§3.3: "the station then keeps resolving that name as before, by TTL").
+    /// </summary>
+    [TestCase(NOTIMP,    DNSPushAttemptResults.NotSupported, DNSResponseCodes.NotImplemented)]
+    [TestCase(DSOTYPENI, DNSPushAttemptResults.NotSupported, DNSResponseCodes.DSOTypeNotImplemented)]
+    [TestCase(REFUSED,   DNSPushAttemptResults.Refused,      DNSResponseCodes.Refused)]
+    [TestCase(NOTAUTH,   DNSPushAttemptResults.Refused,      DNSResponseCodes.NotAuthorized)]
+    [TestCase(SERVFAIL,  DNSPushAttemptResults.RetryLater,   DNSResponseCodes.ServerFailure)]
+    [TestCase(FORMERR,   DNSPushAttemptResults.RetryLater,   DNSResponseCodes.FormatError)]
+    [Property("RFC", "8765 §6.2.2")]
+    public async Task What_The_Name_Server_Answered_Is_Its_Push_Status(Byte RCode, DNSPushAttemptResults Result, DNSResponseCodes ResponseCode)
+    {
+
+        await using var ns = new NameServer("DoT");
+        await using var s  = NewStation(null, ns);
+
+        var watching                 = s.Watcher.WatchAsync(Service(Name), DNSResourceRecordTypes.A);
+        var (connection, subscribe)  = await ns.NextSubscribe();
+
+        await Respond(connection, subscribe, RCode);
+
+        var watch = await watching.WaitAsync(Step);
+
+        Assert.That(await Eventually(() => Addresses(watch).Length > 0), Is.True, "the name is asked for instead");
+
+        Assert.Multiple(() => {
+            Assert.That(watch.Mode,                Is.EqualTo(DNSPushWatchModes.Polling));
+            Assert.That(Addresses(watch),          Is.EqualTo(new[] { Asked }),  "the records the name server answered with");
+            Assert.That(ns.Queries,                Does.Contain(Name),           "asked for, by TTL, as before (white paper §3.3)");
+            Assert.That(s.Told.Select(told => (told.NameServer, told.Name, told.Result, told.ResponseCode)),
+                        Is.EqualTo(new[] { (ns.Config, Name, Result, (DNSResponseCodes?) ResponseCode) }),
+                        "PushStatus (white paper §7.1)");
+            Assert.That(s.Watcher.SubscriptionsAt(ns.Config), Is.Zero);
+        });
+
+    }
+
+    #endregion
+
+    #region A_Name_Server_Without_DSO_Is_Not_Asked_Again_For_Another_Name
+
+    /// <summary>
+    /// RFC 8765 §6.2.2: after NOTIMP or DSOTYPENI "it is unlikely that the server will begin
+    /// supporting DSO in the next few minutes, so the retry delay SHOULD be one hour", a value
+    /// that "applies to what a client should assume by default" - and "for all other RCODEs [than
+    /// NOTAUTH], the time delay applies to all subsequent requests to this server". A second
+    /// name watched right after does not send the name server another SUBSCRIBE; it is asked
+    /// for.
+    /// </summary>
+    [TestCase(NOTIMP)]
+    [TestCase(DSOTYPENI)]
+    [Category(TestCategories.KnownIssue)]  // finding 117
+    [Property("RFC", "8765 §6.2.2")]
+    public async Task A_Name_Server_Without_DSO_Is_Not_Asked_Again_For_Another_Name(Byte RCode)
+    {
+
+        await using var ns = new NameServer("DoT");
+        await using var s  = NewStation(null, ns);
+
+        var watching                 = s.Watcher.WatchAsync(Service(Name), DNSResourceRecordTypes.A);
+        var (connection, subscribe)  = await ns.NextSubscribe();
+
+        await Respond(connection, subscribe, RCode);
+        await watching.WaitAsync(Step);
+
+        var watchingOther  = s.Watcher.WatchAsync(Service(Other), DNSResourceRecordTypes.A);
+        var next           = await ns.Next(Silence);
+
+        if (next is { } sent)
+            await Respond(sent.Connection, sent.Message, RCode);
+
+        var other = await watchingOther.WaitAsync(Step);
+
+        Assert.Multiple(() => {
+            Assert.That(next,             Is.Null, $"no second SUBSCRIBE within the hour, but {next?.Message}, on connection {next?.Connection.Number}");
+            Assert.That(other.Mode,       Is.EqualTo(DNSPushWatchModes.Polling));
+            Assert.That(ns.Queries,       Does.Contain(Other), "the other name is asked for");
+        });
+
+    }
+
+    #endregion
+
+    #region A_Refusal_Holds_Back_Every_Subscription_To_That_Server_For_Its_Retry_Delay
+
+    /// <summary>
+    /// RFC 8765 §6.2.2: a nonzero RCODE comes with a Retry Delay Additional TLV "specifying a
+    /// delay before the client attempts this operation again", and "the client shouldn't retry
+    /// the subscription to this server right away"; "for all other RCODEs [than NOTAUTH], the
+    /// time delay applies to all subsequent requests to this server". A REFUSED with a delay of
+    /// three seconds: a second name watched within them does not send a SUBSCRIBE; once the
+    /// delay is over, both are subscribed again.
+    /// </summary>
+    [Test]
+    [Category(TestCategories.KnownIssue)]  // finding 117
+    [Property("RFC", "8765 §6.2.2")]
+    public async Task A_Refusal_Holds_Back_Every_Subscription_To_That_Server_For_Its_Retry_Delay()
+    {
+
+        await using var ns = new NameServer("DoT");
+        await using var s  = NewStation(null, ns);
+
+        var watching                 = s.Watcher.WatchAsync(Service(Name), DNSResourceRecordTypes.A);
+        var (connection, subscribe)  = await ns.NextSubscribe();
+        var refused                  = DateTime.UtcNow;
+
+        await Respond(connection, subscribe, REFUSED, RawDsoTlv.RetryDelay(3_000));
+        await watching.WaitAsync(Step);
+
+        var watchingOther  = s.Watcher.WatchAsync(Service(Other), DNSResourceRecordTypes.A);
+        var next           = await ns.Next(TimeSpan.FromSeconds(3) - (DateTime.UtcNow - refused) - TimeSpan.FromMilliseconds(300));
+        var after          = DateTime.UtcNow - refused;
+
+        if (next is { } sent)
+            await Respond(sent.Connection, sent.Message, REFUSED, RawDsoTlv.RetryDelay(3_000));
+
+        var other = await watchingOther.WaitAsync(Step);
+
+        Assert.That(next, Is.Null,
+                    $"the delay applies to all subsequent requests to this server (RFC 8765 §6.2.2), but {next?.Message} went out {after.TotalSeconds:F1} s after the REFUSED");
+
+        Assert.That(other.Mode, Is.EqualTo(DNSPushWatchModes.Polling), "the other name is asked for meanwhile");
+
+        // Once the delay is over, the name server is asked again.
+        var left = TimeSpan.FromSeconds(3) - (DateTime.UtcNow - refused);
+
+        if (left > TimeSpan.Zero)
+            await Task.Delay(left);
+
+        s.Watcher.Reconsider();
+
+        var later = await ns.Next();
+
+        Assert.That(later?.Message.PrimaryTlv?.Type, Is.EqualTo(RawDsoType.Subscribe), "after the delay, a SUBSCRIBE goes out again");
+
+    }
+
+    #endregion
+
+    #region A_Refusal_Leaves_The_Other_Subscriptions_At_That_Server
+
+    /// <summary>
+    /// RFC 8765 §6.2.2: "If the client has other successful subscriptions to this server, these
+    /// subscriptions remain even though additional subscriptions may be refused. Neither the
+    /// client nor the server is required to close the connection". A second name REFUSED: the
+    /// first stays pushed, on the same connection, and its next change still arrives.
+    /// </summary>
+    [TestCase("DoT")]
+    [TestCase("SSH")]
+    [Property("RFC", "8765 §6.2.2")]
+    public async Task A_Refusal_Leaves_The_Other_Subscriptions_At_That_Server(String Transport)
+    {
+
+        await using var ns = new NameServer(Transport);
+        await using var s  = NewStation(null, ns);
+
+        var (watch, connection) = await Pushed(s, ns);
+
+        var watching             = s.Watcher.WatchAsync(Service(Other), DNSResourceRecordTypes.A);
+        var (again, subscribe)   = await ns.NextSubscribe(Other);
+
+        Assert.That(again.Number, Is.EqualTo(connection.Number), "the second SUBSCRIBE goes out in the session there is");
+
+        await Respond(again, subscribe, REFUSED);
+
+        var other = await watching.WaitAsync(Step);
+
+        await Push(connection, Change(Name, 300, "192.0.2.2"));
+
+        Assert.That(await Eventually(() => Addresses(watch).SequenceEqual(new[] { "192.0.2.1", "192.0.2.2" })), Is.True,
+                    $"the first subscription remains, and its change arrives: {watch.Mode}, {String.Join(", ", Addresses(watch))}");
+
+        Assert.Multiple(() => {
+            Assert.That(watch.Mode,                           Is.EqualTo(DNSPushWatchModes.Pushed));
+            Assert.That(other.Mode,                           Is.EqualTo(DNSPushWatchModes.Polling));
+            Assert.That(s.Watcher.SubscriptionsAt(ns.Config), Is.EqualTo(1));
+            Assert.That(ns.Server.ConnectionCount,            Is.EqualTo(1), "the connection stays");
+        });
+
+        var unsubscribe = await ns.Next(Silence);
+
+        Assert.That(unsubscribe, Is.Null, $"nothing is sent for the first subscription: {unsubscribe?.Message}");
+
+    }
+
+    #endregion
+
+    #region Where_The_Connection_For_Queries_Takes_No_DSO_The_Push_Port_Is_Dialled
+
+    /// <summary>
+    /// White paper decision Q3 and §7.1, <c>DNSServerController.PushPort</c>: "Over TLS alone:
+    /// the port of DNS Push, dialled where the connection for queries takes no subscription"
+    /// - RFC 8765 §6.1's case of a resolver that "supports DNS over TLS on TCP port 853 but does
+    /// not support DSO on that port". The connection for queries answers NOTIMP; the SUBSCRIBE
+    /// is asked again on the push port, where it is taken, and the watch is pushed for the
+    /// station's own name server. PushStatus says NotSupported, then Subscribed.
+    /// </summary>
+    [TestCase(NOTIMP)]
+    [TestCase(DSOTYPENI)]
+    [Property("RFC", "8765 §6.1")]
+    public async Task Where_The_Connection_For_Queries_Takes_No_DSO_The_Push_Port_Is_Dialled(Byte RCode)
+    {
+
+        await using var ns    = new NameServer("DoT");
+        await using var push  = new NameServer("DoT");
+        await using var s     = NewStation(null, ns);
+
+        s.Watcher.PushPortOf = nameServer => nameServer.Equals(ns.Config) ? IPPort.Parse((UInt16) push.Server.Port) : null;
+
+        var watching                 = s.Watcher.WatchAsync(Service(Name), DNSResourceRecordTypes.A);
+        var (connection, subscribe)  = await ns.NextSubscribe();
+
+        await Respond(connection, subscribe, RCode);
+
+        var (dedicated, second) = await push.NextSubscribe();
+
+        await Respond(dedicated, second, NOERROR);
+        await Push(dedicated, Change(Name, 300, "192.0.2.1"));
+
+        var watch = await watching.WaitAsync(Step);
+
+        Assert.That(await Eventually(() => watch.Mode == DNSPushWatchModes.Pushed && Addresses(watch).Length == 1), Is.True,
+                    $"pushed over the push port: {watch.Mode}");
+
+        Assert.Multiple(() => {
+            Assert.That(watch.NameServer,          Is.EqualTo(ns.Config), "pushed for the station's own name server");
+            Assert.That(push.Queries,              Is.Empty,              "the push port is for DNS Push alone");
+            Assert.That(s.Watcher.Sessions,        Is.EqualTo(1),         "the session on the connection for queries was let go of");
+            Assert.That(s.Told.Select(told => told.Result),
+                        Is.EqualTo(new[] { DNSPushAttemptResults.NotSupported, DNSPushAttemptResults.Subscribed }));
+        });
+
+        await Push(dedicated, Change(Name, 300, "192.0.2.2"));
+
+        Assert.That(await Eventually(() => Addresses(watch).Length == 2), Is.True, "a change arrives over the push port");
+
+    }
+
+    #endregion
+
+    #region A_Refusal_Does_Not_Dial_The_Push_Port
+
+    /// <summary>
+    /// Decision Q3: the port of DNS Push is dialled "where it refuses DSO" - where the connection
+    /// for queries takes no DSO session. A REFUSED is a server that has DNS Push and does not
+    /// take this subscription (RFC 8765 §6.2.2); the push port is not dialled for it.
+    /// </summary>
+    [TestCase(REFUSED)]
+    [TestCase(SERVFAIL)]
+    [Property("RFC", "8765 §6.2.2")]
+    public async Task A_Refusal_Does_Not_Dial_The_Push_Port(Byte RCode)
+    {
+
+        await using var ns    = new NameServer("DoT");
+        await using var push  = new NameServer("DoT");
+        await using var s     = NewStation(null, ns);
+
+        s.Watcher.PushPortOf = _ => IPPort.Parse((UInt16) push.Server.Port);
+
+        var watching                 = s.Watcher.WatchAsync(Service(Name), DNSResourceRecordTypes.A);
+        var (connection, subscribe)  = await ns.NextSubscribe();
+
+        await Respond(connection, subscribe, RCode);
+
+        var watch = await watching.WaitAsync(Step);
+
+        await Task.Delay(Silence);
+
+        Assert.Multiple(() => {
+            Assert.That(push.Server.ConnectionCount, Is.Zero, "the push port is not dialled");
+            Assert.That(watch.Mode,                  Is.EqualTo(DNSPushWatchModes.Polling));
+        });
+
+    }
+
+    #endregion
+
+    #region SubscribeAt_Decides_Which_Name_Servers_Are_Asked
+
+    /// <summary>
+    /// White paper §7.1, <c>DNSServerController.Push</c>: "Whether the station subscribes at this
+    /// name server". Where it says no, no DSO message reaches the name server and nothing is told
+    /// of it; where it then says yes, the watch subscribes at once, not at the end of the TTL.
+    /// </summary>
+    [Test]
+    public async Task SubscribeAt_Decides_Which_Name_Servers_Are_Asked()
+    {
+
+        await using var ns = new NameServer("DoT");
+        await using var s  = NewStation(null, ns);
+
+        var allowed = false;
+
+        s.Watcher.SubscribeAt = _ => allowed;
+
+        var watch = await s.Watcher.WatchAsync(Service(Name), DNSResourceRecordTypes.A).WaitAsync(Step);
+
+        await Task.Delay(Silence);
+
+        Assert.Multiple(() => {
+            Assert.That(watch.Mode,       Is.EqualTo(DNSPushWatchModes.Polling));
+            Assert.That(ns.DSOMessages,   Is.Zero,  "no DSO message reaches a name server that is not to take subscriptions");
+            Assert.That(s.Told,           Is.Empty, "and nothing is told of it: PushStatus Off");
+            Assert.That(ns.Queries,       Does.Contain(Name));
+        });
+
+        allowed = true;
+        s.Watcher.Reconsider();
+
+        var (connection, subscribe) = await ns.NextSubscribe();
+
+        await Respond(connection, subscribe, NOERROR);
+        await Push(connection, Change(Name, 300, "192.0.2.1"));
+
+        Assert.That(await Eventually(() => watch.Mode == DNSPushWatchModes.Pushed), Is.True, "subscribed once allowed");
+
+    }
+
+    /// <summary>
+    /// <c>SubscribeAtNameServers</c> off: the name servers are only asked.
+    /// </summary>
+    [Test]
+    public async Task Without_SubscribeAtNameServers_No_DSO_Message_Goes_Out()
+    {
+
+        await using var ns = new NameServer("DoT");
+        await using var s  = NewStation(null, ns);
+
+        s.Watcher.SubscribeAtNameServers = false;
+
+        var watch = await s.Watcher.WatchAsync(Service(Name), DNSResourceRecordTypes.A).WaitAsync(Step);
+
+        await Task.Delay(Silence);
+
+        Assert.Multiple(() => {
+            Assert.That(watch.Mode,      Is.EqualTo(DNSPushWatchModes.Polling));
+            Assert.That(Addresses(watch), Is.EqualTo(new[] { Asked }));
+            Assert.That(ns.DSOMessages,  Is.Zero);
+            Assert.That(s.Told,          Is.Empty);
+        });
+
+    }
+
+    #endregion
+
+    #region The_First_Name_Server_That_Accepts_Has_The_Subscription
+
+    /// <summary>
+    /// White paper §6.1: the station "subscribes at the first of its name servers that accepts
+    /// subscriptions, in the order of <c>DNSClientController.Servers</c>". RFC 8765 §6.2.2:
+    /// after a nonzero RCODE "a subsequent server MAY be tried immediately". The first name
+    /// server refuses; the second gets the SUBSCRIBE at once and takes it.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8765 §6.2.2")]
+    public async Task The_First_Name_Server_That_Accepts_Has_The_Subscription()
+    {
+
+        await using var first   = new NameServer("DoT");
+        await using var second  = new NameServer("DoT");
+        await using var s       = NewStation(null, first, second);
+
+        var watching                 = s.Watcher.WatchAsync(Service(Name), DNSResourceRecordTypes.A);
+        var (connection, subscribe)  = await first.NextSubscribe();
+
+        await Respond(connection, subscribe, REFUSED);
+
+        var (next, again) = await second.NextSubscribe();
+
+        await Respond(next, again, NOERROR);
+        await Push(next, Change(Name, 300, "192.0.2.1"));
+
+        var watch = await watching.WaitAsync(Step);
+
+        Assert.That(await Eventually(() => watch.Mode == DNSPushWatchModes.Pushed), Is.True);
+
+        Assert.Multiple(() => {
+            Assert.That(watch.NameServer, Is.EqualTo(second.Config));
+            Assert.That(s.Told.Select(told => (told.NameServer, told.Result)),
+                        Is.EqualTo(new[] { (first.Config,  DNSPushAttemptResults.Refused),
+                                           (second.Config, DNSPushAttemptResults.Subscribed) }));
+        });
+
+    }
+
+    /// <summary>
+    /// The other way round: where the first name server takes the subscription, the second
+    /// never hears of it.
+    /// </summary>
+    [Test]
+    public async Task A_Name_Server_After_One_That_Accepts_Is_Not_Asked()
+    {
+
+        await using var first   = new NameServer("DoT");
+        await using var second  = new NameServer("DoT");
+        await using var s       = NewStation(null, first, second);
+
+        await Pushed(s, first);
+
+        await Task.Delay(Silence);
+
+        Assert.That(second.DSOMessages, Is.Zero, "the second name server never gets a SUBSCRIBE");
+
+    }
+
+    #endregion
+
+    #region A_Session_That_Is_Reset_Comes_Back_And_Its_First_Push_Brings_The_Change
+
+    /// <summary>
+    /// White paper §6.3 and T7: when a session ends, the station "subscribes again as soon as a
+    /// name server accepts, and the server's first PUSH brings it up to date" - RFC 8765 §6.3:
+    /// the first PUSH of a subscription has everything that matches. The name server's
+    /// connection is reset; the SUBSCRIBE comes again on a new connection, and the change the
+    /// first PUSH of the new subscription carries arrives.
+    /// </summary>
+    [TestCase("DoT")]
+    [TestCase("SSH")]
+    [Property("RFC", "8765 §6.3")]
+    public async Task A_Session_That_Is_Reset_Comes_Back_And_Its_First_Push_Brings_The_Change(String Transport)
+    {
+
+        await using var ns = new NameServer(Transport);
+        await using var s  = NewStation(TimeSpan.FromSeconds(1), ns);
+
+        var (watch, connection) = await Pushed(s, ns);
+
+        connection.Reset();
+
+        var (next, again) = await ns.NextSubscribe();
+
+        Assert.That(next.Number, Is.Not.EqualTo(connection.Number), "on a new connection");
+
+        await Respond(next, again, NOERROR);
+        await Push(next, Change(Name, 300, "192.0.2.9"));
+
+        // RFC 8765 §6.3.1: what the old subscription pushed ages by its TTL from the end of
+        // that session; whether the first PUSH of the new one also takes it away, the RFC
+        // does not say.
+        Assert.That(await Eventually(() => Addresses(watch).Contains("192.0.2.9")), Is.True,
+                    $"the first PUSH of the new subscription brings the change (T7): {String.Join(", ", Addresses(watch))}");
+
+        Assert.Multiple(() => {
+            Assert.That(watch.Mode,                           Is.EqualTo(DNSPushWatchModes.Pushed));
+            Assert.That(watch.NameServer,                     Is.EqualTo(ns.Config));
+            Assert.That(s.Watcher.SubscriptionsAt(ns.Config), Is.EqualTo(1));
+        });
+
+    }
+
+    #endregion
+
+    #region A_Retry_Delay_Takes_The_Subscription_To_The_Next_Name_Server
+
+    /// <summary>
+    /// RFC 8490 §7.2.1: a Retry Delay as the Primary TLV instructs the client "to close the DSO
+    /// Session and underlying connection, and not to reconnect for the indicated time interval";
+    /// §6.6.1: the client "MUST make note of the reconnect delay for this server". White paper
+    /// §6.1: the station "moves its subscriptions to the next when that one's session ends". The
+    /// first name server sends a Retry Delay of a minute; the subscription goes to the second,
+    /// and the first hears no more DSO from the station.
+    /// </summary>
+    /// <remarks>
+    /// Hermod keeps the subscription with the first name server, and its push client asks
+    /// there again once the minute is over; meanwhile the record is asked for. RFC 8490 is
+    /// kept - nothing reaches the first name server within its delay -, the white paper's
+    /// move to the next is not. No finding number: no RFC section asks for the move.
+    /// </remarks>
+    [Test]
+    [Category(TestCategories.KnownIssue)]  // white paper §6.1, no RFC deviation: the watch waits out the delay at the first name server
+    [Property("RFC", "8490 §6.6.1, §7.2.1")]
+    public async Task A_Retry_Delay_Takes_The_Subscription_To_The_Next_Name_Server()
+    {
+
+        await using var first   = new NameServer("DoT");
+        await using var second  = new NameServer("DoT");
+        await using var s       = NewStation(TimeSpan.FromSeconds(1), first, second);
+
+        var (watch, connection) = await Pushed(s, first);
+
+        await connection.SendMessage(RawDsoMessage.Unidirectional(RawDsoTlv.RetryDelay(60_000)));
+
+        var (next, again) = await second.NextSubscribe();
+
+        await Respond(next, again, NOERROR);
+        await Push(next, Change(Name, 300, "192.0.2.9"));
+
+        Assert.That(await Eventually(() => Addresses(watch).Contains("192.0.2.9")), Is.True,
+                    $"the second name server's first PUSH brings the change: {String.Join(", ", Addresses(watch))}");
+
+        var toFirst = await first.Next(Silence);
+
+        Assert.Multiple(() => {
+            Assert.That(toFirst,                                  Is.Null, $"no DSO message to the first name server within its delay, but {toFirst?.Message}");
+            Assert.That(watch.NameServer,                         Is.EqualTo(second.Config));
+            Assert.That(s.Watcher.SubscriptionsAt(first.Config),  Is.Zero);
+            Assert.That(s.Watcher.SubscriptionsAt(second.Config), Is.EqualTo(1));
+        });
+
+    }
+
+    #endregion
+
+}
