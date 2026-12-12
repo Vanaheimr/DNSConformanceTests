@@ -644,6 +644,9 @@ public class DnsPushOverADelegateServerTests
 
         Assert.That(retryDelay.RCode, Is.EqualTo(NOERROR), "NOERROR indicates a routine shutdown or restart (RFC 8490 §7.2.1)");
 
+        Assert.That(await carried.Station.Next(Silence), Is.Null,
+                    "after its Retry Delay the server \"MUST NOT send any further messages on that DSO Session\" (RFC 8490 §6.6.1): no second one for the session's end");
+
     }
 
     #endregion
@@ -677,6 +680,111 @@ public class DnsPushOverADelegateServerTests
         carried.Zone.Add(ARecord(Multi, "192.0.2.13"));
 
         Assert.That(await carried.Station.Next(Silence), Is.Null, "nothing is pushed to a connection that is gone");
+
+    }
+
+    #endregion
+
+    #region A_Message_That_Is_No_DSO_Request_Is_Not_Carried
+
+    private static IEnumerable<TestCaseData> NoDsoRequests()
+    {
+        yield return new TestCaseData(null).SetArgDisplayNames("no message at all");
+        yield return new TestCaseData(RawDsoMessage.Request(1, RawDsoTlv.Subscribe(ZoneFixtures.MultiName, TypeA))[..4]).SetArgDisplayNames("four octets of one");
+        yield return new TestCaseData(RawDsoMessage.Build(1, [RawDsoTlv.Subscribe(ZoneFixtures.MultiName, TypeA)], QR: true)).SetArgDisplayNames("a DSO response");
+        yield return new TestCaseData(RawDsoMessage.Build(1, [RawDsoTlv.Subscribe(ZoneFixtures.MultiName, TypeA)], Opcode: 0)).SetArgDisplayNames("a standard query");
+    }
+
+    /// <summary>
+    /// White paper §4.3: SubscribeDNS carries "DSO messages of RFC 8765". RFC 8490 §5.4: a
+    /// DSO message is a DNS message with the DSO OPCODE, and only requests and unidirectional
+    /// messages go from the client to the server; a response there answers nothing the server
+    /// asked. What is no DSO request or unidirectional message is not handed to the server:
+    /// the delegate's caller is told, and the server's session is not touched.
+    /// </summary>
+    [TestCaseSource(nameof(NoDsoRequests))]
+    [Property("RFC", "8490 §5.4")]
+    public async Task A_Message_That_Is_No_DSO_Request_Is_Not_Carried(Byte[]? Message)
+    {
+
+        await using var carried = Open();
+
+        AssertSubscribeResponse((await Send(carried, Subscribe(1, Multi)))[0], 1, NOERROR);
+        Assert.That(await PushedAddresses(carried.Station, Multi), Is.EqualTo(ZoneFixtures.MultiAddresses));
+
+        await Assert.ThatAsync(async () => await carried.Session.AnswerAsync([Message!]).WaitAsync(Answer), Throws.TypeOf<ArgumentException>());
+
+        Assert.That(await carried.Station.Next(Silence), Is.Null, "the session goes on: no Retry Delay");
+        Assert.That(carried.Server.DNSPushSubscriptionsOf(Identity), Is.EqualTo(1), "and its subscription with it");
+
+    }
+
+    #endregion
+
+    #region A_Request_Without_A_TLV_Is_The_Servers_To_Answer
+
+    /// <summary>
+    /// RFC 8490 §5.4: "A DSO request message or DSO unidirectional message MUST contain at
+    /// least one TLV." A request of twelve octets, a header and nothing else, is still a DSO
+    /// request the server has to judge, and it does as it does on a connection of its own: it
+    /// ends the session, and the client is told with a Retry Delay. The delegate does not refuse
+    /// it for its length.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8490 §5.4")]
+    public async Task A_Request_Without_A_TLV_Is_The_Servers_To_Answer()
+    {
+
+        await using var carried = Open();
+
+        var headerOnly = RawDsoMessage.Request(1);
+
+        Assert.That(headerOnly, Has.Length.EqualTo(12));
+
+        IReadOnlyList<Byte[]>? answered = null;
+
+        await Assert.ThatAsync(async () => answered = await carried.Session.AnswerAsync([headerOnly]).WaitAsync(TimeSpan.FromSeconds(15)),
+                               Throws.Nothing, "a DSO request without a TLV is the server's to judge");
+
+        Assert.That(answered, Has.Count.EqualTo(1), "the request is answered");
+        Assert.That(RawDsoMessage.Parse(answered![0]).RCode, Is.Not.EqualTo(NOERROR), "and not accepted");
+
+        await TheRetryDelay(carried.Station, "a request the server cannot read");
+
+    }
+
+    #endregion
+
+    #region A_Push_Is_Tried_As_Often_As_PushAttempts_Says
+
+    /// <summary>
+    /// White paper §4.3, as built: a PushDNS that does not arrive is tried again, and after
+    /// <c>PushAttempts</c> tries the session at the server ends. Two attempts are two, and no
+    /// third goes out once the session has ended.
+    /// </summary>
+    [Test]
+    public async Task A_Push_Is_Tried_As_Often_As_PushAttempts_Says()
+    {
+
+        await using var carried = Open();
+
+        carried.Session.PushAttempts = 2;
+
+        AssertSubscribeResponse((await Send(carried, Subscribe(1, Multi)))[0], 1, NOERROR);
+        Assert.That(await PushedAddresses(carried.Station, Multi), Is.EqualTo(ZoneFixtures.MultiAddresses));
+
+        var before = carried.Station.Calls;
+
+        carried.Station.Arrives = false;
+        carried.Zone.Add(ARecord(Multi, "192.0.2.13"));
+
+        Assert.That(await Eventually(() => carried.Server.DNSPushSubscriptionsOf(Identity) == 0, TimeSpan.FromSeconds(15)), Is.True,
+                    "the session whose PUSH did not arrive is ended");
+
+        // A third attempt would come two seconds after the second.
+        await Task.Delay(TimeSpan.FromSeconds(3));
+
+        Assert.That(carried.Station.Calls - before, Is.EqualTo(2), "PushAttempts = 2: the PUSH is tried twice");
 
     }
 
