@@ -98,6 +98,13 @@ internal sealed class StreamScriptServer : IAsyncDisposable
             => Send(Framed(Response(Query, Keepalive)));
 
         /// <summary>
+        /// Send a whole message the test built itself - a DSO response, a PUSH, a
+        /// Retry Delay - behind its two-octet length (RFC 1035 §4.2.2).
+        /// </summary>
+        public Task SendMessage(Byte[] Message)
+            => Send(Framed(Message));
+
+        /// <summary>
         /// Send the length of the answer and the first half of its octets, and
         /// close the connection there: a server that went away in the middle of
         /// an answer.
@@ -336,7 +343,9 @@ internal sealed class StreamScriptServer : IAsyncDisposable
         while (await Channel.ReadMessageAsync(CancellationToken) is Byte[] query)
         {
 
-            connection.Saw(NameOf(query));
+            // A DSO message has no question to name (RFC 8490 §5.4).
+            if (!RawDsoMessage.IsDso(query))
+                connection.Saw(NameOf(query));
 
             _ = Handle(connection, query);
 
@@ -400,7 +409,9 @@ internal sealed class StreamScriptServer : IAsyncDisposable
                 if (!await ReadExactly(stream, query))
                     return;
 
-                connection.Saw(NameOf(query));
+                // A DSO message has no question to name (RFC 8490 §5.4).
+                if (!RawDsoMessage.IsDso(query))
+                    connection.Saw(NameOf(query));
 
                 _ = Handle(connection, query);
 
