@@ -43,7 +43,7 @@ test project that exercises each:
 | `specialuse-server` | `SpecialUseZones.cs`, `AuthoritativeDNSRequestHandler.cs`, `InMemoryDNSZone.cs`, `IDNSZoneStore.cs` and `DNSServer.cs` in `DNS/Server` | Server | 276 | a slice, measured once on .NET 11, **24 open**, 22 of them the `server` block's, 1 never measured |
 | `dso-wire` | `DNS/DSO` | Server | 102 | a slice, measured once, **closed** |
 | `dso-server` | `DNSStreamSession.cs` and `DNSPushSession.cs` in `DNS/Server` | Server | 98 | a slice, measured once, **6 open** |
-| `dso-client` | `DNSStreamDSO.cs`, `DSOEstablishment.cs`, `DNSPushClient.cs`, `DNSPushDiscovery.cs` and `DNSPushWatcher.cs` in `DNS/Client` | Client | 464 | a slice, measured once, **35 open**, 2 measured by hand |
+| `dso-client` | `DNSStreamDSO.cs`, `DSOEstablishment.cs`, `DNSPushClient.cs`, `DNSPushDiscovery.cs` and `DNSPushWatcher.cs` in `DNS/Client` | Client | 464 | a slice, measured once, **34 open**, 2 measured by hand |
 
 The last eight rows are not blocks. They are the files a fix rewrote after its
 block had been measured, swept again at the fix's revision with the block's
@@ -871,17 +871,19 @@ whole queue; a removal and an addition of one identity in one revision, which
 the zone never reports; the class of a SUBSCRIBE's zone lookup, which decides
 only Found against NoData; two deadline ties; and the two rows above.
 
-**`dso-client` leaves 35 open.** One is a question about Hermod and not about
-the tests:
+**`dso-client` left 35 open, and leaves 34.** One was a question about Hermod
+and not about the tests:
 
-- `DNSStreamDSO.cs:1842`. While one Keepalive is unanswered, Hermod sends no
+- `DNSStreamDSO.cs:1842`. While one Keepalive was unanswered, Hermod sent no
   second. RFC 8490 §6.5.1: "If, at any time during the life of the DSO Session,
   the keepalive interval value [...] elapses without any DNS messages being
   sent or received on a DSO Session, the client MUST take action to keep the
   DSO Session alive by sending a DSO Keepalive message." A Keepalive that went
   out is a message sent, so the next interval runs from it, and when that one
-  passes in silence the sentence asks for another. Hermod waits for the
-  answer instead. That is finding 116.
+  passes in silence the sentence asks for another. Hermod waited for the
+  answer instead. That was finding 116. Hermod `fd6bc3c1` fixed it by taking
+  the guard away, so the line the mutant sat on is gone, and the ledger
+  records the row as superseded.
 
 The other 34 are races and windows no test can hold open:
 
