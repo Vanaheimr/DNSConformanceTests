@@ -610,6 +610,35 @@ fd6bc3c1 lets the interval run from the unanswered Keepalive, and the pin moved
 to it. With it the Client project is 503 ✅ · 0 ❌, and the offline suite
 2464 ✅ · 0 ❌ · 4 skips.
 
+Then DNS Push in a DSO session that another protocol carries: OCPP's
+SubscribeDNS and PushDNS of the white paper "DNS Push for OCPP" (section 4.3),
+which Hermod built after the sweep measured it. The messages are RFC 8765's,
+unchanged, and the carrier changes three things: the connection is the session,
+with no Keepalive and no timers; requests and pushes travel in batches of at
+most sixteen, one batch at a time; and an end that over TCP would be an abort
+is an ended session on a connection that stays. The suite plays the far end of
+each half itself, never Hermod's other half: the station, handing
+`DNSDelegatedDSOSession` batches it built itself, and the CSMS, answering every
+batch `DNSDelegatedDSO` hands its carrier. 19 cases:
+- On the server, 10: a SUBSCRIBE answered without a Keepalive and its records
+  pushed; answers for the SUBSCRIBEs of a batch alone, in their order (RFC 8765
+  §6.4.1); a name the client may not resolve REFUSED beside one it may; PUSHes
+  at most sixteen to a PushDNS; a PushDNS that does not arrive, a duplicate
+  SUBSCRIBE and a client's Retry Delay each end the session, the last two told
+  with a Retry Delay (RFC 8490 §6.6.1); a server that stops says NOERROR; a
+  quiet session is kept.
+- On the client, 9: the SUBSCRIBE alone in its batch; batches of at most
+  sixteen with MESSAGE IDs of their own; an unanswered UNSUBSCRIBE; a carrier
+  that knows no SubscribeDNS asked nothing more (RFC 8490 §5.1.1); a Retry
+  Delay waited out; a PUSH with a MESSAGE ID refused and its subscription
+  unsubscribed; the connection's return subscribing at once; records aging from
+  the connection's end (RFC 8765 §6.3.1); no Keepalive on a quiet session.
+
+Hermod passed them all. Seven mutants planted in `DNSDelegatedDSO` and
+`DNSDelegatedDSOSession` each fail the case written for them. With them the
+Server project is 311 ✅ · 0 ❌, the Client project 512 ✅ · 0 ❌, and the
+offline suite 2483 ✅ · 0 ❌ · 4 skips.
+
 The suite has found 116 RFC deviations in Hermod. All are fixed;
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.
