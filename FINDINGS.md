@@ -4,10 +4,8 @@ What this suite caught. One hundred and eighteen RFC deviations in the Hermod DN
 stack, each with chapter and verse, the mechanism, the fix, and the test that now
 pins it.
 
-Every one of them but the last is fixed and every one is defended by a test —
-so this reads as a record, not a backlog. Finding 118, the records of a DNS Push
-session that ended, is open, and its trackers are red on purpose. It stays
-because the tests do not explain
+Every one of them is fixed and every one is defended by a test — so this reads
+as a record, not a backlog. It stays because the tests do not explain
 themselves: several of them look arbitrary until you know which bug they were
 shaped to catch, and that reasoning lives here.
 
@@ -136,7 +134,7 @@ what is queued, what is out of scope — are not here at all; they live in
 | 115 | A push client answered a SUBSCRIBE, UNSUBSCRIBE or RECONFIRM request from the server with DSOTYPENI | Low | 8765 §6.2, §6.4, §6.5, 8490 §5.4.1 | ✅ fixed |
 | 116 | A DSO client sent no Keepalive while one of its own went unanswered | Low | 8490 §6.5.1, §7.1 | ✅ fixed |
 | 117 | A push client sent other SUBSCRIBEs to a server inside the retry delay of a refused one | Low | 8765 §6.2.2 | ✅ fixed |
-| 118 | The records of a push session that ended answered nothing, and were not served stale | Low | 8765 §6.3.1, 8767 §4 | ⏳ **open** |
+| 118 | The records of a push session that ended answered nothing, and were not served stale | Low | 8765 §6.3.1, 8767 §4 | ✅ fixed |
 
 The Status column was uniform until finding 58, which is the first to land
 **open** — documented here, with its test left red as the tracking signal that
@@ -7034,16 +7032,26 @@ outage. RFC 8767 exists for that outage; with a push it did not help.
 **How it was found.** By step 6 of the white paper's work plan (section 10.3):
 its chapter 11, criterion by criterion, against the suite (PLAN.md §4.10).
 
-**Repro**, both red at `258364b4`:
+**Repro**, both red at `258364b4` and passing from `dfb82d52` on:
 - `DnsPushWithoutTheServerTests.Once_The_Session_Is_Gone_The_Pushed_Records_Answer_For_Their_TTL`:
   a client subscribed through Hermod's push server to a name whose A record
   lives three seconds; the push server stops, the resolver falls silent, and
-  the watch notices. Asked within the three seconds, the client times out.
+  the watch notices. Asked within the three seconds, the client timed out.
 - `DnsPushWithoutTheServerTests.After_Their_TTL_The_Records_Of_A_Session_That_Is_Gone_Are_Served_Stale`:
   the same, asked four seconds later. The control, a name the client asked the
-  resolver for before, is served stale; the pushed name is not.
+  resolver for before, was served stale; the pushed name was not.
 
-Severity is **Low**.
+**The fix**: a watch remembers where its records were pushed from. When the
+session is gone and nobody answers for them, they begin to age: until their TTL
+ran out they answer the DNS client, with what is left of it, and they are handed
+to the client for serving stale after that. A new answer or a new PUSH ends the
+aging; a client that wants DNSSEC records is still not answered from them (T9).
+Hermod's `ALostSession_WithNobodyToAsk_AnswersTheDNSClient_ForTheirTTL_AndThenStale`
+is new, and red without the change. Merged as
+[`dfb82d52`](https://github.com/Vanaheimr/Hermod/commit/dfb82d52), on Hermod master
+from there on.
+
+Severity was **Low**.
 
 ---
 

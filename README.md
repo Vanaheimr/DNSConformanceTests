@@ -709,11 +709,14 @@ repositories. For what the suite did not hold yet, 16 cases:
   - the records of a session that does not come back answer for their TTL,
     and are then served stale (T8).
 
-Two cases are red, and they are finding 118. Hermod let the records of an ended
-session age inside the watcher, but answered its DNS client from them only while
-they were pushed. With no name server answering, the client got nothing, and had
-nothing to serve stale either (RFC 8765 §6.3.1, RFC 8767 §4). The two trackers
-are marked `KnownIssue`.
+Two cases were red, and they were finding 118. Hermod let the records of an
+ended session age inside the watcher, but answered its DNS client from them only
+while they were pushed. With no name server answering, the client got nothing,
+and had nothing to serve stale either (RFC 8765 §6.3.1, RFC 8767 §4). The two
+trackers were marked `KnownIssue`.
+
+Hermod `dfb82d52` lets those records answer for the TTL they have left, and
+then hands them to serving stale. The trackers lose `KnownIssue`.
 
 And against Apple's mDNSResponder. Its Discovery Proxy, `dnssd-proxy` (RFC
 8766), serves what Multicast DNS sees on a link as a unicast zone, and pushes
@@ -732,12 +735,12 @@ buffer until the client hangs up. Apple's own client writes them separately.
 `interop/mdnsresponder` holds the patch, and the script that builds the proxy
 with it.
 
-Now the Server project is 315 ✅ · 0 ❌, the Client project 548 ✅ · 3 ❌, and the
-offline suite 2523 ✅ · 3 ❌ · 4 skips.
+Now the Server project is 315 ✅ · 0 ❌, the Client project 550 ✅ · 1 ❌, and the
+offline suite 2525 ✅ · 1 ❌ · 4 skips.
 
-The suite has found 118 RFC deviations in Hermod. All but the last are fixed.
-Finding 118 is open, and its trackers are red on purpose. [FINDINGS.md](FINDINGS.md)
-records each with chapter and verse, the change, and the test that pins it.
+The suite has found 118 RFC deviations in Hermod. All are fixed.
+[FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
+the test that pins it.
 
 ## Getting started
 
