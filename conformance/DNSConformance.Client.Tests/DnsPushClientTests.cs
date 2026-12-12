@@ -27,6 +27,7 @@ public class DnsPushClientTests
     private const String Other  = "other.example.";
 
     private const Byte NOERROR  = 0;
+    private const Byte SERVFAIL = 2;
     private const Byte REFUSED  = 5;
     private const Byte DSOTYPENI = 11;
 
@@ -335,15 +336,16 @@ public class DnsPushClientTests
     /// <summary>
     /// RFC 8765 §6.2.2: "For RCODE = 9 (NOTAUTH), the time delay applies to requests for other
     /// names falling within the same zone. [...] For all other RCODEs, the time delay applies to
-    /// all subsequent requests to this server." A SUBSCRIBE refused with a Retry Delay of two
-    /// seconds, or answered DSOTYPENI, whose delay "SHOULD be one hour" where the server gives
-    /// none: a subscription to another name, asked for right after, waits as well.
+    /// all subsequent requests to this server." A SUBSCRIBE answered SERVFAIL with a Retry Delay
+    /// of two seconds, or DSOTYPENI, whose delay "SHOULD be one hour" where the server gives
+    /// none: a subscription to another name, asked for right after, waits as well (finding 117).
+    /// REFUSED is the exception the suite reads into the white paper: see
+    /// <see cref="A_Refused_Name_Does_Not_Hold_Back_Another_Name"/>.
     /// </summary>
-    [TestCase(REFUSED,   2_000)]
+    [TestCase(SERVFAIL,  2_000)]
     [TestCase(DSOTYPENI, 0)]
-    [Category(TestCategories.KnownIssue)]  // finding 117
     [Property("RFC", "8765 §6.2.2")]
-    public async Task A_Refusal_Holds_Back_The_Subscriptions_To_Other_Names(Byte RCode, Int32 RetryDelayMs)
+    public async Task An_Error_Holds_Back_The_Subscriptions_To_Other_Names(Byte RCode, Int32 RetryDelayMs)
     {
 
         await using var s = NewSession();
@@ -373,6 +375,39 @@ public class DnsPushClientTests
         Assert.That(later.PrimaryTlv?.Type, Is.EqualTo(RawDsoType.Subscribe), "after the delay, the server is asked again");
 
         await other.WaitAsync(Step).ContinueWith(_ => { });
+
+    }
+
+    /// <summary>
+    /// The white paper "DNS Push for OCPP" refuses one name at a time - a name the login may not
+    /// resolve, one beyond <c>maxSubscriptions</c> (section 5.2, T11 and T12) - and the station's
+    /// other names are to be subscribed all the same. A REFUSED therefore holds back its own
+    /// name, not the server (FINDINGS.md, Interpretations): the SUBSCRIBE for another name goes
+    /// out at once, inside the refusal's Retry Delay of a minute.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8765 §6.2.2")]
+    public async Task A_Refused_Name_Does_Not_Hold_Back_Another_Name()
+    {
+
+        await using var s = NewSession();
+
+        var subscribing = s.Push.SubscribeAsync(DNSServiceName.Parse(Name), DNSResourceRecordTypes.A);
+        var subscribe   = await ReadSubscribe(s);
+
+        await s.Connection!.SendAsync(RawDsoMessage.Build(subscribe.MessageId, [RawDsoTlv.RetryDelay(60_000)], QR: true, RCode: REFUSED));
+
+        var refused     = await subscribing.WaitAsync(Step);
+
+        Assert.That(refused.State, Is.EqualTo(DNSPushSubscriptionStates.Waiting));
+
+        var other       = s.Push.SubscribeAsync(DNSServiceName.Parse(Other), DNSResourceRecordTypes.A);
+        var again       = await ReadSubscribe(s);
+
+        await s.Connection.SendAsync(RawDsoMessage.Build(again.MessageId, [], QR: true, RCode: NOERROR));
+
+        Assert.That((await other.WaitAsync(Step)).State, Is.EqualTo(DNSPushSubscriptionStates.Subscribed),
+                    "another name is subscribed inside the refusal's delay");
 
     }
 

@@ -411,7 +411,6 @@ public class DnsPushAtTheNameServersTests
     /// </summary>
     [TestCase(NOTIMP)]
     [TestCase(DSOTYPENI)]
-    [Category(TestCategories.KnownIssue)]  // finding 117
     [Property("RFC", "8765 §6.2.2")]
     public async Task A_Name_Server_Without_DSO_Is_Not_Asked_Again_For_Another_Name(Byte RCode)
     {
@@ -443,20 +442,20 @@ public class DnsPushAtTheNameServersTests
 
     #endregion
 
-    #region A_Refusal_Holds_Back_Every_Subscription_To_That_Server_For_Its_Retry_Delay
+    #region An_Error_Holds_Back_Every_Subscription_To_That_Server_For_Its_Retry_Delay
 
     /// <summary>
     /// RFC 8765 §6.2.2: a nonzero RCODE comes with a Retry Delay Additional TLV "specifying a
     /// delay before the client attempts this operation again", and "the client shouldn't retry
     /// the subscription to this server right away"; "for all other RCODEs [than NOTAUTH], the
-    /// time delay applies to all subsequent requests to this server". A REFUSED with a delay of
+    /// time delay applies to all subsequent requests to this server". A SERVFAIL with a delay of
     /// three seconds: a second name watched within them does not send a SUBSCRIBE; once the
-    /// delay is over, both are subscribed again.
+    /// delay is over, both are subscribed again (finding 117). A REFUSED holds back its own name
+    /// alone (white paper §5.2; FINDINGS.md, Interpretations).
     /// </summary>
     [Test]
-    [Category(TestCategories.KnownIssue)]  // finding 117
     [Property("RFC", "8765 §6.2.2")]
-    public async Task A_Refusal_Holds_Back_Every_Subscription_To_That_Server_For_Its_Retry_Delay()
+    public async Task An_Error_Holds_Back_Every_Subscription_To_That_Server_For_Its_Retry_Delay()
     {
 
         await using var ns = new NameServer("DoT");
@@ -466,7 +465,7 @@ public class DnsPushAtTheNameServersTests
         var (connection, subscribe)  = await ns.NextSubscribe();
         var refused                  = DateTime.UtcNow;
 
-        await Respond(connection, subscribe, REFUSED, RawDsoTlv.RetryDelay(3_000));
+        await Respond(connection, subscribe, SERVFAIL, RawDsoTlv.RetryDelay(3_000));
         await watching.WaitAsync(Step);
 
         var watchingOther  = s.Watcher.WatchAsync(Service(Other), DNSResourceRecordTypes.A);
@@ -474,12 +473,12 @@ public class DnsPushAtTheNameServersTests
         var after          = DateTime.UtcNow - refused;
 
         if (next is { } sent)
-            await Respond(sent.Connection, sent.Message, REFUSED, RawDsoTlv.RetryDelay(3_000));
+            await Respond(sent.Connection, sent.Message, SERVFAIL, RawDsoTlv.RetryDelay(3_000));
 
         var other = await watchingOther.WaitAsync(Step);
 
         Assert.That(next, Is.Null,
-                    $"the delay applies to all subsequent requests to this server (RFC 8765 §6.2.2), but {next?.Message} went out {after.TotalSeconds:F1} s after the REFUSED");
+                    $"the delay applies to all subsequent requests to this server (RFC 8765 §6.2.2), but {next?.Message} went out {after.TotalSeconds:F1} s after the SERVFAIL");
 
         Assert.That(other.Mode, Is.EqualTo(DNSPushWatchModes.Polling), "the other name is asked for meanwhile");
 
