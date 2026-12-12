@@ -685,9 +685,59 @@ asks for the move.
 Now the Client project is 538 ✅ · 1 ❌, and the offline suite
 2509 ✅ · 1 ❌ · 4 skips.
 
-The suite has found 117 RFC deviations in Hermod. All are fixed;
-[FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
-the test that pins it.
+Then step 6 of the white paper's work plan (section 10.3): the test criteria
+of its chapter 11, T1 to T18, for client and server, and against an
+implementation of RFC 8765 that is not Hermod's. PLAN.md §4.10 says where each
+one is judged. Four are a station's or a node's, and are judged in those
+repositories. For what the suite did not hold yet, 16 cases:
+- On the server, 4: beyond `DNSPushMaxSubscriptionsPerClient`, a SUBSCRIBE is
+  REFUSED with a Retry Delay and the other subscriptions are pushed on. The
+  limit counts per session where the transport knows no client, and per login
+  over all its sessions, and an UNSUBSCRIBE frees a place (T12). A hundred
+  subscribers of one name at a push proxy whose upstream does not push cost
+  one query per TTL, and each of them gets the change (T10).
+- On the client, 12:
+  - no SUBSCRIBE goes to a push server whose certificate or host key fails (T6);
+  - `_dns-push-ssh._tcp` is dialled at its SRV target over SSH;
+  - a target whose SSHFP records do not validate is left, and asked about
+    again later;
+  - the TLS targets come first, whatever the SRV priorities (T16 to T18);
+  - a Retry Delay under load is waited out, and the records are resolved by
+    TTL meanwhile (T15);
+  - a validating client is answered by its name server, and a pushed change
+    drops what it cached (T9);
+  - the records of a session that does not come back answer for their TTL,
+    and are then served stale (T8).
+
+Two cases are red, and they are finding 118. Hermod let the records of an ended
+session age inside the watcher, but answered its DNS client from them only while
+they were pushed. With no name server answering, the client got nothing, and had
+nothing to serve stale either (RFC 8765 §6.3.1, RFC 8767 §4). The two trackers
+are marked `KnownIssue`.
+
+And against Apple's mDNSResponder. Its Discovery Proxy, `dnssd-proxy` (RFC
+8766), serves what Multicast DNS sees on a link as a unicast zone, and pushes
+the changes over TLS. `DnssdProxyPushInteropTests` (WSL) has 4 cases:
+- a subscription to a service type is accepted, and holds the instances on the
+  link;
+- a service `dns-sd` registers is pushed, and its withdrawal is pushed away;
+- the SRV of an instance can be subscribed to;
+- the proxy sees an UNSUBSCRIBE, and the session carries the next
+  subscription.
+
+Hermod passed them once the proxy was patched. The proxy reads a framed message
+over TLS in two reads, the length first. Where the client writes both in one TLS
+record, as RFC 7766 §8 asks and as Hermod does, the message waits in mbedtls's
+buffer until the client hangs up. Apple's own client writes them separately.
+`interop/mdnsresponder` holds the patch, and the script that builds the proxy
+with it.
+
+Now the Server project is 315 ✅ · 0 ❌, the Client project 548 ✅ · 3 ❌, and the
+offline suite 2523 ✅ · 3 ❌ · 4 skips.
+
+The suite has found 118 RFC deviations in Hermod. All but the last are fixed.
+Finding 118 is open, and its trackers are red on purpose. [FINDINGS.md](FINDINGS.md)
+records each with chapter and verse, the change, and the test that pins it.
 
 ## Getting started
 
@@ -793,6 +843,23 @@ That clones ISC's repository, builds it, and installs the binary to
 but no BIND development package, despite appearances: the tool wants libresolv,
 which glibc provides. `GenreportComplianceTests` skips when the binary is
 missing.
+
+**mDNSResponder** — Apple's Discovery Proxy, the suite's implementation of DNS
+Push that is not Hermod's — is not packaged either. The script clones
+mDNSResponder-2881.0.25 into `/opt/mDNSResponder`, applies the one patch beside
+it, and builds `mdnsd`, `dns-sd` and `dnssd-proxy`:
+
+```bash
+wsl -u root -e sh -c 'apt-get install -y git gcc make libmbedtls-dev openssl'
+wsl -u root -e sh interop/mdnsresponder/build-mdnsresponder.sh
+```
+
+Without the patch, the proxy answers a SUBSCRIBE only once its client hangs up,
+whenever that client writes the message's length and the message in one TLS
+record. RFC 7766 §8 asks clients to do so, and Hermod does. The patch reads on
+while mbedtls holds data, and leaves the proxy's DNS Push untouched.
+`DnssdProxyPushInteropTests` skips when the build is missing. It writes
+`/etc/dnssd-proxy.cf` only where there is none, and takes it away again.
 
 **Zonemaster** — the registry-grade zone checker, and the suite's other outside
 verdict — runs in a container and needs `socat` for the port-53 bridge:

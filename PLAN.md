@@ -578,7 +578,7 @@ Hermod's `DNSServer` bound to all interfaces, interrogated from WSL:
 | …and refuses the identical answer under a trust anchor with the right name and the wrong key: the control that makes "fully validated" mean something | ✅ |
 | ISC **`genreport`** — the dnsflagday EDNS battery, and the only verdict here the suite does not reach itself. Its EDNS grouping must report no failure at all, and its full grouping is asserted against an *exact* set of known divergences, so a probe that starts passing fails the test just as loudly as one that starts failing. UDP and TCP share a port for the run, or its `tcp` and `ednstcp` probes would time out and blame the server for the harness ✅ (finding 40) | ✅ |
 
-**`DNSInterop.ExternalServers.Tests`** (categories `WSL` and `Docker`) — 46 ✅
+**`DNSInterop.ExternalServers.Tests`** (categories `WSL` and `Docker`) — 50 ✅
 BIND `named` in WSL serving the fixture zone; Hermod is the client:
 
 | Focus | Status |
@@ -590,6 +590,7 @@ BIND `named` in WSL serving the fixture zone; Hermod is the client:
 | **Zonemaster** undelegated against the fixture zone: its ERROR tags asserted as an exact set, so a tag that vanishes fails the test as loudly as a new one. Ten are properties of a laboratory — private and documentation addresses, one name server where registries want two, glue that is the bridge rather than what the zone publishes — and the eleventh was finding 41, whose fix emptied it out of the list ✅ |  ✅ |
 | **DNS over SSH against OpenSSH**: `sshd` in WSL with a `Subsystem dns@open.charging.cloud` line that runs `socat` to the BIND above, a throwaway host key and user key — appendix B of the white paper, and nothing of Hermod's on the server side. `DNSSSHClient` gets the same answer as over TCP from the same BIND (T1), has six queries of five kinds on one channel at once and each answered with its own (T2), takes `sshd`'s refusal of a subsystem it was not configured with for the refusal it is (T11), and does not sign in under a host key that is not the pinned one, by `sshd`'s own log (T5) | ✅ |
 | **Knot, CoreDNS and Unbound** serving BIND's own interop zone, byte for byte, with Hermod as the client against each: A, an RRset of three, AAAA, MX in preference order, TXT, SRV, SOA, CAA, NXDOMAIN, and the same record again over TCP. The point is not that Hermod can read Knot — it is that four encoders putting the same zone file on the wire agree, which is what separates a property of the protocol from a habit of BIND's ✅ | ✅ |
+| **DNS Push against Apple's Discovery Proxy**: mDNSResponder's `dnssd-proxy` (RFC 8766) in WSL, serving what `mdnsd` sees on the link as `service.home.arpa.` and pushing its changes over TLS; Hermod's `DNSPushClient` subscribes. A service type's instances, a service registered and withdrawn by `dns-sd` pushed and pushed away, an instance's SRV, an UNSUBSCRIBE and the next subscription on the same session. Built by `interop/mdnsresponder/build-mdnsresponder.sh`, with one patch to the proxy's TLS reading (README, *Preparing WSL*) | ✅ |
 
 **`DNSInterop.Multicast.Tests`** (category `Multicast`) — 2 ✅
 
@@ -597,6 +598,34 @@ BIND `named` in WSL serving the fixture zone; Hermod is the client:
 |-------|:--:|
 | Native `dns-sd` browser discovers a Hermod service publication | ✅ |
 | Hermod's browser resolves a service registered by native `dns-sd`, including SRV and TXT | ✅ |
+
+### 4.10 DNS Push for OCPP, chapter 11 (T1-T18)
+
+The test criteria of the white paper "DNS Push Notifications for OCPP" (SecureDNS/DNS-Push.md,
+chapter 11), step 6 of its work plan: where each is judged. A criterion that is a station's or a
+node's - what it does with a push, rather than what DNS does - is judged in the repository of that
+station or node, end to end, and named here; the suite holds what of it is DNS.
+
+| # | Criterion | Judged by | |
+|---|---|---|---|
+| T1 | SUBSCRIBE over SSH, `NOERROR`, a first PUSH, `PushStatus` `Subscribed` | `DnsPushAtTheNameServersTests` (over DoT and SSH: the SUBSCRIBE on the connection of the queries, what the name server answered as the push status); `DnsPushServerTests.A_Subscribe_Is_Answered_And_Followed_By_The_Records_There_Are`; against Apple's Discovery Proxy, `DnssdProxyPushInteropTests` (WSL); the node's `PushStatus` in WWCP_Node's `DNSSubscriptionTests` | ✅ |
+| T2 | a change reaches the client within a second | `DnsPushServerTests.A_Record_Added_Later_Is_Pushed`, `Records_Removed_Later_Are_Pushed_As_Removals` (within three seconds, the suite's bound for a loopback answer); `DnsPushClientTests.Changes_Reach_The_Handlers_And_A_New_TTL_Is_A_Change`; a service registered and withdrawn by Multicast DNS, pushed by Apple's Discovery Proxy: `DnssdProxyPushInteropTests.A_Service_That_Appears_On_The_Link_Is_Pushed_And_One_That_Goes_Is_Pushed_Away` (WSL) | ✅ |
+| T3 | the target is removed: the station moves within `PushMoveSpread` | the station's: ChargingStation `DNSPushMoveEndToEndTests` and `DNSPushMoveOverSSHEndToEndTests` | ✅ outside |
+| T4 | 1000 stations spread their moves over `PushMoveSpread`, none before the push | the node's; WWCP_Node tests the setting (`DNSSubscriptionTests`, `DNSChangeSettingsTests`), not yet the spread of many stations | ❌ outside |
+| T5 | a name server without DSO: `NOTIMP`/`DSOTYPENI`, `NotSupported`, resolved by TTL | `DnsPushAtTheNameServersTests.What_The_Name_Server_Answered_Is_Its_Push_Status`; `DnsPushOverADelegateClientTests.A_Carrier_That_Knows_No_SubscribeDNS_Is_A_Server_Without_DSO`; `DnsPushDiscoveryTests` (§6.8 polling) | ✅ |
+| T6 | no PUSH over a session whose server failed authentication | `DnsPushServerChoiceTests`: a certificate turned down by the validator or by the machine, a host key that is not the one the SSHFP records name - not a message reaches the server | ✅ |
+| T7 | the session comes back: its first PUSH brings the change | `DnsPushAtTheNameServersTests.A_Session_That_Is_Reset_Comes_Back_And_Its_First_Push_Brings_The_Change`; `DnsPushClientTests.A_Lost_Session_Is_Subscribed_Again_After_The_Initial_Backoff` | ✅ |
+| T8 | the session does not come back: the records live for their TTL, then served stale | `DnsPushClientTests.Records_Age_Out_By_Their_TTL_Once_The_Session_Is_Gone` (the push client); `DnsPushWithoutTheServerTests` (the DNS client: answered for their TTL, then stale, a record the resolver answered as the control) | ❌ finding 118 |
+| T9 | a validating client: a pushed record without a signature is not used | `DnsPushValidatingClientTests`: a client asking with DO is answered by its name server, and a pushed change drops its cached answer; one that does not validate is answered from the push | ✅ |
+| T10 | 100 subscribers at a push proxy whose upstream does not push: one query per TTL, a change to all 100 | `DnsPushProxyAndLimitsTests.A_Hundred_Subscribers_Of_A_Name_Upstream_Are_One_Query_Per_TTL_And_All_Get_Its_Change` | ✅ |
+| T11 | a name the login may not resolve: `REFUSED` without an extended error; `DNSPushRefused` once | `DnsPushOverADelegateServerTests.A_Subscribe_The_Client_May_Not_Resolve_Is_REFUSED_And_The_Others_Are_Served` (no OPT); the security event in WWCP_Node's `DNSSubscriptionTests.ANameOutsideTheZone_IsRefused_AndToldOnce` | ✅ |
+| T12 | beyond `maxSubscriptions`: `REFUSED` for the rest, the others stay | `DnsPushProxyAndLimitsTests`: beyond the limit with a Retry Delay and no OPT, the others pushed on; per session for a client the transport does not know, per login over all its sessions, a place freed by an UNSUBSCRIBE | ✅ |
+| T13 | `SubscribeDNS`/`PushDNS` over OCPP 2.1 | `DnsPushOverADelegateClientTests`, `DnsPushOverADelegateServerTests` (the DSO session another protocol carries); end to end ChargingStation `DNSPushOverOCPPEndToEndTests` | ✅ |
+| T14 | as T13 over OCPP 1.6 as `DataTransfer` | the carrier is the station's: ChargingStation `DNSPushOverOCPPEndToEndTests` | ✅ outside |
+| T15 | a server under load: Retry Delay, asked again after it, resolved by TTL meanwhile | `DnsPushWithoutTheServerTests.A_Retry_Delay_Under_Load_Is_Waited_Out_And_The_Records_Are_Resolved_By_Their_TTL_Meanwhile`; `DnsPushClientTests.A_Refusal_Waits_Out_Its_Retry_Delay_On_A_Session_That_Stays`. A server's Retry Delay: beyond the limit (T12) and when it stops (`DnsPushOverADelegateServerTests.A_Server_That_Stops_Tells_Its_Carried_Sessions_With_A_Retry_Delay`); Hermod measures no load of its own | ✅ |
+| T16 | `_dns-push-ssh._tcp`: the SRV target over SSH, the host key by the validated SSHFP record, the zone's login | `DnsPushServerChoiceTests.A_Zone_Publishing_Dns_Push_Ssh_Is_Subscribed_To_Over_Ssh_At_Its_Srv_Target` (the SSHFP validation is the caller's, `SSHOptionsAsync`) | ✅ |
+| T17 | an SSHFP record that does not validate: the target not used, asked about again | `DnsPushServerChoiceTests.An_Ssh_Target_Whose_Sshfp_Records_Do_Not_Validate_Is_Not_Dialled_And_Asked_About_Again_Later` | ✅ |
+| T18 | both services, SSH with the better priority, `["tls", "ssh"]`: TLS first | `DnsPushServerChoiceTests.Of_Both_Services_The_Tls_Targets_Are_Tried_First_Whatever_The_Srv_Priorities`, `Of_Both_Services_The_Ssh_Targets_Are_Tried_When_No_Tls_Target_Accepts` | ✅ |
 
 ---
 
