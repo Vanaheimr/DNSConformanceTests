@@ -200,7 +200,6 @@ public class DnsPushWithoutTheServerTests
     }
 
     [Test]
-    [Category(TestCategories.KnownIssue)]  // finding 118
     public async Task Once_The_Session_Is_Gone_The_Pushed_Records_Answer_For_Their_TTL()
     {
 
@@ -232,7 +231,6 @@ public class DnsPushWithoutTheServerTests
     }
 
     [Test]
-    [Category(TestCategories.KnownIssue)]  // finding 118
     public async Task After_Their_TTL_The_Records_Of_A_Session_That_Is_Gone_Are_Served_Stale()
     {
 
