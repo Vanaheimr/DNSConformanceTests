@@ -98,6 +98,19 @@ public sealed class HermodServerFixtureOptions
     public Int32?                DNSPushMaxQueuedChanges { get; init; }
 
     /// <summary>
+    /// How many DNS Push subscriptions one client may hold at once (DNS Push for
+    /// OCPP, section 5.2). Null keeps the server's own default: no limit.
+    /// </summary>
+    public Int32?                DNSPushMaxSubscriptionsPerClient { get; init; }
+
+    /// <summary>
+    /// Keeps the subscribers of names outside the zone up to date (DNS Push for
+    /// OCPP, section 5.3). Null: such a SUBSCRIBE is NOTAUTH. The caller's to
+    /// dispose of, after the server.
+    /// </summary>
+    public DNSPushProxy?         DNSPushProxy           { get; init; }
+
+    /// <summary>
     /// How long a plain DNS stream may wait for its next message. Null keeps the
     /// server's own default.
     /// </summary>
@@ -209,6 +222,8 @@ public sealed class HermodServerFixture : IAsyncDisposable
                                  EnableDNSPush         = Options.EnableDNSPush        ?? defaults.EnableDNSPush,
                                  DNSPushOverTCP        = Options.DNSPushOverTCP       ?? defaults.DNSPushOverTCP,
                                  DNSPushMaxQueuedChanges = Options.DNSPushMaxQueuedChanges ?? defaults.DNSPushMaxQueuedChanges,
+                                 DNSPushMaxSubscriptionsPerClient = Options.DNSPushMaxSubscriptionsPerClient ?? defaults.DNSPushMaxSubscriptionsPerClient,
+                                 DNSPushProxy          = Options.DNSPushProxy,
                                  TCPReadTimeout        = Options.TCPReadTimeout       ?? defaults.TCPReadTimeout
 
                              }
