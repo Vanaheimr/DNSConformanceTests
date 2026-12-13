@@ -970,7 +970,22 @@ public class DsoClientTests
 
         await connection.SendAsync(ScriptedDsoServer.AnswerTo(raw!));
 
+        var answered = DateTime.UtcNow;
+
         Assert.That((await query).Answers, Is.Not.Empty, "and the late answer is taken");
+
+        // "The generation or reception of any complete DNS message ... resets both timers": the inactivity
+        // timer starts at the answer, not at the query two and a half seconds before it, which
+        // would have it overdue at once.
+        var soon = await connection.ReceiveAsync(TimeSpan.FromMilliseconds(500));
+
+        Assert.That(soon.Outcome, Is.EqualTo(RawStreamOutcome.TimedOut),
+                    $"the answer resets the inactivity timer (§6.3): no close within half of the one second — this was {soon} after {(DateTime.UtcNow - answered).TotalSeconds:F1} s");
+
+        var closed = await connection.ReceiveAsync(Step);
+
+        Assert.That(closed.Outcome, Is.EqualTo(RawStreamOutcome.Closed),
+                    $"and the client closes at its inactivity timeout, one second after the answer — this was {closed} after {(DateTime.UtcNow - answered).TotalSeconds:F1} s");
 
     }
 
@@ -1140,6 +1155,64 @@ public class DsoClientTests
 
         Assert.That(end.Outcome, Is.EqualTo(RawStreamOutcome.Closed),
                     $"a DSO Keepalive message exchange resets only the keepalive timer, not the inactivity timer (§6.5.1): the session is closed twelve seconds after it was established — this was {end} after {after.TotalSeconds:F1} s");
+
+    }
+
+
+    /// <summary>
+    /// §6.3: "the generation or reception of any complete DNS message ... resets both timers",
+    /// and "at the client, the inactivity timer is cleared upon transmission of a request and
+    /// remains cleared until reception of the corresponding response". A query is answered four
+    /// seconds late: the inactivity timer runs from the answer, so the twelve seconds end
+    /// sixteen seconds after the query, not twelve. The Keepalive ten seconds after the answer
+    /// comes in between; the session is not closed with it, but two seconds later.
+    /// </summary>
+    [Test]
+    [Category(TestCategories.Slow)]
+    [Property("RFC", "8490 §6.3")]
+    public async Task The_Inactivity_Timer_Runs_From_The_Answer_Not_From_The_Query()
+    {
+
+        await using var server = new ScriptedDsoServer();
+        await using var client = ClientOf(server);
+
+        var connection = await Established(server, client, InactivityMs: 12_000, KeepaliveMs: 10_000);
+
+        var query = client.Query(DNSServiceName.Parse("dso.example."), TypeA, TimeSpan.FromSeconds(8));
+        var raw   = await connection.ReceiveMessageAsync(Step);
+
+        Assert.That(raw, Is.Not.Null, "the query reaches the server on the session's connection");
+
+        await Task.Delay(TimeSpan.FromSeconds(4));
+
+        await connection.SendAsync(ScriptedDsoServer.AnswerTo(raw!));
+
+        var answered = DateTime.UtcNow;
+
+        Assert.That((await query).Answers, Is.Not.Empty, "the late answer is taken");
+
+        var keepaliveRaw = await connection.ReceiveMessageAsync(TimeSpan.FromSeconds(12));
+
+        Assert.That(keepaliveRaw, Is.Not.Null, "a Keepalive at the keepalive interval after the answer");
+
+        var keepalive = RawDsoMessage.Parse(keepaliveRaw!);
+
+        Assert.That(keepalive.PrimaryTlv?.Type, Is.EqualTo(RawDsoType.Keepalive));
+
+        await connection.SendAsync(RawDsoMessage.Build(keepalive.MessageId,
+                                                       [RawDsoTlv.Keepalive(12_000, 10_000)],
+                                                       QR: true));
+
+        var soon = await connection.ReceiveAsync(TimeSpan.FromMilliseconds(1200));
+
+        Assert.That(soon.Outcome, Is.EqualTo(RawStreamOutcome.TimedOut),
+                    $"twelve seconds after the query, the inactivity timeout is not yet over: it runs from the answer (§6.3) — this was {soon} {(DateTime.UtcNow - answered).TotalSeconds:F1} s after the answer");
+
+        var (end, _) = await connection.ReceiveEndAsync(TimeSpan.FromSeconds(5));
+        var after    = DateTime.UtcNow - answered;
+
+        Assert.That(end.Outcome, Is.EqualTo(RawStreamOutcome.Closed),
+                    $"and the session is closed twelve seconds after the answer — this was {end} after {after.TotalSeconds:F1} s");
 
     }
 
