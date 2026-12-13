@@ -1264,6 +1264,46 @@ public class DnsPushClientTests
 
     }
 
+
+    [Test]
+    [Category(TestCategories.Slow)]
+    [Property("RFC", "8490 §6.3; 8765 §6")]
+    public async Task A_Push_After_Unsubscribe_Resets_The_Inactivity_Timer()
+    {
+
+        await using var s = NewSession();
+
+        var (subscription, _) = await Subscribed(s, InactivityMs: 3_000, KeepaliveMs: 3_600_000);
+
+        await subscription.DisposeAsync();
+
+        var raw = await s.Connection!.ReceiveMessageAsync(Step);
+
+        Assert.That(raw, Is.Not.Null);
+        Assert.That(RawDsoMessage.Parse(raw!).PrimaryTlv?.Type, Is.EqualTo(RawDsoType.Unsubscribe));
+
+        Assert.That((await s.Connection.ReceiveAsync(TimeSpan.FromSeconds(2))).Outcome, Is.EqualTo(RawStreamOutcome.TimedOut));
+
+        // A PUSH that was in flight: silently ignored (RFC 8765 §6), but a
+        // complete DNS message all the same.
+        await s.Connection.SendAsync(Push(Change(Whole(Name), RawDnsType.A, RawDnsClass.IN, 300, IPv4("192.0.2.9"))));
+
+        var pushed   = DateTime.UtcNow;
+
+        var (end, _) = await s.Connection.ReceiveEndAsync(TimeSpan.FromSeconds(6));
+        var after    = DateTime.UtcNow - pushed;
+
+        Assert.Multiple(() => {
+
+            Assert.That(end.Outcome, Is.EqualTo(RawStreamOutcome.Closed), $"the session is closed at its inactivity timeout — {end}");
+
+            Assert.That(after, Is.GreaterThan(TimeSpan.FromSeconds(2.4)),
+                        $"counted from the PUSH: the reception of any complete DNS message resets both timers (RFC 8490 §6.3) — it came {after.TotalSeconds:F1} s after it");
+
+        });
+
+    }
+
     #endregion
 
 
