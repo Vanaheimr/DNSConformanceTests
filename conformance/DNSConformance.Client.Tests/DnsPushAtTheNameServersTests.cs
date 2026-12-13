@@ -604,6 +604,62 @@ public class DnsPushAtTheNameServersTests
 
     #endregion
 
+    #region A_Session_On_The_Push_Port_That_Is_Reset_Comes_Back
+
+    /// <summary>
+    /// White paper §6.3 and T7, as for the connection for queries below: when a session ends,
+    /// the station "subscribes again as soon as a name server accepts" - here the session on
+    /// the port of DNS Push (decision Q3). The connection for queries answered DSOTYPENI, after
+    /// which "the retry delay SHOULD be one hour" (RFC 8765 §6.2.2) - for that connection; the
+    /// push port took the subscription. Its connection is reset: the SUBSCRIBE comes again on
+    /// the push port, on a new connection, within the station's retry delay of a second.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8765 §6.1, §6.2.2")]
+    public async Task A_Session_On_The_Push_Port_That_Is_Reset_Comes_Back()
+    {
+
+        await using var ns    = new NameServer("DoT");
+        await using var push  = new NameServer("DoT");
+        await using var s     = NewStation(TimeSpan.FromSeconds(1), ns);
+
+        s.Watcher.PushPortOf = nameServer => nameServer.Equals(ns.Config) ? IPPort.Parse((UInt16) push.Server.Port) : null;
+
+        var watching                 = s.Watcher.WatchAsync(Service(Name), DNSResourceRecordTypes.A);
+        var (connection, subscribe)  = await ns.NextSubscribe();
+
+        await Respond(connection, subscribe, DSOTYPENI);
+
+        var (dedicated, second) = await push.NextSubscribe();
+
+        await Respond(dedicated, second, NOERROR);
+        await Push(dedicated, Change(Name, 300, "192.0.2.1"));
+
+        var watch = await watching.WaitAsync(Step);
+
+        Assert.That(await Eventually(() => watch.Mode == DNSPushWatchModes.Pushed), Is.True, $"pushed over the push port: {watch.Mode}");
+
+        dedicated.Reset();
+
+        var next = await push.Next(Step + TimeSpan.FromSeconds(1));
+
+        Assert.That(next?.Message.PrimaryTlv?.Type, Is.EqualTo(RawDsoType.Subscribe),
+                    $"the SUBSCRIBE comes again on the push port (T7), but {next?.Message}; to the connection for queries came {ns.DSOMessages} DSO messages in all");
+
+        Assert.That(next!.Value.Connection.Number, Is.Not.EqualTo(dedicated.Number), "on a new connection");
+
+        await Respond(next.Value.Connection, next.Value.Message, NOERROR);
+        await Push(next.Value.Connection, Change(Name, 300, "192.0.2.9"));
+
+        Assert.That(await Eventually(() => Addresses(watch).Contains("192.0.2.9")), Is.True,
+                    $"the first PUSH of the new subscription brings the change: {String.Join(", ", Addresses(watch))}");
+
+        Assert.That(watch.NameServer, Is.EqualTo(ns.Config));
+
+    }
+
+    #endregion
+
     #region A_Refusal_Does_Not_Dial_The_Push_Port
 
     /// <summary>
