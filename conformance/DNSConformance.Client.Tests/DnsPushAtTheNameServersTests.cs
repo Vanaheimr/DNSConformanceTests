@@ -793,6 +793,125 @@ public class DnsPushAtTheNameServersTests
 
     }
 
+    /// <summary>
+    /// Hermod's README, "The cache": "While a watch is pushed, the <c>DNSClient</c> answers
+    /// queries for its name and type from the pushed records" - while, because RFC 8765
+    /// §6.3.1 keeps their TTL from being decremented only "while the subscription is active";
+    /// "once a subscription is canceled ... record aging ... resumes". Let go of, the watch
+    /// answers no more: with the name taken out of the query cache, a query for it goes to the
+    /// name server again. While pushed, the same query, after the same removal, does not go
+    /// out - the positive control that the push answered it.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8765 §6.3.1, §6.4")]
+    public async Task Once_The_Subscription_Is_Let_Go_Of_The_Pushed_Records_Answer_No_More()
+    {
+
+        await using var ns = new NameServer("DoT");
+        await using var s  = NewStation(null, ns);
+
+        var (watch, _) = await Pushed(s, ns);
+
+        Int32 Queries() => ns.Queries.Count(query => query == Name);
+
+        s.Resolver.RemoveFromCache(Service(Name));
+
+        var before  = Queries();
+        var pushed  = await s.Resolver.Query(Service(Name), [DNSResourceRecordTypes.A]);
+
+        Assert.Multiple(() => {
+            Assert.That(pushed.Answers.OfType<A>().Select(record => record.IPv4Address.ToString()), Is.EqualTo(new[] { "192.0.2.1" }),
+                        "while pushed, the pushed record is the answer");
+            Assert.That(Queries(), Is.EqualTo(before), "and the query does not go out");
+        });
+
+        s.Watcher.SubscribeAt = _ => false;
+        s.Watcher.Reconsider();
+
+        Assert.That(await Eventually(() => watch.Mode == DNSPushWatchModes.Polling && Queries() > before), Is.True,
+                    $"let go of, the name is asked for again: {watch.Mode}");
+
+        // Past the poll that follows the release: the next one is a TTL (60 s) away.
+        await Task.Delay(500);
+
+        s.Resolver.RemoveFromCache(Service(Name));
+
+        before = Queries();
+
+        var polled = await s.Resolver.Query(Service(Name), [DNSResourceRecordTypes.A]);
+
+        Assert.Multiple(() => {
+            Assert.That(Queries(), Is.EqualTo(before + 1), "the query goes to the name server: the pushed records answer no more");
+            Assert.That(polled.Answers.OfType<A>().Select(record => record.IPv4Address.ToString()), Is.EqualTo(new[] { Asked }),
+                        "and the name server's answer is the answer");
+        });
+
+    }
+
+    /// <summary>
+    /// Hermod's README, "The first PUSH": "When a push server takes over from polling, the
+    /// polled records stay until it" - stay in the watch, not as an answer pushed: "The cache"
+    /// answers from "the pushed records". The watch polls first (<c>SubscribeAt</c> says no),
+    /// then subscribes; the name server says NOERROR and pushes nothing yet. A query for the
+    /// name, taken out of the query cache, goes to the name server: what was polled is no
+    /// push answer. Once the first PUSH is in, the same query does not go out - the positive
+    /// control that a push answer would have been seen.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8765 §6.2, §6.3.1")]
+    public async Task Before_The_First_Push_What_Was_Polled_Is_No_Push_Answer()
+    {
+
+        await using var ns = new NameServer("DoT");
+        await using var s  = NewStation(null, ns);
+
+        s.Watcher.SubscribeAt = _ => false;
+
+        var watch = await s.Watcher.WatchAsync(Service(Name), DNSResourceRecordTypes.A).WaitAsync(Step);
+
+        Assert.That(await Eventually(() => watch.Mode == DNSPushWatchModes.Polling && Addresses(watch).SequenceEqual(new[] { Asked })), Is.True,
+                    $"the name is polled first: {watch.Mode}, {String.Join(", ", Addresses(watch))}");
+
+        s.Watcher.SubscribeAt = _ => true;
+        s.Watcher.Reconsider();
+
+        var (connection, subscribe) = await ns.NextSubscribe();
+
+        await Respond(connection, subscribe, NOERROR);
+
+        Assert.That(await Eventually(() => watch.Mode == DNSPushWatchModes.Pushed), Is.True, $"subscribed: {watch.Mode}");
+
+        Int32 Queries() => ns.Queries.Count(query => query == Name);
+
+        s.Resolver.RemoveFromCache(Service(Name));
+
+        var before  = Queries();
+        var polled  = await s.Resolver.Query(Service(Name), [DNSResourceRecordTypes.A]);
+
+        Assert.Multiple(() => {
+            Assert.That(Queries(), Is.EqualTo(before + 1), "before the first PUSH, the query goes to the name server: what was polled is no push answer");
+            Assert.That(polled.Answers.OfType<A>().Select(record => record.IPv4Address.ToString()), Is.EqualTo(new[] { Asked }));
+        });
+
+        await Push(connection, Change(Name, 300, "192.0.2.1"));
+
+        Assert.That(await Eventually(() => Addresses(watch).SequenceEqual(new[] { "192.0.2.1" })), Is.True,
+                    $"the first PUSH replaces what was polled: {String.Join(", ", Addresses(watch))}");
+
+        s.Resolver.RemoveFromCache(Service(Name));
+
+        before = Queries();
+
+        var pushed = await s.Resolver.Query(Service(Name), [DNSResourceRecordTypes.A]);
+
+        Assert.Multiple(() => {
+            Assert.That(Queries(), Is.EqualTo(before), "after it, the query does not go out");
+            Assert.That(pushed.Answers.OfType<A>().Select(record => record.IPv4Address.ToString()), Is.EqualTo(new[] { "192.0.2.1" }),
+                        "the pushed record is the answer");
+        });
+
+    }
+
     #endregion
 
     #region SubscribeOnlyAt_Holds_A_Watch_To_The_Name_Servers_It_Picks
@@ -1081,6 +1200,54 @@ public class DnsPushAtTheNameServersTests
             Assert.That(watch.Mode,                           Is.EqualTo(DNSPushWatchModes.Pushed));
             Assert.That(watch.NameServer,                     Is.EqualTo(ns.Config));
             Assert.That(s.Watcher.SubscriptionsAt(ns.Config), Is.EqualTo(1));
+        });
+
+    }
+
+    /// <summary>
+    /// As above, but the name server that had the subscription turns it down when it comes
+    /// again after the reset: REFUSED, "a server that implements DNS Push Notifications but is
+    /// currently configured to disallow" them (RFC 8765 §6.2.2), with its retry delay. White
+    /// paper §6.1: the station goes on to the next name server - by RFC 8765 §6.8 before its
+    /// next query, when "it should first make a new attempt to establish a DNS Push
+    /// Notification subscription"; queries come every half second here. The SUBSCRIBE goes to
+    /// the second, which takes it; the subscription is the second's, and none is left at the
+    /// first.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8765 §6.2.2, §6.3, §6.8")]
+    public async Task A_Subscription_Turned_Down_When_It_Comes_Again_Goes_To_The_Next_Name_Server()
+    {
+
+        await using var first   = new NameServer("DoT");
+        await using var second  = new NameServer("DoT");
+        await using var s       = NewStation(TimeSpan.FromSeconds(1), first, second);
+
+        s.Watcher.MaximumPollInterval = TimeSpan.FromMilliseconds(500);
+
+        var (watch, connection) = await Pushed(s, first);
+
+        connection.Reset();
+
+        var (next, again) = await first.NextSubscribe();
+
+        Assert.That(next.Number, Is.Not.EqualTo(connection.Number), "the SUBSCRIBE comes again, on a new connection");
+
+        await Respond(next, again, REFUSED, RawDsoTlv.RetryDelay(60_000));
+
+        var (atSecond, subscribe) = await second.NextSubscribe();
+
+        await Respond(atSecond, subscribe, NOERROR);
+        await Push(atSecond, Change(Name, 300, "192.0.2.9"));
+
+        Assert.That(await Eventually(() => Addresses(watch).Contains("192.0.2.9")), Is.True,
+                    $"the second name server's first PUSH reaches the watch: {String.Join(", ", Addresses(watch))}");
+
+        Assert.Multiple(() => {
+            Assert.That(watch.Mode,                               Is.EqualTo(DNSPushWatchModes.Pushed));
+            Assert.That(watch.NameServer,                         Is.EqualTo(second.Config));
+            Assert.That(s.Watcher.SubscriptionsAt(first.Config),  Is.Zero);
+            Assert.That(s.Watcher.SubscriptionsAt(second.Config), Is.EqualTo(1));
         });
 
     }
