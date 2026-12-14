@@ -774,6 +774,7 @@ than failing, so a bare checkout is always green-or-skipped.
 | `WSL` | the BIND/Knot/ldns tools — via WSL on Windows, natively on Linux | `--filter "TestCategory=WSL"` |
 | `Docker` | a reachable Docker daemon | `--filter "TestCategory=Docker"` |
 | `Multicast` | a multicast-capable interface; the interop project also a native `dns-sd` command | `--filter "TestCategory=Multicast"` |
+| `DnssdProxy` | Apple's mDNSResponder built from its sources (below); these tests carry `WSL` as well | `--filter "TestCategory=DnssdProxy"` |
 | `Slow` | > ~5 s runtime | exclude to keep the inner loop fast |
 | `KnownIssue` | — | marks a confirmed deviation ([FINDINGS.md](FINDINGS.md)) |
 
@@ -786,7 +787,7 @@ conformance result that holds on only one platform is worth knowing about.
 | Workflow | Trigger | Runs |
 |----------|---------|------|
 | `ci.yml` | push, pull request | fresh DNSSEC signatures, then the offline suite on both platforms. Nothing but loopback sockets, so red means a conformance result changed |
-| `nightly.yml` | 03:41 UTC | the offline suite again, plus unicast and multicast interop, the live resolvers, both external suites, and the suite against Hermod **master** |
+| `nightly.yml` | 03:41 UTC | the offline suite again, plus unicast and multicast interop, the live resolvers, both external suites, the suite against Hermod **master**, and DNS Push against Apple's Discovery Proxy, built from its sources |
 
 **Both workflows sign the DNSSEC fixtures before testing**, which is not a
 nicety: `dnssec-signzone` gives a signature thirty days, so a committed fixture
@@ -863,6 +864,9 @@ record. RFC 7766 §8 asks clients to do so, and Hermod does. The patch reads on
 while mbedtls holds data, and leaves the proxy's DNS Push untouched.
 `DnssdProxyPushInteropTests` skips when the build is missing. It writes
 `/etc/dnssd-proxy.cf` only where there is none, and takes it away again.
+The nightly's `dnssd-proxy` job builds it with the same script in a Debian 13
+container and runs the category `DnssdProxy` there, where a skip is a failure;
+the interop lanes of the other jobs leave the category out.
 
 **Zonemaster** — the registry-grade zone checker, and the suite's other outside
 verdict — runs in a container and needs `socat` for the port-53 bridge:

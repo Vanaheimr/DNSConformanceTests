@@ -30,6 +30,7 @@ namespace DNSInterop.ExternalServers.Tests;
 /// </remarks>
 [TestFixture]
 [Category(TestCategories.Wsl)]
+[Category(TestCategories.DnssdProxy)]
 [Property("Paper", "DNS Push Notifications for OCPP, chapter 11")]
 [NonParallelizable]
 public class DnssdProxyPushInteropTests

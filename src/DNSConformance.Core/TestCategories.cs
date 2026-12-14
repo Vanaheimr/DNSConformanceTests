@@ -29,6 +29,14 @@ public static class TestCategories
     public const String Multicast   = "Multicast";
 
     /// <summary>
+    /// Needs Apple's mDNSResponder built from its sources (dnssd-proxy, mdnsd,
+    /// dns-sd; see DnssdProxyFixture). The tests carry WSL as well, which is where
+    /// they run on a developer machine; the nightly runs them in a job of their
+    /// own that builds mDNSResponder, and its tool lanes leave them out.
+    /// </summary>
+    public const String DnssdProxy  = "DnssdProxy";
+
+    /// <summary>
     /// Longer-running tests (&gt; ~5 s).
     /// </summary>
     public const String Slow        = "Slow";

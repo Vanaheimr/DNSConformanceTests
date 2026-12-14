@@ -176,13 +176,18 @@ jobs:
       # 2026-11-12 those two skips failed this step on nights when every check
       # against the tools had passed. The multicast step below still runs them,
       # where a skip is honest reporting.
+      #
+      # DnssdProxy is left out as well: those four tests need Apple's
+      # mDNSResponder, which no distribution packages, and the dnssd-proxy job
+      # at the end of this file builds it and runs them. Here they could only
+      # skip, as they did on the night of 2026-12-13 in the upstream-tools job.
       - name: Test (interop against dig, kdig, drill, BIND)
         timeout-minutes: 45
         shell: bash
         run: |
           set +e
           dotnet test DNSConformanceTests.slnx --configuration Release --no-build \
-            --filter "TestCategory=WSL&TestCategory!=Multicast" \
+            --filter "TestCategory=WSL&TestCategory!=Multicast&TestCategory!=DnssdProxy" \
             --logger "console;verbosity=normal" \
             --logger "trx;LogFilePrefix=interop" \
             --results-directory artifacts > interop.out 2>&1
@@ -682,13 +687,15 @@ jobs:
       # one summary each; summing cannot flip the verdict, since zeroes sum to
       # zero. Multicast is left out for the reason given there: its two WSL
       # tests need a second host rather than a tool, and skip in a container.
+      # DnssdProxy is left out for the reason given there too: the dnssd-proxy
+      # job builds what it needs.
       - name: Test (interop against the upstream tools)
         timeout-minutes: 45
         shell: bash
         run: |
           set +e
           dotnet test DNSConformanceTests.slnx --configuration Release --no-build \
-            --filter "TestCategory=WSL&TestCategory!=Multicast" \
+            --filter "TestCategory=WSL&TestCategory!=Multicast&TestCategory!=DnssdProxy" \
             --logger "console;verbosity=normal" \
             --logger "trx;LogFilePrefix=upstream-interop" \
             --results-directory artifacts > "${RUNNER_TEMP}/interop.out" 2>&1
@@ -727,4 +734,93 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: test-results-upstream-tools
+          path: artifacts/*.trx
+
+  # ---------------------------------------------------------------------------
+  # DNS Push against Apple's Discovery Proxy: nothing of Hermod's on the server.
+  # ---------------------------------------------------------------------------
+  dnssd-proxy:
+    # DnssdProxyPushInteropTests subscribe with Hermod's push client at the
+    # dnssd-proxy of Apple's open-source mDNSResponder (RFC 8766), which serves
+    # what mdnsd sees on the link and pushes its changes (RFC 8765). It is the
+    # independent implementation step 6 of the white paper "DNS Push
+    # Notifications for OCPP" asks for. No distribution packages it, so the two
+    # tool lanes above leave the category out, and this job builds it from
+    # Apple's sources with the suite's own script - the release the fixture
+    # names, and the one patch the proxy needs (see DnssdProxyFixture).
+    #
+    # Fatal, like the pinned-tool lane, and for the same reason: the release is
+    # pinned, so a red here is Hermod's push client and not a channel that moved.
+    # A skip is a failure too: the build step has just made the binaries, and a
+    # proxy that would not start is the failure this job is here to see.
+    runs-on: ubuntu-latest
+    container: debian:13
+    steps:
+
+      - name: Install git (Debian container)
+        run: |
+          apt-get update && apt-get install -y --no-install-recommends ca-certificates git
+          git config --system http.version HTTP/1.1
+
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Install .NET prerequisites (Debian container)
+        run: apt-get install -y --no-install-recommends curl libicu76 libssl3t64 libstdc++6 tzdata
+
+      # gcc, make and mbedtls build mDNSResponder; libc6-dev because it is only a
+      # recommended dependency of gcc (see the full-suite job). openssl makes the
+      # proxy's certificate, procps brings pgrep and pkill, and iproute2 the ip
+      # the fixture reads the address of eth0 with, the link it serves.
+      - name: Install the build prerequisites
+        run: apt-get install -y --no-install-recommends gcc libc6-dev make libmbedtls-dev openssl procps iproute2
+
+      - name: Build mDNSResponder
+        run: sh interop/mdnsresponder/build-mdnsresponder.sh
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Build
+        run: dotnet build DNSConformanceTests.slnx --configuration Release
+
+      - name: Test (DNS Push against the Discovery Proxy)
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set +e
+          dotnet test DNSConformanceTests.slnx --configuration Release --no-build \
+            --filter "TestCategory=DnssdProxy" \
+            --logger "console;verbosity=normal" \
+            --logger "trx;LogFilePrefix=dnssd-proxy" \
+            --results-directory artifacts > "${RUNNER_TEMP}/dnssd-proxy.out" 2>&1
+          rc=$?
+          cat "${RUNNER_TEMP}/dnssd-proxy.out"
+          skipped=0
+          passed=0
+          for n in $(grep -oE 'Skipped: +[0-9]+' "${RUNNER_TEMP}/dnssd-proxy.out" | grep -oE '[0-9]+'); do
+            skipped=$((skipped + n))
+          done
+          for n in $(grep -oE 'Passed: +[0-9]+' "${RUNNER_TEMP}/dnssd-proxy.out" | grep -oE '[0-9]+'); do
+            passed=$((passed + n))
+          done
+          {
+            echo
+            echo '### DNS Push against Apple'"'"'s Discovery Proxy'
+            echo
+            echo "${passed} passed, ${skipped} skipped."
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "${rc}" -eq 0 ] || exit "${rc}"
+          if [ "${skipped}" -ne 0 ] || [ "${passed}" -eq 0 ]; then
+            echo "FAIL: ${skipped} skipped and ${passed} passed, although mDNSResponder was just built."
+            exit 1
+          fi
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-dnssd-proxy
           path: artifacts/*.trx
