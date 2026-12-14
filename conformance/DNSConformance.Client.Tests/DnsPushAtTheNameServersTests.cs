@@ -822,13 +822,12 @@ public class DnsPushAtTheNameServersTests
     /// and the first hears no more DSO from the station.
     /// </summary>
     /// <remarks>
-    /// Hermod keeps the subscription with the first name server, and its push client asks
-    /// there again once the minute is over; meanwhile the record is asked for. RFC 8490 is
-    /// kept - nothing reaches the first name server within its delay -, the white paper's
-    /// move to the next is not. No finding number: no RFC section asks for the move.
+    /// Until Hermod 7ae7d113, the subscription stayed with the first name server, and its push
+    /// client asked there again once the minute was over; meanwhile the record was asked for.
+    /// RFC 8490 was kept - nothing reached the first name server within its delay -, the white
+    /// paper's move to the next was not. No finding number: no RFC section asks for the move.
     /// </remarks>
     [Test]
-    [Category(TestCategories.KnownIssue)]  // white paper §6.1, no RFC deviation: the watch waits out the delay at the first name server
     [Property("RFC", "8490 §6.6.1, §7.2.1")]
     public async Task A_Retry_Delay_Takes_The_Subscription_To_The_Next_Name_Server()
     {
@@ -857,6 +856,52 @@ public class DnsPushAtTheNameServersTests
             Assert.That(s.Watcher.SubscriptionsAt(first.Config),  Is.Zero);
             Assert.That(s.Watcher.SubscriptionsAt(second.Config), Is.EqualTo(1));
         });
+
+    }
+
+    #endregion
+
+    #region A_Retry_Delay_From_The_Only_Name_Server_Is_Waited_Out_There
+
+    /// <summary>
+    /// RFC 8490 §6.6.1: the client "MUST make note of the reconnect delay for this server" and
+    /// not reconnect before it is over. White paper §6.3: when a session ends, the station
+    /// "subscribes again as soon as a name server accepts". With no other name server, the
+    /// subscription comes back to the one that sent the Retry Delay when the delay is over -
+    /// not before it, and not only at the end of the TTL of what it answers queries with.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8490 §6.6.1, §7.2.1")]
+    public async Task A_Retry_Delay_From_The_Only_Name_Server_Is_Waited_Out_There()
+    {
+
+        // The watcher's own retry delay is a minute: a query that fails inside the server's
+        // delay does not bring the subscription back early either.
+        await using var only    = new NameServer("DoT");
+        await using var s       = NewStation(TimeSpan.FromMinutes(1), only);
+
+        var (watch, connection) = await Pushed(s, only);
+
+        await connection.SendMessage(RawDsoMessage.Unidirectional(RawDsoTlv.RetryDelay(2_000)));
+
+        var delayed = DateTime.UtcNow;
+        var next    = await only.Next(TimeSpan.FromSeconds(2) + Step);
+        var after   = DateTime.UtcNow - delayed;
+
+        Assert.That(next, Is.Not.Null, "a SUBSCRIBE reaches the name server again once its Retry Delay is over");
+
+        AssertSubscribe(next!.Value.Message);
+
+        Assert.That(after, Is.GreaterThan(TimeSpan.FromSeconds(1.9)),
+                    $"not before the Retry Delay of two seconds is over (RFC 8490 §6.6.1) - it came {after.TotalSeconds:F1} s after it");
+
+        await Respond(next.Value.Connection, next.Value.Message, NOERROR);
+        await Push(next.Value.Connection, Change(Name, 300, "192.0.2.9"));
+
+        Assert.That(await Eventually(() => watch.Mode == DNSPushWatchModes.Pushed && Addresses(watch).Contains("192.0.2.9")), Is.True,
+                    $"and its first PUSH brings the change: {watch.Mode}, {String.Join(", ", Addresses(watch))}");
+
+        Assert.That(watch.NameServer, Is.EqualTo(only.Config));
 
     }
 
