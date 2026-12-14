@@ -735,8 +735,18 @@ buffer until the client hangs up. Apple's own client writes them separately.
 `interop/mdnsresponder` holds the patch, and the script that builds the proxy
 with it.
 
-Now the Server project is 315 ✅ · 0 ❌, the Client project 550 ✅ · 1 ❌, and the
-offline suite 2525 ✅ · 1 ❌ · 4 skips.
+The sixth case at the name servers is green now as well. Hermod `7ae7d113` no
+longer waits out a Retry Delay at the name server that sent it. The push client
+marks the subscriptions of a session the server ended with one, and the watcher
+takes them to the next name server, as it does for a subscription turned down
+(white paper §6.1). The first is not asked again before its delay is over. A
+session lost without a Retry Delay is still subscribed again at the same name
+server. The case loses `KnownIssue`; it never had a finding number. A new case
+guards the station with one name server: its subscription comes back when the
+delay is over, not at the next query a TTL later (white paper §6.3).
+
+Now the Server project is 315 ✅ · 0 ❌, the Client project 552 ✅ · 0 ❌, and the
+offline suite 2527 ✅ · 0 ❌ · 4 skips.
 
 The suite has found 118 RFC deviations in Hermod. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
