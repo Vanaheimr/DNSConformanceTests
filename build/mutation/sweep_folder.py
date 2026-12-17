@@ -149,21 +149,37 @@ BLOCKS = {
                                       "DnsPushOverADelegateClientTests", "DnsPushAtTheNameServersTests"),
                        wide_bench=("Server", "SecureTransports"),
                        wide_only=("DNS/Client/DNSStreamDSO.cs", "DNS/Client/DSOEstablishment.cs"),
-                       # The test classes the triage after pass 2 grew; a replay
-                       # asks them alone (see sweep_wide_folder.REPLAY_CLASSES).
+                       # The test classes that grew or arrived after the sweep's
+                       # suite tree (845b77d): PR 140's tests and three new classes.
+                       # A replay asks them alone (see sweep_wide_folder.REPLAY_CLASSES);
+                       # at 1cbbfbc2 it was DsoClientTests, DnsPushClientTests and
+                       # DnsPushDiscoveryTests.
                        replay_classes={
-                           "DNS/Client/DNSStreamDSO.cs":      ("DsoClientTests", "DnsPushClientTests"),
-                           "DNS/Client/DSOEstablishment.cs":  ("DsoClientTests",),
-                           "DNS/Client/DNSPushClient.cs":     ("DnsPushClientTests",),
-                           "DNS/Client/DNSPushDiscovery.cs":  ("DnsPushDiscoveryTests",),
-                           "DNS/Client/DNSPushWatcher.cs":    ("DnsPushDiscoveryTests",),
+                           "DNS/Client/DNSStreamDSO.cs":      ("DsoClientTests", "DnsPushClientTests", "DnsPushAtTheNameServersTests",
+                                                               "DnsPushServerChoiceTests", "DnsPushWithoutTheServerTests"),
+                           "DNS/Client/DSOEstablishment.cs":  ("DsoClientTests", "DnsPushAtTheNameServersTests"),
+                           "DNS/Client/DNSPushClient.cs":     ("DnsPushClientTests", "DnsPushOverADelegateClientTests", "DnsPushAtTheNameServersTests",
+                                                               "DnsPushServerChoiceTests", "DnsPushValidatingClientTests", "DnsPushWithoutTheServerTests"),
+                           "DNS/Client/DNSPushDiscovery.cs":  ("DnsPushAtTheNameServersTests", "DnsPushServerChoiceTests",
+                                                               "DnsPushValidatingClientTests", "DnsPushWithoutTheServerTests"),
+                           "DNS/Client/DNSPushWatcher.cs":    ("DnsPushAtTheNameServersTests", "DnsPushServerChoiceTests",
+                                                               "DnsPushValidatingClientTests", "DnsPushWithoutTheServerTests"),
+                           "DNS/Client/DNSDelegatedDSO.cs":   ("DnsPushOverADelegateClientTests",),
+                           "DNS/Client/DNSSubscribeHold.cs":  ("DnsPushAtTheNameServersTests", "DnsPushServerChoiceTests",
+                                                               "DnsPushWithoutTheServerTests"),
                        }),
     # Measured again at 258364b4 with the delegated session; the push proxy and
     # DNSPushClients wait for their tests (DNS Push for OCPP T10 and T12).
     "dso-server": dict(root=r"DNS\Server", exclude=(), judge="Server",
                        only=("DNSStreamSession.cs", "DNSPushSession.cs", "DNSDelegatedDSOSession.cs"),
                        judge_classes=("DsoServerTests", "DnsPushServerTests", "DnsPushOverADelegateServerTests"),
-                       replay_classes=("DsoServerTests", "DnsPushServerTests")),
+                       # DsoServerTests and DnsPushServerTests did not change since
+                       # the sweep's suite tree; these grew or arrived.
+                       replay_classes={
+                           "DNS/Server/DNSStreamSession.cs":         ("DnsPushOverADelegateServerTests", "DnsPushProxyAndLimitsTests"),
+                           "DNS/Server/DNSPushSession.cs":           ("DnsPushOverADelegateServerTests", "DnsPushProxyAndLimitsTests"),
+                           "DNS/Server/DNSDelegatedDSOSession.cs":   ("DnsPushOverADelegateServerTests",),
+                       }),
 
 }
 
