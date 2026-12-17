@@ -34,8 +34,10 @@ public class DnsPushOverADelegateClientTests
     private static readonly TimeSpan Silence  = TimeSpan.FromMilliseconds(1500);
 
     private const String Name   = "push.example.";
+    private const String Other  = "other.example.";
 
     private const Byte NOERROR    = 0;
+    private const Byte REFUSED    = 5;
     private const Byte DSOTYPENI  = 11;
 
 
@@ -494,6 +496,105 @@ public class DnsPushOverADelegateClientTests
         batch.Reply.TrySetResult([]);
 
         Assert.That(Addresses(subscription), Is.Empty, "the PUSH that was not taken added nothing");
+
+    }
+
+    #endregion
+
+    #region An_Unrecognized_Primary_TLV_Pushed_Through_The_Carrier_Ends_The_Session_And_The_Server_Is_Told
+
+    /// <summary>
+    /// RFC 8490 §5.4.5: "If a DSO unidirectional message is received containing both an
+    /// unrecognized Primary TLV and a zero MESSAGE ID [...] then this is a fatal error". Handed
+    /// in through the carrier, which cannot be aborted, it ends the carried session as a PUSH
+    /// with a MESSAGE ID does: the handing-in is refused, and the server is told by an
+    /// UNSUBSCRIBE - for the subscription it accepted alone, not for the one it refused, which
+    /// it never held.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8490 §5.4.5")]
+    public async Task An_Unrecognized_Primary_TLV_Pushed_Through_The_Carrier_Ends_The_Session_And_The_Server_Is_Told()
+    {
+
+        await using var s = NewStation();
+
+        s.Push.InitialBackoff = TimeSpan.FromMinutes(5);
+
+        var (subscription, subscribe) = await Subscribed(s);
+
+        // A second subscription, which the server refuses.
+        var refusing  = s.Push.SubscribeAsync(DNSServiceName.Parse(Other), DNSResourceRecordTypes.A);
+        var refused   = await s.Carrier.Next();
+
+        Assert.That(refused, Is.Not.Null, "the second SUBSCRIBE goes out");
+
+        AssertSubscribe(refused!.Messages[0], Other);
+        refused.AnswerAll(REFUSED);
+
+        Assert.That((await refusing.WaitAsync(Step)).State, Is.Not.EqualTo(DNSPushSubscriptionStates.Subscribed), "refused");
+
+        var taken = await s.DSO.ReceiveAsync([RawDsoMessage.Unidirectional(new RawDsoTlv(RawDsoType.Experimental, [ 0x00 ]))]);
+
+        Assert.That(taken, Is.False, "an unrecognized Primary TLV in a unidirectional message is a fatal error, and not taken");
+
+        Assert.That(await Eventually(() => subscription.State != DNSPushSubscriptionStates.Subscribed), Is.True,
+                    "the session is over, and the subscription with it");
+
+        var batch = await s.Carrier.Next();
+
+        Assert.That(batch, Is.Not.Null, "the server is told");
+
+        var unsubscribes = batch!.Messages.Where(message => message.PrimaryTlv?.Type == RawDsoType.Unsubscribe).
+                                           Select(message => message.PrimaryTlv!.Data).
+                                           ToArray();
+
+        Assert.That(unsubscribes, Is.EqualTo(new[] { new[] { (Byte) (subscribe.MessageId >> 8), (Byte) subscribe.MessageId } }),
+                    $"one UNSUBSCRIBE, for the subscription the server accepted, not for the one it refused: {String.Join(", ", batch.Messages)}");
+
+        batch.Reply.TrySetResult([]);
+
+    }
+
+    #endregion
+
+    #region An_Unreadable_Message_Pushed_Through_The_Carrier_Ends_The_Session_And_The_Server_Is_Told
+
+    /// <summary>
+    /// RFC 8490 §5.3.1: situations "that should never happen when communicating with a
+    /// compliant DSO implementation" are fatal errors. A PUSH whose TLV runs past the end of
+    /// the message is one - DSO-LENGTH gives "the size in bytes of the DSO-DATA" (§5.4.4). The
+    /// handing-in is refused, the server is told by an UNSUBSCRIBE, and nothing of the PUSH
+    /// reaches the subscription.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8490 §5.3.1, §5.4.4")]
+    public async Task An_Unreadable_Message_Pushed_Through_The_Carrier_Ends_The_Session_And_The_Server_Is_Told()
+    {
+
+        await using var s = NewStation();
+
+        s.Push.InitialBackoff = TimeSpan.FromMinutes(5);
+
+        var (subscription, subscribe) = await Subscribed(s);
+
+        var whole  = Push(Change(Name, RawDnsType.A, RawDnsClass.IN, 300, IPv4("192.0.2.1")));
+        var taken  = await s.DSO.ReceiveAsync([whole[..^1]]);
+
+        Assert.That(taken, Is.False, "a message that cannot be read is a fatal error, and not taken");
+
+        Assert.That(await Eventually(() => subscription.State != DNSPushSubscriptionStates.Subscribed), Is.True,
+                    "the session is over, and the subscription with it");
+
+        var batch = await s.Carrier.Next();
+
+        Assert.That(batch, Is.Not.Null, "the server is told");
+        Assert.That(batch!.Messages.Any(message => message.PrimaryTlv?.Type == RawDsoType.Unsubscribe &&
+                                                   message.PrimaryTlv.Data.SequenceEqual(new[] { (Byte) (subscribe.MessageId >> 8), (Byte) subscribe.MessageId })),
+                    Is.True, $"an UNSUBSCRIBE for the subscription among {String.Join(", ", batch.Messages)}");
+
+        batch.Reply.TrySetResult([]);
+
+        Assert.That(Addresses(subscription), Is.Empty, "the PUSH that could not be read added nothing");
 
     }
 

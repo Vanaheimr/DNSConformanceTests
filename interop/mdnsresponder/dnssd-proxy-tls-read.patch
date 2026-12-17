@@ -1,0 +1,62 @@
+dnssd-proxy: read on while TLS holds a framed message
+
+tcp_read_callback reads a framed DNS message over TLS in two calls of
+mbedtls_ssl_read, the two-octet length first. Where the length and the
+message came in one TLS record - as RFC 7766 section 8 asks a sender to
+write them - the message stays in mbedtls's buffer after the first call,
+and nothing reads it until the socket has an event again: a DNS Push
+SUBSCRIBE is answered when the client hangs up. tcp_read_callback now
+reads on while mbedtls holds application data.
+
+Against mDNSResponder-2881.0.25 (d4658af3f5f291311c6aee4210aa6d39bda82bbe).
+
+diff --git a/ServiceRegistration/ioloop.c b/ServiceRegistration/ioloop.c
+index 30ec734..7f7a819 100644
+--- a/ServiceRegistration/ioloop.c
++++ b/ServiceRegistration/ioloop.c
+@@ -691,8 +691,10 @@ ioloop_udp_read_callback(io_t *io, void *context)
+ }
+ 
+ #ifndef IOLOOP_MACOS
++size_t srp_tls_pending(comm_t *comm);
++
+ static void
+-tcp_read_callback(io_t *io, void *context)
++tcp_read_once(io_t *io, void *context)
+ {
+     uint8_t *read_ptr;
+     size_t read_len;
+@@ -782,6 +784,16 @@ tcp_read_callback(io_t *io, void *context)
+ }
+ 
+ 
++// Reads on while TLS holds application data a socket event will not announce.
++static void
++tcp_read_callback(io_t *io, void *context)
++{
++    comm_t *connection = (comm_t *)io;
++    do {
++        tcp_read_once(io, context);
++    } while (connection->io.fd >= 0 && connection->tls_context != NULL && srp_tls_pending(connection) > 0);
++}
++
+ static bool
+ tcp_send_response(comm_t *comm, message_t *responding_to, struct iovec *iov, int iov_len, bool send_length)
+ {
+diff --git a/ServiceRegistration/tls-mbedtls.c b/ServiceRegistration/tls-mbedtls.c
+index 3ec64e2..3e25317 100644
+--- a/ServiceRegistration/tls-mbedtls.c
++++ b/ServiceRegistration/tls-mbedtls.c
+@@ -318,6 +318,12 @@ srp_tls_context_free(comm_t *comm)
+     comm->tls_context = 0;
+ }
+ 
++size_t
++srp_tls_pending(comm_t *comm)
++{
++    return comm->tls_context == NULL ? 0 : mbedtls_ssl_get_bytes_avail(&comm->tls_context->context);
++}
++
+ ssize_t
+ srp_tls_write(comm_t *comm, struct iovec *iov, int iov_len)
+ {
