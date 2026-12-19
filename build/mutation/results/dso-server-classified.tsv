@@ -1,0 +1,82 @@
+# Every mutant of the 'dso-server' block that survived every project,
+# classified against Hermod 258364b4 — the revision the sweep measured.
+# Line numbers move; this file does not.
+# file	line	operator	kind	source	occurrence
+DNS/Server/DNSDelegatedDSOSession.cs	94	true-to-false	branch	public override Boolean CanRead   => true;	0
+DNS/Server/DNSPushSession.cs	291	true-to-false	branch	subscription.Opened = true;	0
+DNS/Server/DNSStreamSession.cs	169	false-to-true	noise-default	Boolean                Carried             = false,	0
+DNS/Server/DNSDelegatedDSOSession.cs	95	false-to-true	branch	public override Boolean CanSeek   => false;	0
+DNS/Server/DNSPushSession.cs	299	greater-to-ge	boundary	if (subscription.Zone!.Records.Count > 0)	0
+DNS/Server/DNSStreamSession.cs	217	greater-to-ge	boundary	return options.TCPReadTimeout > TimeSpan.Zero	0
+DNS/Server/DNSDelegatedDSOSession.cs	96	true-to-false	branch	public override Boolean CanWrite  => true;	0
+DNS/Server/DNSPushSession.cs	328	false-to-true	rejection	return false;	0
+DNS/Server/DNSStreamSession.cs	236	true-to-false	branch	busy         = true;	0
+DNS/Server/DNSDelegatedDSOSession.cs	210	logical-or-to-and	branch	if (message is null || message.Length < DSOMessage.HeaderLength || (message[2] & 0x80) != 0 || ((message[2] >> 3) & 0x0F) != (Byte) DNSOpcode.DSO)	0
+DNS/Server/DNSPushSession.cs	343	true-to-false	branch	Subscription.Ended = true;	0
+DNS/Server/DNSStreamSession.cs	344	logical-or-to-and	branch	if (!Established || Busy)	0
+DNS/Server/DNSDelegatedDSOSession.cs	210	logical-or-to-and	branch	if (message is null || message.Length < DSOMessage.HeaderLength || (message[2] & 0x80) != 0 || ((message[2] >> 3) & 0x0F) != (Byte) DNSOpcode.DSO)	1
+DNS/Server/DNSPushSession.cs	397	greater-to-ge	boundary	if (Subscription.EarlyChanges > maxQueuedChanges)	0
+DNS/Server/DNSStreamSession.cs	358	less-to-less-or-equal	boundary	if (deadline is null || at < deadline.Value.At)	0
+DNS/Server/DNSDelegatedDSOSession.cs	210	logical-or-to-and	branch	if (message is null || message.Length < DSOMessage.HeaderLength || (message[2] & 0x80) != 0 || ((message[2] >> 3) & 0x0F) != (Byte) DNSOpcode.DSO)	2
+DNS/Server/DNSPushSession.cs	432	true-to-false	branch	signalled      = true;	0
+DNS/Server/DNSStreamSession.cs	423	less-to-less-or-equal	boundary	if (Environment.TickCount64 < deadline.Value.At)	0
+DNS/Server/DNSDelegatedDSOSession.cs	210	less-to-less-or-equal	boundary	if (message is null || message.Length < DSOMessage.HeaderLength || (message[2] & 0x80) != 0 || ((message[2] >> 3) & 0x0F) != (Byte) DNSOpcode.DSO)	0
+DNS/Server/DNSPushSession.cs	464	false-to-true	host-only	await pending.WaitAsync(session.Token).ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	505	false-to-true	host-only	await writeLock.WaitAsync(Token).ConfigureAwait(false);	0
+DNS/Server/DNSDelegatedDSOSession.cs	227	false-to-true	host-only	await writeLock.WaitAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Server/DNSPushSession.cs	494	true-to-false	branch	if (sent.Add((true, DNSZoneRecordIdentity.Of(record))))	0
+DNS/Server/DNSStreamSession.cs	515	false-to-true	host-only	await stream.WriteAsync(DNSServer.FramedDNSMessage(Message), Token).ConfigureAwait(false);	0
+DNS/Server/DNSDelegatedDSOSession.cs	259	false-to-true	host-only	await served.ToServer.Writer.WriteAsync(DNSServer.FramedDNSMessage(message), CancellationToken).ConfigureAwait(false);	0
+DNS/Server/DNSPushSession.cs	498	false-to-true	branch	if (sent.Add((false, DNSZoneRecordIdentity.Of(record))))	0
+DNS/Server/DNSStreamSession.cs	516	false-to-true	host-only	await stream.FlushAsync(Token).ConfigureAwait(false);	0
+DNS/Server/DNSDelegatedDSOSession.cs	274	false-to-true	host-only	responses.Add(await waiters[i].Task.WaitAsync(ResponseTimeout, CancellationToken).ConfigureAwait(false));	0
+DNS/Server/DNSPushSession.cs	504	false-to-true	host-only	await session.WriteAsync(message, session.MessageSent).ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	543	false-to-true	host-only	await WriteAsync(DSOMessage.Response(failure.MessageId, DNSResponseCodes.FormatError).ToByteArray()).ConfigureAwait(false);	0
+DNS/Server/DNSDelegatedDSOSession.cs	310	false-to-true	host-only	await serve(new Duplex(served.ToServer.Reader, served.FromServer.Writer), token).ConfigureAwait(false);	0
+DNS/Server/DNSPushSession.cs	674	true-to-false	branch	ended = true;	0
+DNS/Server/DNSStreamSession.cs	600	false-to-true	host-only	}).ConfigureAwait(false);	0
+DNS/Server/DNSDelegatedDSOSession.cs	318	false-to-true	host-only	await served.FromServer.Writer.CompleteAsync().ConfigureAwait(false);	0
+DNS/Server/DNSPushSession.cs	687	false-to-true	host-only	await writer.ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	608	false-to-true	host-only	await SubscribeAsync(message.MessageId, message.PrimaryTLV, padded).ConfigureAwait(false);	0
+DNS/Server/DNSDelegatedDSOSession.cs	348	false-to-true	host-only	await stream.ReadExactlyAsync(length).ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	624	false-to-true	host-only	await WriteAsync(Padded(DSOMessage.Response(message.MessageId, DNSResponseCodes.DSOTypeNotImplemented), padded)).ConfigureAwait(false);	0
+DNS/Server/DNSDelegatedDSOSession.cs	351	false-to-true	host-only	await stream.ReadExactlyAsync(message).ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	730	false-to-true	host-only	await FailAsync(MessageId, DNSResponseCodes.FormatError, DNSPushSession.FormatErrorRetryDelay, IsPadded).ConfigureAwait(false);	0
+DNS/Server/DNSDelegatedDSOSession.cs	386	true-to-false	branch	Served.RetryDelaySent = true;	0
+DNS/Server/DNSStreamSession.cs	734	logical-or-to-and	branch	if (push is null || pushSource is null)	0
+DNS/Server/DNSDelegatedDSOSession.cs	391	equality-to-inequality	branch	if (current == Served)	0
+DNS/Server/DNSStreamSession.cs	736	false-to-true	host-only	await FailAsync(MessageId, DNSResponseCodes.Refused, DNSPushSession.RefusedRetryDelay, IsPadded).ConfigureAwait(false);	0
+DNS/Server/DNSDelegatedDSOSession.cs	394	false-to-true	host-only	await CloseAsync(Served).ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	752	false-to-true	host-only	$"the client may not resolve the name ({notAdmitted})").ConfigureAwait(false);	0
+DNS/Server/DNSDelegatedDSOSession.cs	406	false-to-true	host-only	await Ended(Served).ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	769	equality-to-inequality	branch	subscribe.Class  == DNSQueryClasses.ANY        ? DNSQueryClasses.IN         : subscribe.Class	0
+DNS/Server/DNSDelegatedDSOSession.cs	430	equality-to-inequality	branch	if (current == Served)	0
+DNS/Server/DNSStreamSession.cs	772	false-to-true	host-only	).ConfigureAwait(false)).Status;	0
+DNS/Server/DNSDelegatedDSOSession.cs	443	false-to-true	host-only	await CloseAsync(Served).ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	779	false-to-true	host-only	"the zone could not be looked up").ConfigureAwait(false);	0
+DNS/Server/DNSDelegatedDSOSession.cs	459	false-to-true	host-only	await writeLock.WaitAsync().ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	791	false-to-true	host-only	"the name is not in the zone of this server, which passes on no other").ConfigureAwait(false);	0
+DNS/Server/DNSDelegatedDSOSession.cs	467	true-to-false	branch	Served.Closed = true;	0
+DNS/Server/DNSStreamSession.cs	798	logical-or-to-and	branch	if (subscribe.RRType == DNSResourceRecordTypes.Any ||	0
+DNS/Server/DNSDelegatedDSOSession.cs	469	false-to-true	host-only	await Served.ToServer.Writer.CompleteAsync().ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	798	equality-to-inequality	branch	if (subscribe.RRType == DNSResourceRecordTypes.Any ||	0
+DNS/Server/DNSDelegatedDSOSession.cs	531	less-to-less-or-equal	boundary	for (var attempt = 0; attempt < Math.Max((Byte) 1, PushAttempts) && !sent && !token.IsCancellationRequested; attempt++)	0
+DNS/Server/DNSStreamSession.cs	802	false-to-true	host-only	"type ANY, or a class other than IN, is not followed outside the zone of this server").ConfigureAwait(false);	0
+DNS/Server/DNSDelegatedDSOSession.cs	538	false-to-true	host-only	await Task.Delay(TimeSpan.FromSeconds(1 << (attempt - 1)), token).ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	817	false-to-true	host-only	"the zone of this server cannot say what changes in it").ConfigureAwait(false);	0
+DNS/Server/DNSDelegatedDSOSession.cs	548	false-to-true	host-only	sent = await push(batch, token).ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	826	false-to-true	host-only	$"it holds {pushSource.Clients.MaxPerClient} subscription(s){(clientIdentity is null ? " on this session" : "")}, as many as it may").ConfigureAwait(false);	0
+DNS/Server/DNSDelegatedDSOSession.cs	580	false-to-true	host-only	await CloseAsync(served).ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	839	false-to-true	host-only	e.Message).ConfigureAwait(false);	0
+DNS/Server/DNSDelegatedDSOSession.cs	618	true-to-false	branch	disposed = true;	0
+DNS/Server/DNSStreamSession.cs	859	false-to-true	host-only	}).ConfigureAwait(false);	0
+DNS/Server/DNSDelegatedDSOSession.cs	628	false-to-true	host-only	await CloseAsync(served).ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	936	logical-or-to-and	branch	if (!IsEstablished || RetryDelaySent || Ended.IsCompleted)	0
+DNS/Server/DNSDelegatedDSOSession.cs	632	false-to-true	host-only	await served.Serving.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	936	logical-or-to-and	branch	if (!IsEstablished || RetryDelaySent || Ended.IsCompleted)	1
+DNS/Server/DNSStreamSession.cs	943	false-to-true	host-only	locked = await writeLock.WaitAsync(options.DSOStopGracePeriod, Token).ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	962	false-to-true	host-only	await stream.WriteAsync(DNSServer.FramedDNSMessage(DSOMessage.Unidirectional(new DSORetryDelayTLV(Delay), Reason).ToByteArray()), Token).ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	963	false-to-true	host-only	await stream.FlushAsync(Token).ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	1009	false-to-true	host-only	await abort.CancelAsync().ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	1017	false-to-true	host-only	await push.DisposeAsync().ConfigureAwait(false);	0
+DNS/Server/DNSStreamSession.cs	1019	false-to-true	host-only	await writeLock.WaitAsync().ConfigureAwait(false);	0

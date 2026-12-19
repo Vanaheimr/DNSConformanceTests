@@ -1,0 +1,232 @@
+DNS/Client/DNSDelegatedDSO.cs	275	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	543	true-to-false	SURVIVED-ON-REPLAY	Client: 1 of 101 failed in the replay; planted by hand, the same classes pass with it (scratchpad replay-attrib): the replay's one failure was one of the two cases that flaked at the time, A_Retry_Delay_From_The_Only_Name_Server_Is_Waited_Out_There and An_Error_Holds_Back_Every_Subscription_To_That_Server_For_Its_Retry_Delay (#141)	0
+DNS/Client/DNSPushDiscovery.cs	134	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	50	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	422	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSSubscribeHold.cs	61	greater-to-ge	SURVIVED-ON-REPLAY	Client: 1 of 41 failed in the replay; planted by hand, the same classes pass with it (scratchpad replay-attrib): the replay's one failure was one of the two cases that flaked at the time, A_Retry_Delay_From_The_Only_Name_Server_Is_Waited_Out_There and An_Error_Holds_Back_Every_Subscription_To_That_Server_For_Its_Retry_Delay (#141)	0
+DNS/Client/DNSDelegatedDSO.cs	277	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	604	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushDiscovery.cs	144	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	313	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	425	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSSubscribeHold.cs	90	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	300	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	608	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushDiscovery.cs	145	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	421	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	433	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	311	true-to-false	KILLED-ON-REPLAY	Client: 1 of 11 failed; planted by hand: An_Unreadable_Message_Pushed_Through_The_Carrier_Ends_The_Session_And_The_Server_Is_Told	0
+DNS/Client/DNSPushClient.cs	662	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushDiscovery.cs	194	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	435	le-to-less	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	486	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	312	false-to-true	KILLED-ON-REPLAY	Client: 1 of 11 failed; planted by hand: An_Unreadable_Message_Pushed_Through_The_Carrier_Ends_The_Session_And_The_Server_Is_Told	0
+DNS/Client/DNSPushClient.cs	686	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushDiscovery.cs	245	less-to-less-or-equal	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	817	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	505	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	358	true-to-false	KILLED-ON-REPLAY	Client: 1 of 11 failed; planted by hand: An_Unrecognized_Primary_TLV_Pushed_Through_The_Carrier_Ends_The_Session_And_The_Server_Is_Told	0
+DNS/Client/DNSPushClient.cs	740	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	821	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	508	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	359	false-to-true	KILLED-ON-REPLAY	Client: 1 of 11 failed; planted by hand: An_Unrecognized_Primary_TLV_Pushed_Through_The_Carrier_Ends_The_Session_And_The_Server_Is_Told	0
+DNS/Client/DNSPushClient.cs	788	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	858	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	520	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	384	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	790	inequality-to-equality	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	864	false-to-true	KILLED-ON-REPLAY	Client: 1 of 43 failed; planted by hand: A_Refused_Name_Is_Subscribed_Again_Once_Its_Retry_Delay_Is_Over	0
+DNS/Client/DNSStreamDSO.cs	528	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	387	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	857	logical-or-to-and	KILLED-ON-REPLAY	Client: 1 of 101 failed; planted by hand: A_Session_Lost_During_A_Retry_Doubles_The_Backoff	0
+DNS/Client/DNSPushWatcher.cs	870	logical-or-to-and	KILLED-ON-REPLAY	Client: 2 of 43 failed; planted by hand: A_Name_Server_No_Longer_To_Take_Subscriptions_Lets_Go_Of_Them, Once_The_Subscription_Is_Let_Go_Of_The_Pushed_Records_Answer_No_More	0
+DNS/Client/DNSStreamDSO.cs	533	logical-and-to-or	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	435	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	891	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	872	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	595	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	446	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	896	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	883	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	601	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	450	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	913	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	896	logical-and-to-or	KILLED-ON-REPLAY	Client: 1 of 43 failed; planted by hand: A_Push_That_Takes_The_Last_Record_Away_Empties_The_Watch	0
+DNS/Client/DNSStreamDSO.cs	602	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	460	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	951	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	896	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	614	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	463	logical-and-to-or	KILLED-ON-REPLAY	Client: 1 of 11 failed; planted by hand: An_Unrecognized_Primary_TLV_Pushed_Through_The_Carrier_Ends_The_Session_And_The_Server_Is_Told	0
+DNS/Client/DNSPushClient.cs	968	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	904	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	620	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	487	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1006	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	916	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	651	equality-to-inequality	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	488	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1071	logical-and-to-or	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	921	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	702	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	542	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1150	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	931	logical-and-to-or	TIMED-OUT	Client was still running after 477 s	0
+DNS/Client/DNSStreamDSO.cs	708	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	548	equality-to-inequality	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1150	greater-to-ge	SURVIVED-ON-REPLAY		1
+DNS/Client/DNSPushWatcher.cs	932	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	709	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	549	equality-to-inequality	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1189	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	937	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	715	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	566	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1195	less-to-less-or-equal	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	945	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	740	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	609	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1198	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	955	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	740	logical-or-to-and	SURVIVED-ON-REPLAY		1
+DNS/Client/DNSDelegatedDSO.cs	625	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1214	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	972	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	769	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	643	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1223	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1002	false-to-true	KILLED-ON-REPLAY	Client: 2 of 43 failed; planted by hand: SubscribeOnlyAt_Holds_A_Watch_To_The_Name_Servers_It_Picks, With_SubscribeOnlyAt_No_Push_Server_Of_The_Zone_Is_Looked_For	0
+DNS/Client/DNSStreamDSO.cs	810	true-to-false	SURVIVED-ON-REPLAY	Client: 1 of 122 failed in the replay; planted by hand, the same classes pass with it (scratchpad replay-attrib): the replay's one failure was one of the two cases that flaked at the time, A_Retry_Delay_From_The_Only_Name_Server_Is_Waited_Out_There and An_Error_Holds_Back_Every_Subscription_To_That_Server_For_Its_Retry_Delay (#141)	0
+DNS/Client/DNSDelegatedDSO.cs	654	inequality-to-equality	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1223	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1007	logical-and-to-or	KILLED-ON-REPLAY	Client: 1 of 43 failed; planted by hand: A_Refused_Name_Is_Subscribed_Again_Once_Its_Retry_Delay_Is_Over	0
+DNS/Client/DNSStreamDSO.cs	882	true-to-false	KILLED-ON-REPLAY	Client: 1 of 122 failed; planted by hand: The_Inactivity_Timer_Runs_From_The_Answer_Not_From_The_Query	0
+DNS/Client/DNSDelegatedDSO.cs	674	inequality-to-equality	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1303	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1010	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	888	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	719	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1303	false-to-true	SURVIVED-ON-REPLAY	Client: 1 of 101 failed in the replay; planted by hand, the same classes pass with it (scratchpad replay-attrib): the replay's one failure was one of the two cases that flaked at the time, A_Retry_Delay_From_The_Only_Name_Server_Is_Waited_Out_There and An_Error_Holds_Back_Every_Subscription_To_That_Server_For_Its_Retry_Delay (#141)	0
+DNS/Client/DNSPushWatcher.cs	1015	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	890	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	719	logical-or-to-and	SURVIVED-ON-REPLAY		1
+DNS/Client/DNSPushClient.cs	1361	le-to-less	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1019	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	908	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	731	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1367	less-to-less-or-equal	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1022	true-to-false	KILLED-ON-REPLAY	Client: 2 of 43 failed; planted by hand: A_Name_Server_After_One_That_Accepts_Is_Not_Asked, Before_The_First_Push_What_Was_Polled_Is_No_Push_Answer	0
+DNS/Client/DNSStreamDSO.cs	929	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSDelegatedDSO.cs	755	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1411	less-to-less-or-equal	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1034	logical-and-to-or	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	946	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1417	le-to-less	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1034	less-to-less-or-equal	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	957	logical-and-to-or	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1424	less-to-less-or-equal	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1037	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1123	true-to-false	KILLED-ON-REPLAY	Client: 1 of 122 failed; planted by hand: A_Push_After_Unsubscribe_Resets_The_Inactivity_Timer	0
+DNS/Client/DNSPushClient.cs	1440	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1042	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1196	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1468	logical-and-to-or	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1046	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1222	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1468	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1047	true-to-false	KILLED-ON-REPLAY	Client: 2 of 43 failed; planted by hand: Where_The_Connection_For_Queries_Takes_No_DSO_The_Push_Port_Is_Dialled(11), Where_The_Connection_For_Queries_Takes_No_DSO_The_Push_Port_Is_Dialled(4)	0
+DNS/Client/DNSStreamDSO.cs	1302	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1511	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1055	logical-or-to-and	KILLED-ON-REPLAY	Client: 1 of 43 failed; planted by hand: With_SubscribeOnlyAt_No_Push_Server_Of_The_Zone_Is_Looked_For	0
+DNS/Client/DNSStreamDSO.cs	1388	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1518	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1058	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1459	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1553	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1069	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1491	equality-to-inequality	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushClient.cs	1580	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1073	equality-to-inequality	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1514	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1073	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1528	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1074	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1565	less-to-less-or-equal	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1085	less-to-less-or-equal	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1583	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1093	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1583	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1105	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1675	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1113	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1698	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1120	false-to-true	TIMED-OUT	Client was still running after 477 s	0
+DNS/Client/DNSStreamDSO.cs	1704	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1147	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1705	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1149	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1723	equality-to-inequality	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1153	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1726	equality-to-inequality	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1156	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1760	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1158	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1765	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1162	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1765	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1177	true-to-false	KILLED-ON-REPLAY	Client: 1 of 43 failed; planted by hand: A_Push_That_Takes_The_Last_Record_Away_Empties_The_Watch	0
+DNS/Client/DNSStreamDSO.cs	1766	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1188	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1776	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1200	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1780	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1201	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1787	equality-to-inequality	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1204	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1799	equality-to-inequality	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1235	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1816	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1238	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1822	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1263	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1823	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1265	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	1868	less-to-less-or-equal	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1294	less-to-less-or-equal	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	2000	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1313	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSStreamDSO.cs	2022	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1391	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1520	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1526	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1531	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1534	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1558	logical-and-to-or	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1558	equality-to-inequality	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1559	equality-to-inequality	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1562	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1565	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1565	false-to-true	SURVIVED-ON-REPLAY		1
+DNS/Client/DNSPushWatcher.cs	1570	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1574	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1575	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1594	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1616	false-to-true	SURVIVED-ON-REPLAY	Client: 1 of 43 failed in the replay; planted by hand, the same classes pass with it (scratchpad replay-attrib): the replay's one failure was one of the two cases that flaked at the time, A_Retry_Delay_From_The_Only_Name_Server_Is_Waited_Out_There and An_Error_Holds_Back_Every_Subscription_To_That_Server_For_Its_Retry_Delay (#141)	0
+DNS/Client/DNSPushWatcher.cs	1636	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1699	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1726	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1727	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1744	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1827	equality-to-inequality	KILLED-ON-REPLAY	Client: 1 of 43 failed; planted by hand: A_Subscription_Turned_Down_When_It_Comes_Again_Goes_To_The_Next_Name_Server	0
+DNS/Client/DNSPushWatcher.cs	1829	inequality-to-equality	KILLED-ON-REPLAY	Client: 1 of 43 failed; planted by hand: A_Subscription_Turned_Down_When_It_Comes_Again_Goes_To_The_Next_Name_Server	0
+DNS/Client/DNSPushWatcher.cs	1842	less-to-less-or-equal	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1880	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1884	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1892	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1910	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1937	logical-or-to-and	KILLED-ON-REPLAY	Client: 1 of 43 failed; planted by hand: Before_The_First_Push_What_Was_Polled_Is_No_Push_Answer	0
+DNS/Client/DNSPushWatcher.cs	1963	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	1966	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	2016	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	2028	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Client/DNSPushWatcher.cs	2029	false-to-true	SURVIVED-ON-REPLAY		0

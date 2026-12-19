@@ -735,6 +735,15 @@ buffer until the client hangs up. Apple's own client writes them separately.
 `interop/mdnsresponder` holds the patch, and the script that builds the proxy
 with it.
 
+The mutation sweep measured DSO and DNS Push again at `258364b4` (MUTATION.md,
+*Measured again at `258364b4`*). It covered the server's and the client's
+files, now with the carried session, finding 117's hold, and the subscriptions
+at name servers. The server had 33 real gaps and the client 134. The cases
+written since kill 7 and 19 of them, and 11 and 59 are equivalent. 15 and 56
+stay open. Most of them are races that no test can hold open. The ends of the
+client's carrier, `DNSDelegatedDSO`, can still get cases. No test changed with
+the sweep.
+
 The sixth case at the name servers is green now as well. Hermod `7ae7d113` no
 longer waits out a Retry Delay at the name server that sent it. The push client
 marks the subscriptions of a session the server ended with one, and the watcher

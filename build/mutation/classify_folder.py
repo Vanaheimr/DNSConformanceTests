@@ -154,11 +154,21 @@ def main():
     # sweep_folder.py) has the first pass as the verdict for the others: no
     # other project constructs what those files hold, so a survivor of its own
     # judge has survived everywhere it can be seen.
+    #
+    # Unless pass 2 judged that file after all. A block with judge_classes ran
+    # its whole judge project in pass 2, every file, before the wide bench took
+    # the wide_only ones (sweep_wide_folder.py, "partial"): there pass 2 has a
+    # verdict of its own for every survivor, and pass 1's SURVIVED must not
+    # override it. dso-client's DNSPushClient.cs:857 was KILLED-ELSEWHERE in
+    # pass 2 and came back here as a survivor from pass 1.
     wide_only = BLOCKS[name].get("wide_only")
     if wide_only:
-        first = os.path.join(HERE, "results", "%s-pass1.tsv" % name)
+        first     = os.path.join(HERE, "results", "%s-pass1.tsv" % name)
+        judged    = {tuple(p[0:3]) + ((p[5] if len(p) >= 6 else ""),) for p in entries}
         for line in io.open(first, encoding="utf-8"):
             p = line.rstrip("\n").split("\t")
+            if tuple(p[0:3]) + ((p[5] if len(p) >= 6 else ""),) in judged:
+                continue
             if len(p) >= 4 and p[0] not in wide_only:
                 if p[3] == "SURVIVED":
                     entries.append([p[0], p[1], p[2], "SURVIVED-EVERYWHERE"] + p[4:])

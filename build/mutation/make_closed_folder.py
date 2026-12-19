@@ -1998,59 +1998,56 @@ DSO_WIRE_SUPERSEDED = {}
 
 # ---------------------------------------------------------------- dso-server
 #
-# DNSStreamSession.cs and DNSPushSession.cs in DNS/Server, with the Server
-# project as judge, at 1cbbfbc2.
+# DNSStreamSession.cs, DNSPushSession.cs and DNSDelegatedDSOSession.cs in
+# DNS/Server, with the Server project as judge, measured again at 258364b4
+# (the sweep at 1cbbfbc2 is kept in results/dso-server-1cbbfbc2/). Pass 1
+# asked DsoServerTests, DnsPushServerTests and DnsPushOverADelegateServerTests.
 #
-# 98 mutants, 13 not viable. 23 die in pass 1 and none in pass 2; 62 survive
-# everywhere, 23 of them host-only. The tests written for the 39 real gaps
-# were replayed against them with DsoServerTests and DnsPushServerTests
-# (results/dso-server-replay.tsv): 22 fail. Two rows the replay recorded as
-# killed, 629 and 718, were killed by a test that lost a race of its own -
-# The_Initial_Push_Counts_Against_The_Changes_That_May_Wait(one more than may
-# wait) read a SUBSCRIBE response that a TCP RST may discard - and are
-# corrected to survived, the measured file beside them. Of the 17 survivors,
-# 11 are equivalent and below, and six are open:
+# 170 mutants, 26 not viable. 66 die in pass 1. Pass 2 asks the whole Server
+# project about the 78 survivors and kills none: its one kill,
+# DNSDelegatedDSOSession 210, was a Client test lost to the machine's load and
+# is corrected to survived, the measured file beside it. Of the 78, 44 are
+# host-only and one noise. The 33 real gaps were replayed against the classes
+# that had grown since, DnsPushOverADelegateServerTests and
+# DnsPushProxyAndLimitsTests (results/dso-server-replay.tsv): 7 fail, each
+# planted again by hand and the failing test named in its row. 11 are
+# equivalent, carried from 1cbbfbc2 where the line is the same; their reasons
+# keep that revision's line numbers in parentheses. Open are 15:
 #
-#   DNSPushSession   318  Ended = true, which only a dispose racing a zone change sees
-#   DNSPushSession   352  the early queue, which fills only while a write is blocked
-#   DNSStreamSession 204  TCPReadTimeout > 0, an option no RFC gives a meaning
-#   DNSStreamSession 223  busy = true while a message is handled, with no seam
-#   DNSStreamSession 331  !Established || Busy, with no seam either
-#   DNSStreamSession 844  the RetryDelaySent half of the guard (occurrence 1)
+#   DNSDelegatedDSOSession  94, 95, 96   the Duplex's CanRead, CanSeek, CanWrite,
+#                                        which no reader of the carried session
+#                                        is known to ask - not yet shown
+#   DNSDelegatedDSOSession  391, 430     current == Served, a session replaced
+#                                        while its end is handled
+#   DNSDelegatedDSOSession  467, 618     Closed and disposed flags, which only a
+#                                        second close or a dispose racing it sees
+#   DNSPushSession          291          Opened = true
+#   DNSPushSession          343          Ended = true, which only a dispose
+#                                        racing a zone change sees
+#   DNSPushSession          397          the early queue, which fills only while
+#                                        a write is blocked
+#   DNSStreamSession        217          TCPReadTimeout > 0, an option no RFC
+#                                        gives a meaning
+#   DNSStreamSession        236          busy = true while a message is handled,
+#                                        with no seam
+#   DNSStreamSession        344          !Established || Busy, with no seam either
+#   DNSStreamSession        798 (||)     a SUBSCRIBE for type ANY outside the zone
+#   DNSStreamSession        936 (||)     the RetryDelaySent half of the guard
 
 DSO_SERVER_KILLED = {
 
-    # What a subscription matches (RFC 8765 section 6.3.1): a CNAME belongs to
-    # a subscription of any type, a subscription of class ANY gets the records
-    # of the name, and a DS at a delegation is the parent's to subscribe to,
-    # which the zone lookup of a SUBSCRIBE finds only when it asks for the type
-    # subscribed (739). A_CNAME_Belongs_To_A_Subscription_Of_Any_Type,
-    # A_Subscription_Of_Class_ANY_Gets_The_Records_Of_The_Name and
-    # A_DS_At_A_Delegation_Is_The_Parents_To_Subscribe_To.
-    "what-a-subscription-matches": {
-        "DNS/Server/DNSPushSession.cs":   {206, 207},
-        "DNS/Server/DNSStreamSession.cs": {739},
+    # DNS Push over a delegate, server side (DnsPushOverADelegateServerTests): a message
+    # that is no DSO request is not carried, a request without a TLV is the server's to
+    # answer, a server that stops tells its carried sessions with a Retry Delay, and a
+    # PUSH is tried as often as PushAttempts says.
+    "the-carrier-on-the-server": {
+        "DNS/Server/DNSDelegatedDSOSession.cs": {(210, 'logical-or-to-and', 0), (210, 'logical-or-to-and', 1), (210, 'logical-or-to-and', 2), (210, 'less-to-less-or-equal'), (386, 'true-to-false'), (531, 'less-to-less-or-equal')},
     },
 
-    # What goes into a PUSH (section 6.3.1): a PUSH of exactly 16 382 octets is
-    # sent, alone and after a smaller change; a record too large for any PUSH
-    # makes no empty one; owner names are compressed; a record added, removed
-    # and added again is pushed each time; the initial PUSH counts against the
-    # changes that may wait.
-    "what-goes-into-a-push": {
-        "DNS/Server/DNSPushSession.cs": {391, 442, 530, 541, 551, 567, 600},
-    },
-
-    # What keeps a session active (RFC 8490 sections 6.3, 6.4.1 and 7.1):
-    # Keepalives alone do not; any other DSO message does, whether it is
-    # answered DSOTYPENI or FORMERR, a SUBSCRIBE answered REFUSED or an
-    # UNSUBSCRIBE of nothing; after its last UNSUBSCRIBE a session can be
-    # inactive again; a subscribed session that sends nothing is aborted after
-    # twice the keepalive interval (section 6.5.2); and an established session
-    # is not held to the read timeout of a plain stream.
-    "what-keeps-a-session-active": {
-        "DNS/Server/DNSPushSession.cs":   {310},
-        "DNS/Server/DNSStreamSession.cs": {200, 287, 340, 531, 550, 586, 593, 609, 668},
+    # The push proxy (DnsPushProxyAndLimitsTests, the parallel session's): a hundred
+    # subscribers of a name upstream are one query per TTL, and all get its change.
+    "the-proxy": {
+        "DNS/Server/DNSStreamSession.cs": {(798, 'equality-to-inequality')},
     },
 
 }
@@ -2059,53 +2056,66 @@ DSO_SERVER_EQUIVALENT = {
 
     "DNS/Server/DNSPushSession.cs": {
 
-        275: "Zone.Records.Count >= 0, queueing the initial batch of a name without records "
-             "as well. The batch carries no change, and PushMessages makes no PUSH of no "
-             "change (541)",
+        (299, 'greater-to-ge'): "Zone.Records.Count >= 0, queueing the initial batch of a "
+                                "name without records as well. The batch carries no "
+                                "change, and PushMessages makes no PUSH of no change "
+                                "(541)",
 
-        304: "End's return false read as true for a MESSAGE ID that is no subscription. "
-             "Its one caller, the session's UNSUBSCRIBE, then recounts its long-lived "
-             "operations, which an UNSUBSCRIBE of nothing did not change",
+        (328, 'false-to-true'): "End's return false read as true for a MESSAGE ID that is "
+                                "no subscription. Its one caller, the session's "
+                                "UNSUBSCRIBE, then recounts its long-lived operations, "
+                                "which an UNSUBSCRIBE of nothing did not change",
 
-        387: "signalled = false, so every Enqueue releases the writer instead of the first "
-             "since it last ran. The writer drains the whole queue at each wake, and the "
-             "extra wakes find it empty",
+        (432, 'true-to-false'): "signalled = false, so every Enqueue releases the writer "
+                                "instead of the first since it last ran. The writer "
+                                "drains the whole queue at each wake, and the extra wakes "
+                                "find it empty",
 
-        449: "A removal remembered as (false, identity), the key of an addition. It only "
-             "differs when one revision both removes and adds the same identity, and the "
-             "zone never reports that: DNSZoneRecordIdentity leaves the TTL out, and a "
-             "changed TTL comes as an addition alone",
+        (494, 'true-to-false'): "A removal remembered as (false, identity), the key of an "
+                                "addition. It only differs when one revision both removes "
+                                "and adds the same identity, and the zone never reports "
+                                "that: DNSZoneRecordIdentity leaves the TTL out, and a "
+                                "changed TTL comes as an addition alone",
 
-        453: "An addition remembered as (true, identity), the key of a removal: 449 the "
-             "other way round",
+        (498, 'false-to-true'): "An addition remembered as (true, identity), the key of a "
+                                "removal: 449 the other way round",
 
-        629: "ended = false in DisposeAsync. Every subscription is ended right after, and "
-             "the writer's sends were cancelled with the session before, so what a zone "
-             "change could still queue in between is never written",
+        (674, 'true-to-false'): "ended = false in DisposeAsync. Every subscription is "
+                                "ended right after, and the writer's sends were cancelled "
+                                "with the session before, so what a zone change could "
+                                "still queue in between is never written",
 
     },
 
     "DNS/Server/DNSStreamSession.cs": {
 
-        345: "at <= deadline.At, the keepalive deadline taken on a tie with the inactivity "
-             "one. Same instant, same abort; only the reason in the log differs",
+        (358, 'less-to-less-or-equal'): "at <= deadline.At, the keepalive deadline taken "
+                                        "on a tie with the inactivity one. Same instant, "
+                                        "same abort; only the reason in the log differs",
 
-        410: "Environment.TickCount64 <= deadline.At: the abort comes one tick later",
+        (423, 'less-to-less-or-equal'): "Environment.TickCount64 <= deadline.At: the "
+                                        "abort comes one tick later",
 
-        718: "push is null && pushSource is null. The constructor sets push exactly when "
-             "pushSource is not null, so the two are null together or not at all",
+        (734, 'logical-or-to-and'): "push is null && pushSource is null. The constructor "
+                                    "sets push exactly when pushSource is not null, so "
+                                    "the two are null together or not at all",
 
-        740: "subscribe.Class != ANY ? IN : Class, the class of the zone lookup a "
-             "SUBSCRIBE makes: IN for every class but ANY, and ANY for ANY. The store "
-             "reads the class only where it picks the records, Found against NoData "
-             "(InMemoryDNSZone.SelectByType), and the handler reads nothing of the "
-             "answer but NotAuthoritative and Referral, which come from the zones and "
-             "the delegations alone",
+        (769, 'equality-to-inequality'): "subscribe.Class != ANY ? IN : Class, the class "
+                                         "of the zone lookup a SUBSCRIBE makes: IN for "
+                                         "every class but ANY, and ANY for ANY. The store "
+                                         "reads the class only where it picks the "
+                                         "records, Found against NoData "
+                                         "(InMemoryDNSZone.SelectByType), and the handler "
+                                         "reads nothing of the answer but "
+                                         "NotAuthoritative and Referral, which come from "
+                                         "the zones and the delegations alone",
 
-        (844, "logical-or-to-and", 0): "!IsEstablished && RetryDelaySent || Ended, which "
-             "for an established session drops only the RetryDelaySent guard. "
-             "SendRetryDelayAsync has one caller, EndDSOSessionsAsync, which passes the "
-             "established sessions once each when the server stops",
+        (936, 'logical-or-to-and', 0): "!IsEstablished && RetryDelaySent || Ended, which "
+                                       "for an established session drops only the "
+                                       "RetryDelaySent guard. SendRetryDelayAsync has one "
+                                       "caller, EndDSOSessionsAsync, which passes the "
+                                       "established sessions once each when the server "
+                                       "stops",
 
     },
 
@@ -2116,290 +2126,336 @@ DSO_SERVER_SUPERSEDED = {}
 
 # ---------------------------------------------------------------- dso-client
 #
-# DNSStreamDSO.cs, DSOEstablishment.cs, DNSPushClient.cs, DNSPushDiscovery.cs
-# and DNSPushWatcher.cs in DNS/Client, with the Client project as judge, at
-# 1cbbfbc2. Pass 2 asked the Server and SecureTransports projects about
-# DNSStreamDSO and DSOEstablishment only: nothing else constructs the other
-# three, and sweep_folder.py says why.
+# DNSStreamDSO.cs, DSOEstablishment.cs, DNSPushClient.cs, DNSPushDiscovery.cs,
+# DNSPushWatcher.cs, DNSDelegatedDSO.cs and DNSSubscribeHold.cs in DNS/Client,
+# with the Client project as judge, measured again at 258364b4 (the sweep at
+# 1cbbfbc2 is kept in results/dso-client-1cbbfbc2/). Pass 1 asked DsoClientTests,
+# DnsPushClientTests, DnsPushDiscoveryTests, DnsPushOverADelegateClientTests and
+# DnsPushAtTheNameServersTests. Pass 2 asked the whole Client project about every
+# survivor, and the Server and SecureTransports projects about DNSStreamDSO and
+# DSOEstablishment.
 #
-# 464 mutants, 69 not viable. 147 die in pass 1, and two never finish there:
-# DNSPushWatcher 681 and 830 spin instead of polling, and the test class hangs
-# on tests without a deadline. Pass 2 kills none of the 88 it asks about. Of
-# the 246 survivors 65 are host-only and four noise. The tests written for the
-# 177 real gaps were replayed against the 99 the triage expected them to kill
-# (results/dso-client-replay.tsv), each file with its own test classes. 85
-# fail. Two did not, because their tests asked less than they meant to: a
-# single SERVFAIL, which DNSClient asks again after, and a cached address the
-# discovery's NODATA had already displaced. Both tests were corrected, and
-# both mutants - 337 and 879 - planted by hand against them, as were 646 and
-# 801, which lose a race they usually lose, and the two that never finished.
-# Each fails the test written for it; the replay's file says so, and what it
-# measured is beside it.
+# 620 mutants, 105 not viable. 283 die in pass 1, and two never finish there.
+# Pass 2 recorded ten kills, each "1 of 538". Planted again by hand, nine pass
+# the whole Client project and are corrected to survived, the measured file
+# beside them; DNSPushClient 857 fails
+# A_Session_Lost_During_A_Retry_Doubles_The_Backoff with its class 3 of 3 times
+# and is killed. Of the 231 left, 89 are host-only, six noise and two
+# timed out, DNSPushWatcher 931 and 1120, which hang the
+# test host when planted by hand too. The 134 real gaps were replayed against the classes
+# that had grown since (results/dso-client-replay.tsv), each file with its own:
+# 25 failed. Planted again by hand, 20 fail one named test each, and five pass:
+# each had run with DnsPushAtTheNameServersTests, whose two Retry Delay cases
+# flaked then (#141), and is corrected to survived. 59 are equivalent, 48 of
+# them carried from 1cbbfbc2 where the line is the same; their reasons keep that
+# revision's line numbers in parentheses. Open are 56:
 #
-# One row is superseded: DNSStreamDSO 1842, the guard that held back a second
-# Keepalive while one was unanswered. RFC 8490 section 6.5.1 ("at any time ...
-# elapses without any DNS messages being sent or received") asks for that
-# second one, and that was finding 116. fd6bc3c1 fixed it by taking the guard
-# away, and the line it was on is gone.
-#
-# Open are 34:
-#
-#   DNSStreamDSO   502, 709   a write that throws after its message was built
-#   DNSStreamDSO   589, 696, 1681, 1795, 595, 702, 1687, 1801, 1485
-#                              a session whose connection was replaced, or a
-#                              cancel, between the callback and the write
-#   DNSStreamDSO   1739, 1744 (||), 1745, 1778
-#                              CloseIdle against activity in the same instant
-#   DNSStreamDSO   527 (||)    a joiner that wakes after its session ended,
-#                              when a server Keepalive changed the timeouts
-#   DNSStreamDSO   734 (occ 0) EndLongLived with no session, or another one:
-#                              an UNSUBSCRIBE racing the session's end
-#   DNSPushClient  639, 759, 818, 1032   the attempt's windows, races all
-#   DNSPushDiscovery 144, 145  a stale SOA without an enclosing one
-#   DNSPushWatcher 646 (&& x2), 782, 805, 883, 1098 (x2), 1100, 1198 (||),
-#                  1219, 1222  see MUTATION.md, The result: DSO and DNS Push
+#   DNSStreamDSO   508, 715       a write that throws after its message was built
+#   DNSStreamDSO   595, 601, 702, 708, 1491, 1698, 1704, 1816, 1822
+#                                 a session whose connection was replaced, or a
+#                                 cancel, between the callback and the write
+#   DNSStreamDSO   1760, 1765 (||), 1766, 1799
+#                                 CloseIdle against activity in the same instant
+#   DNSStreamDSO   1723           LastMessage restored after a write that did not
+#                                 go out, on a session that is dead either way
+#   DNSStreamDSO   533 (&&)       a joiner that wakes after its session ended
+#   DNSStreamDSO   740 (||)       EndLongLived with no session, or another one
+#   DNSPushClient  662, 790, 1071 the attempt's windows, races all
+#   DNSPushDiscovery 144, 145     a SOA query that times out or is stale ends the
+#                                 zone search: Hermod's documented choice, which
+#                                 RFC 8765 section 6.1 does not decide
+#   DNSDelegatedDSO 275, 300, 450, 542, 548, 549, 654, 674
+#                                 the carrier's ends: a disconnect, a request no
+#                                 answer comes to within its time, the queue of
+#                                 an ended connection, a carrier that throws -
+#                                 candidates for tests
+#   DNSDelegatedDSO 460, 487, 488 an end between the waiter's result and the lock
+#   DNSDelegatedDSO 566, 625, 755 what is dropped or ended on dispose
+#   DNSDelegatedDSO 719 (|| x2)   MESSAGE IDs, which differ only once 65,535 have
+#                                 wrapped onto one still in use
+#   DNSPushWatcher 1034 (&&)      the push port held back by a Retry Delay, the
+#                                 twin of 1007 that no case reaches yet
+#   DNSPushWatcher 1073 (==), 1526, 1531, 1534, 1558 (&&, ==), 1559, 1562, 1570,
+#                  1574, 1575     DANE for a discovered push server
+#   DNSPushWatcher 1149, 1265     catch filters: a cancellation not of the
+#                                 watch's own token
+#   DNSPushWatcher 1158           a SUBSCRIBE that throws, told as taken
+#   DNSPushWatcher 1963, 1966     the AA and RA bits of the answer made from
+#                                 pushed records, which no RFC sets
 
 DSO_CLIENT_KILLED = {
 
-    # DNSStreamDSO, the client's DSO session, asked by DsoClientTests against a
-    # server the test plays. Two callers at once share one Keepalive and its
-    # outcome; asking again reports the timeouts in force; a server that drops
-    # the connection or never answers the Keepalive (section 5.1.1, 30 s) is
-    # marked as not supporting DSO; after NOTIMP an edns-tcp-keepalive of zero
-    # closes the connection (RFC 7828 section 3.2.2); a request with counts
-    # gets FORMERR (section 5.4); a query on a session is answered and the
-    # session goes on, and is not inactive while it is outstanding (section
-    # 6.3); a Keepalive from the server does not keep a session active, an
-    # unknown request does; an inactivity timeout that has already elapsed
-    # closes the session at once (section 7.1.1); the timeouts of a later
-    # Keepalive's response are kept (section 7.1); a Keepalive exchange is no
-    # activity, and a query defers the Keepalive (section 6.5.1).
-    "sessions-asked-for-and-kept": {
-        "DNS/Client/DNSStreamDSO.cs": {447, (527, "equality-to-inequality"), 803, 837, 901,
-                                       996, 1101, 1188, 1365, 1409, 1413, 1624, 1670,
-                                       1697, (1861, "logical-or-to-and", 0), 1921},
+    # DNS Push at the client's own name servers (DnsPushAtTheNameServersTests, #139 and #140):
+    # a refused name subscribed again after its Retry Delay, a name server no longer to
+    # take subscriptions let go of, SubscribeOnlyAt, the push port dialled where the
+    # connection for queries takes no DSO, a later name server not asked, a subscription
+    # turned down when it comes again moved on, a PUSH that empties the watch, and what
+    # was polled is no push answer before the first PUSH.
+    "the-name-servers": {
+        "DNS/Client/DNSPushWatcher.cs": {(864, 'false-to-true'), (870, 'logical-or-to-and'), (896, 'logical-and-to-or'), (1002, 'false-to-true'), (1007, 'logical-and-to-or'), (1022, 'true-to-false'), (1047, 'true-to-false'), (1055, 'logical-or-to-and'), (1177, 'true-to-false'), (1827, 'equality-to-inequality'), (1829, 'inequality-to-equality'), (1937, 'logical-or-to-and')},
     },
 
-    # The long-lived operations of section 6.3, asked through DNSPushClient:
-    # a subscription keeps its session active until it is unsubscribed, a
-    # refused one does not, a SUBSCRIBE awaiting its response keeps the session
-    # active and does not hold back the Keepalive; without a session a
-    # RECONFIRM is not sent, and a RECONFIRM resets the inactivity timer.
-    "subscriptions-keep-a-session-busy": {
-        "DNS/Client/DNSStreamDSO.cs": {682, 714, (734, "equality-to-inequality"),
-                                       (734, "inequality-to-equality"), 961, 962,
-                                       (1861, "logical-or-to-and", 1), (1861, "false-to-true"),
-                                       1862},
+    # DNS Push over a delegate, client side (DnsPushOverADelegateClientTests, #140): an
+    # unreadable message, and a unidirectional message with an unrecognized Primary TLV,
+    # handed in through the carrier end the session, and the server is told of the
+    # subscriptions it had accepted (RFC 8490 sections 5.3.1 and 5.4.5).
+    "the-carrier-on-the-client": {
+        "DNS/Client/DNSDelegatedDSO.cs": {(311, 'true-to-false'), (312, 'false-to-true'), (358, 'true-to-false'), (359, 'false-to-true'), (463, 'logical-and-to-or')},
     },
 
-    # Subscribing again (RFC 8765 section 6.2): a SUBSCRIBE cancelled in flight
-    # is unsubscribed when it is accepted; a lost session is subscribed again
-    # after the initial backoff, and a session lost during a retry doubles it;
-    # a subscription keeps its session from going idle.
-    "subscribing-again": {
-        "DNS/Client/DNSPushClient.cs": {708, 738, 739, 846, (967, "inequality-to-equality"), 976},
-    },
-
-    # What a PUSH does (section 6.3.1): changes for another name, type or class
-    # are ignored and the rest applied; a collective removal of one type leaves
-    # the others; a TTL of no meaning is ignored; a new TTL is a change; a slow
-    # handler does not hold up the session; records age out by their TTL once
-    # the session is gone.
-    "pushes-applied": {
-        "DNS/Client/DNSPushClient.cs": {276, 521, 1061, 1093, 1094, (1111, "logical-or-to-and"),
-                                        1239, (1328, "logical-or-to-and"),
-                                        (1372, "logical-or-to-and"), 1454},
-    },
-
-    # A PUSH that cannot be read ends the session (RFC 8490 section 5.3.1): an
-    # owner name pointing past the message, a change cut short in its fixed
-    # fields, an RDLEN past the end, an A record of three octets and of five.
-    # Five new FatalPushes cases.
-    "pushes-that-cannot-be-read": {
-        "DNS/Client/DNSPushClient.cs": {1201, 1209, 1221, 1275, 1278, 1281},
-    },
-
-    # Disposing a push client twice does no harm, and a disposed one lets go of
-    # its DNS client.
-    "the-push-clients-lifetime": {
-        "DNS/Client/DNSPushClient.cs": {1483, 1503},
-    },
-
-    # DNSPushWatcher answers its DNS client from the push: queries for a pushed
-    # name are answered from it, with the header of an answer made here, and
-    # neither an alias nor a name without records is.
-    "answered-from-the-push": {
-        "DNS/Client/DNSPushWatcher.cs": {497, 659, (1177, "equality-to-inequality"),
-                                         (1177, "logical-or-to-and"), 1178, 1184, 1187,
-                                         (1198, "inequality-to-equality"), 1199, 1203, 1211,
-                                         1212, 1217, 1220, 1227, 1228, 1233},
-    },
-
-    # Polling where no push server takes the subscription (section 6.8):
-    # without a zone or a push server the records are asked for; a poll asks
-    # the resolver, not the client's cache; only real changes are reported and
-    # a record gone is removed; a poll keeps only the watched name, class and
-    # type and a CNAME; a stale answer is no answer.
-    "polling": {
-        "DNS/Client/DNSPushWatcher.cs": {303, 337, 752, 879, 889, 890,
-                                         899, 900, 901, 906},
-    },
-
-    # A server that can be reached again takes over, and the polled records
-    # stay until its first PUSH ("this allows a client that is polling to
-    # return to using DNS Push Notifications"). 646 and 801 lose a race they
-    # usually lose, and were planted by hand: two runs of two fail each.
-    "the-takeover": {
-        "DNS/Client/DNSPushWatcher.cs": {(646, "equality-to-inequality"),
-                                         (765, "logical-and-to-or"), 801},
-    },
-
-    # Ending one of two watches keeps the session for the other; disposing an
-    # ended watch again leaves its successor alone; a disposed watcher takes no
-    # watch.
-    "the-watchers-lifetime": {
-        "DNS/Client/DNSPushWatcher.cs": {1030, 1138, 1257},
+    # The inactivity timer of a client's DSO session (DsoClientTests, #140): it runs from
+    # the answer, not from the query, and a PUSH after the UNSUBSCRIBE resets it
+    # (RFC 8490 sections 6.2 and 6.4.1).
+    "what-keeps-a-session-active": {
+        "DNS/Client/DNSStreamDSO.cs": {(882, 'true-to-false'), (1123, 'true-to-false')},
     },
 
 }
 
 DSO_CLIENT_EQUIVALENT = {
 
-    "DNS/Client/DNSStreamDSO.cs": {
+    "DNS/Client/DNSDelegatedDSO.cs": {
 
-        416:  "retryNotBefore >= now: a Retry Delay that ends on this very tick still bars "
-              "the session for that one tick",
-        419:  "notSupportedUntil >= now, 416's tick for the not-supported mark",
-        763:  "retryNotBefore >= TickCount64 in Bars, 416's tick once more",
-        1382: "delay >= NotSupportedPeriod: on a tie both choices are the same period",
-        1559: "now <= EstablishDeadline: NoResponse one tick later",
-        (1577, "greater-to-ge"): "At >= now: a due action waits one more tick",
-        (1744, "greater-to-ge"): "At >= now in the close's predicate: one tick",
-        1849: "at <= next.At: on a tie the keepalive is chosen over the close or the check "
-              "due at the same instant. A close that is due rearms the timer and is taken "
-              "at the next firing, a check finds the same keepalive due",
-        1982: "left >= 0 in ToDateTime: on the tick the mark ends it reports that tick "
-              "instead of none",
+        (277, 'false-to-true'): "End(null, Unsubscribe: true) at Disconnected: connected "
+                                "is set false first, and End sends its UNSUBSCRIBEs only "
+                                "while connected, so nothing goes out either way",
 
-        (1577, "logical-or-to-and"): "At > now && Action == Check, which acts on any action "
-              "that is not yet due. Every Arm is computed from Next() at the time, and the "
-              "timer does not fire before its due time, so an action reaches OnTimer only "
-              "once it is due",
+        (384, 'greater-to-ge'): "retryNotBefore >= now, DNSStreamDSO.cs:422's tick for "
+                                "the carried session",
 
-        608:  "Touch(Activity: false) after a request was written. The request is pending "
-              "until its response, which keeps the session busy and touches it with "
-              "activity; LastMessage is set either way",
-        645:  "No Reschedule in Withdraw. Withdraw follows a write that failed, which it "
-              "does only when the connection is gone, and its reader then ends the session",
-        (734, "logical-or-to-and", 1): "session.Connection != Connection && LongLived == 0: "
-              "it differs only for a call on the session's own connection with LongLived "
-              "at zero, and EndLongLived is called only after a SUBSCRIBE that was counted",
-        804:  "Touch(Activity: false) when a query is sent. The query keeps the session busy "
-              "until its answer, which touches it with activity, or until it gives up; and "
-              "the check timer, armed from the send, finds the close due at the same "
-              "firing either way",
-        876:  "Touch(Activity: false) when an answer arrives. The answer is offered here "
-              "before its query is withdrawn, so the session is still busy, and the check "
-              "that follows is armed from the answer - the instant the close is due in "
-              "the original as well",
-        884:  "return false after a DSO message was handled, offering it to the queries "
-              "as well. The only DSO messages whose MESSAGE ID a query could have are a "
-              "server's requests, QR=0, and no query accepts a message with QR=0",
-        951:  "MessageId == EstablishingId || State == Establishing. While the session is "
-              "Establishing the establishing Keepalive is the only request pending, and "
-              "once it is Established that ID is no longer pending",
-        1117: "Touch(Activity: false) for a PUSH. A PUSH comes only while a subscription "
-              "is active, which keeps the session busy, and the last UNSUBSCRIBE sets "
-              "LastActivity itself (EndLongLived)",
-        1216: "Acceptable's return false read as true after Fatal. Fatal has ended the "
-              "session, and Apply and HandleResponse stop at session != Session",
-        1453: "Ended = false, so a second Stop would raise SessionEnded again. Every path "
-              "into Stop sets session to null first under the lock, so Stop runs once "
-              "per session",
-        1508: "ended = false before the read loop, so a reader that throws does not end "
-              "the session. ReadWhileAsync throws only when the lifetime is cancelled, "
-              "in Dispose, which ends the session itself",
-        1665: "session != Session && State != Established in SendKeepaliveAsync. A timer "
-              "of a session that is no longer current goes on to the write, whose "
-              "callback returns null for it",
-        1705: "No rearm after a Keepalive that could not be written. The write fails only "
-              "when the connection is gone, and its reader ends the session",
-        1759: "closed = true when CloseGracefullyOf throws. It throws only after the "
-              "client is disposed, when the stream lock is",
-        1766: "session != Session after a close. The predicate has set session to null "
-              "already, so both read nothing",
-        1887: "Touch reschedules only when not established. OnTimer recomputes Next() at "
-              "every firing, and a touch only ever moves a due time later, so the timer "
-              "that is armed fires early and rearms",
-        2004: "disposed = false in Dispose. DNSTCPClient keeps its own disposed flag and "
-              "checks it before every call into its DSO half",
+        (387, 'greater-to-ge'): "notSupportedUntil >= now, DNSStreamDSO.cs:425's tick for "
+                                "the carried session",
+
+        (731, 'greater-to-ge'): "tick >= TickCount64: a delay that ends on this very tick "
+                                "is still running for it",
 
     },
 
     "DNS/Client/DNSPushClient.cs": {
 
-        520:  "SingleReader = false: the dispatcher is the channel's only reader, and the "
-              "flag is a hint for its implementation",
-        852:  "A server's delay >= the backoff: on a tie the wait is the same",
-        857:  "notBefore - now >= wait: on a tie the same value is assigned",
-        874:  "A >= B in Later: on a tie the same instant",
-        (967, "logical-or-to-and"): "It lets through only subscriptions that are "
-              "Subscribing with no connection yet: attempts waiting on a session still "
-              "being established, which get the same wait from their own failed "
-              "establishment - the not-supported mark was set before Stop",
-        (1111, "greater-to-ge", 0): "Added.Count >= 0: a subscription is in the change "
-              "list only after a change was added to one of its two lists, so the guard "
-              "is true either way",
-        (1111, "greater-to-ge", 1): "Removed.Count >= 0, for the same reason",
-        1156: "Wire.Length <= 16: a PUSH of sixteen octets has a TLV of length 0, which "
-              "is refused as a PUSH without any change in the original as well",
-        1159: "return true for a message shorter than its header and TLV header. "
-              "DSOMessage.TryParse has refused that already: only a parsed PUSH comes here",
-        1175: "return true for a TLV that runs past the message, which TryParse refuses "
-              "before",
-        1184: "The MemoryStream's publiclyVisible and writable flags. No reader on this "
-              "path asks for its buffer or writes to it",
-        1264: "The flags of 1184 on the second MemoryStream",
-        1322: "expires < now instead of <=: a record whose TTL ends on this tick goes at "
-              "the maintainer's next pass, a tick later, with the same report",
-        (1328, "less-to-less-or-equal"): "On a tie the same tick is chosen",
-        (1372, "less-to-less-or-equal"): "On a tie the same tick is chosen",
-        1378: "A retry due on this very tick is taken at the next pass, a tick later",
-        1385: "On a tie the same tick is chosen",
+        (543, 'true-to-false'): "SingleReader = false: the dispatcher is the channel's "
+                                "only reader, and the flag is a hint for its "
+                                "implementation",
+
+        (891, 'greater-to-ge'): "A server's delay >= the backoff: on a tie the wait is "
+                                "the same",
+
+        (896, 'greater-to-ge'): "notBefore - now >= wait: on a tie the same value is "
+                                "assigned",
+
+        (913, 'greater-to-ge'): "A >= B in Later: on a tie the same instant",
+
+        (1006, 'logical-or-to-and'): "It lets through only subscriptions that are "
+                                     "Subscribing with no connection yet: attempts "
+                                     "waiting on a session still being established, which "
+                                     "get the same wait from their own failed "
+                                     "establishment - the not-supported mark was set "
+                                     "before Stop",
+
+        (1150, 'greater-to-ge', 0): "Added.Count >= 0: a subscription is in the change "
+                                    "list only after a change was added to one of its two "
+                                    "lists, so the guard is true either way",
+
+        (1150, 'greater-to-ge', 1): "Removed.Count >= 0, for the same reason",
+
+        (1195, 'less-to-less-or-equal'): "Wire.Length <= 16: a PUSH of sixteen octets has "
+                                         "a TLV of length 0, which is refused as a PUSH "
+                                         "without any change in the original as well",
+
+        (1198, 'false-to-true'): "return true for a message shorter than its header and "
+                                 "TLV header. DSOMessage.TryParse has refused that "
+                                 "already: only a parsed PUSH comes here",
+
+        (1214, 'false-to-true'): "return true for a TLV that runs past the message, which "
+                                 "TryParse refuses before",
+
+        (1223, 'false-to-true'): "The MemoryStream's publiclyVisible and writable flags. "
+                                 "No reader on this path asks for its buffer or writes to "
+                                 "it",
+
+        (1223, 'true-to-false'): "The MemoryStream's publiclyVisible and writable flags. "
+                                 "No reader on this path asks for its buffer or writes to "
+                                 "it",
+
+        (1303, 'false-to-true'): "The flags of 1184 on the second MemoryStream",
+
+        (1303, 'true-to-false'): "The flags of 1184 on the second MemoryStream",
+
+        (1361, 'le-to-less'): "expires < now instead of <=: a record whose TTL ends on "
+                              "this tick goes at the maintainer's next pass, a tick "
+                              "later, with the same report",
+
+        (1367, 'less-to-less-or-equal'): "On a tie the same tick is chosen",
+
+        (1411, 'less-to-less-or-equal'): "On a tie the same tick is chosen",
+
+        (1417, 'le-to-less'): "A retry due on this very tick is taken at the next pass, a "
+                              "tick later",
+
+        (1424, 'less-to-less-or-equal'): "On a tie the same tick is chosen",
+
+        (1468, 'greater-to-ge'): "retryAtTick >= now: the subscription that is due on "
+                                 "this very tick is set to now either way",
+
+        (1468, 'logical-and-to-or'): "retryAtTick counts only while Waiting, and Wait() "
+                                     "sets it afresh each time, so a subscription in "
+                                     "another state has none left to compare",
 
     },
 
     "DNS/Client/DNSPushDiscovery.cs": {
 
-        245:  "index <= left.Count in the weighted pick of RFC 2782: pick is never more "
-              "than the total, and running reaches the total at the last record, so the "
-              "loop breaks before index reaches the count",
+        (245, 'less-to-less-or-equal'): "index <= left.Count in the weighted pick of RFC "
+                                        "2782: pick is never more than the total, and "
+                                        "running reaches the total at the last record, so "
+                                        "the loop breaks before index reaches the count",
 
     },
 
     "DNS/Client/DNSPushWatcher.cs": {
 
-        332:  "A record that expires on the very tick of the poll",
-        (646, "greater-to-ge"): "due >= 0: one tick",
-        676:  "At the exact tick the wait is 0 ms, and the next pass polls",
-        (765, "less-to-less-or-equal"): "A retry due on this tick is tried at the next poll",
-        912:  "At equality both sides give MaximumPollInterval",
-        1113: "Zero either way",
+        (435, 'le-to-less'): "A record that expires on the very tick of the poll",
+
+        (896, 'greater-to-ge'): "due >= 0: one tick",
+
+        (1034, 'less-to-less-or-equal'): "TickCount64 <= pushNotBefore: the push port "
+                                         "held back for the millisecond its delay ends on",
+
+        (1073, 'greater-to-ge'): "SecureSRV asked for with no servers at all: it finds "
+                                 "none to vouch for, and none are tried either way",
+
+        (1085, 'less-to-less-or-equal'): "TickCount64 <= notBefore: a discovered push "
+                                         "server held back for the millisecond its delay "
+                                         "ends on",
+
+        (1294, 'less-to-less-or-equal'): "At equality both sides give MaximumPollInterval",
+
+        (1842, 'less-to-less-or-equal'): "Zero either way",
 
     },
-
-}
-
-DSO_CLIENT_SUPERSEDED = {
 
     "DNS/Client/DNSStreamDSO.cs": {
 
-        1842: "finding 116: fd6bc3c1 took the guard away, so a Keepalive left unanswered "
-              "no longer holds back the next one (RFC 8490 §6.5.1)",
+        (422, 'greater-to-ge'): "retryNotBefore >= now: a Retry Delay that ends on this "
+                                "very tick still bars the session for that one tick",
+
+        (425, 'greater-to-ge'): "notSupportedUntil >= now, 416's tick for the "
+                                "not-supported mark",
+
+        (614, 'true-to-false'): "Touch(Activity: false) after a request was written. The "
+                                "request is pending until its response, which keeps the "
+                                "session busy and touches it with activity; LastMessage "
+                                "is set either way",
+
+        (651, 'equality-to-inequality'): "No Reschedule in Withdraw. Withdraw follows a "
+                                         "write that failed, which it does only when the "
+                                         "connection is gone, and its reader then ends "
+                                         "the session",
+
+        (740, 'logical-or-to-and', 1): "session.Connection != Connection && LongLived == "
+                                       "0: it differs only for a call on the session's "
+                                       "own connection with LongLived at zero, and "
+                                       "EndLongLived is called only after a SUBSCRIBE "
+                                       "that was counted",
+
+        (769, 'greater-to-ge'): "retryNotBefore >= TickCount64 in Bars, 416's tick once "
+                                "more",
+
+        (810, 'true-to-false'): "Touch(Activity: false) when a query is sent. The query "
+                                "keeps the session busy until its answer, which touches "
+                                "it with activity, or until it gives up; and the check "
+                                "timer, armed from the send, finds the close due at the "
+                                "same firing either way",
+
+        (890, 'true-to-false'): "return false after a DSO message was handled, offering "
+                                "it to the queries as well. The only DSO messages whose "
+                                "MESSAGE ID a query could have are a server's requests, "
+                                "QR=0, and no query accepts a message with QR=0",
+
+        (957, 'logical-and-to-or'): "MessageId == EstablishingId || State == "
+                                    "Establishing. While the session is Establishing the "
+                                    "establishing Keepalive is the only request pending, "
+                                    "and once it is Established that ID is no longer "
+                                    "pending",
+
+        (1222, 'false-to-true'): "Acceptable's return false read as true after Fatal. "
+                                 "Fatal has ended the session, and Apply and "
+                                 "HandleResponse stop at session != Session",
+
+        (1388, 'greater-to-ge'): "delay >= NotSupportedPeriod: on a tie both choices are "
+                                 "the same period",
+
+        (1459, 'true-to-false'): "Ended = false, so a second Stop would raise "
+                                 "SessionEnded again. Every path into Stop sets session "
+                                 "to null first under the lock, so Stop runs once per "
+                                 "session",
+
+        (1514, 'true-to-false'): "ended = false before the read loop, so a reader that "
+                                 "throws does not end the session. ReadWhileAsync throws "
+                                 "only when the lifetime is cancelled, in Dispose, which "
+                                 "ends the session itself",
+
+        (1565, 'less-to-less-or-equal'): "now <= EstablishDeadline: NoResponse one tick "
+                                         "later",
+
+        (1583, 'greater-to-ge'): "At >= now: a due action waits one more tick",
+
+        (1583, 'logical-or-to-and'): "At > now && Action == Check, which acts on any "
+                                     "action that is not yet due. Every Arm is computed "
+                                     "from Next() at the time, and the timer does not "
+                                     "fire before its due time, so an action reaches "
+                                     "OnTimer only once it is due",
+
+        (1675, 'logical-or-to-and'): "session != Session && State != Established in "
+                                     "SendKeepaliveAsync. A timer of a session that is no "
+                                     "longer current goes on to the write, whose callback "
+                                     "returns null for it",
+
+        (1726, 'equality-to-inequality'): "No rearm after a Keepalive that could not be "
+                                          "written. The write fails only when the "
+                                          "connection is gone, and its reader ends the "
+                                          "session",
+
+        (1765, 'greater-to-ge'): "At >= now in the close's predicate: one tick",
+
+        (1780, 'false-to-true'): "closed = true when CloseGracefullyOf throws. It throws "
+                                 "only after the client is disposed, when the stream lock "
+                                 "is",
+
+        (1787, 'equality-to-inequality'): "session != Session after a close. The "
+                                          "predicate has set session to null already, so "
+                                          "both read nothing",
+
+        (1868, 'less-to-less-or-equal'): "at <= next.At: on a tie the keepalive is chosen "
+                                         "over the close or the check due at the same "
+                                         "instant. A close that is due rearms the timer "
+                                         "and is taken at the next firing, a check finds "
+                                         "the same keepalive due",
+
+        (2000, 'greater-to-ge'): "left >= 0 in ToDateTime: on the tick the mark ends it "
+                                 "reports that tick instead of none",
+
+        (2022, 'true-to-false'): "disposed = false in Dispose. DNSTCPClient keeps its own "
+                                 "disposed flag and checks it before every call into its "
+                                 "DSO half",
+
+    },
+
+    "DNS/Client/DNSSubscribeHold.cs": {
+
+        (61, 'greater-to-ge'): "left >= 0: a hold that ends on this very tick still holds "
+                               "for that one millisecond, the tie DNSStreamDSO.cs:422 has "
+                               "for the Retry Delay",
+
+        (90, 'greater-to-ge'): "tick >= until: a second refusal whose delay ends on the "
+                               "same tick replaces the first one's RCODE. Both end then, "
+                               "and the RCODE that holds is one of the two that did",
 
     },
 
 }
+
+DSO_CLIENT_SUPERSEDED = {}
 
 
 LEDGERS = {

@@ -7,7 +7,7 @@ DNS/Server/DNSStreamSession.cs	217	greater-to-ge	SURVIVED-EVERYWHERE		0
 DNS/Server/DNSDelegatedDSOSession.cs	96	true-to-false	SURVIVED-EVERYWHERE		0
 DNS/Server/DNSPushSession.cs	328	false-to-true	SURVIVED-EVERYWHERE		0
 DNS/Server/DNSStreamSession.cs	236	true-to-false	SURVIVED-EVERYWHERE		0
-DNS/Server/DNSDelegatedDSOSession.cs	210	logical-or-to-and	KILLED-ELSEWHERE	Client: 1 of 538 failed	0
+DNS/Server/DNSDelegatedDSOSession.cs	210	logical-or-to-and	SURVIVED-EVERYWHERE	Client: 1 of 538 failed in the sweep; planted by hand, the whole Client project passes with it (scratchpad recheck2): the sweep's one failure was the machine's load	0
 DNS/Server/DNSPushSession.cs	343	true-to-false	SURVIVED-EVERYWHERE		0
 DNS/Server/DNSStreamSession.cs	344	logical-or-to-and	SURVIVED-EVERYWHERE		0
 DNS/Server/DNSDelegatedDSOSession.cs	210	logical-or-to-and	SURVIVED-EVERYWHERE		1

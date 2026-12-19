@@ -1,0 +1,24 @@
+# Gaps of the 'dso-server' block that are no longer gaps, keyed to the same
+# revision as the verdicts.
+# 'killed' means a mutation taken from this sweep's output now fails a test.
+# 'equivalent' means the mutation is real and the program is the same either way.
+# 'superseded' means the line the verdict belongs to was replaced by a fix.
+# file	line	operator	state	round	why	occurrence
+DNS/Server/DNSPushSession.cs	299	greater-to-ge	equivalent		Zone.Records.Count >= 0, queueing the initial batch of a name without records as well. The batch carries no change, and PushMessages makes no PUSH of no change (541)	0
+DNS/Server/DNSPushSession.cs	328	false-to-true	equivalent		End's return false read as true for a MESSAGE ID that is no subscription. Its one caller, the session's UNSUBSCRIBE, then recounts its long-lived operations, which an UNSUBSCRIBE of nothing did not change	0
+DNS/Server/DNSDelegatedDSOSession.cs	210	logical-or-to-and	killed	the-carrier-on-the-server		0
+DNS/Server/DNSDelegatedDSOSession.cs	210	logical-or-to-and	killed	the-carrier-on-the-server		1
+DNS/Server/DNSStreamSession.cs	358	less-to-less-or-equal	equivalent		at <= deadline.At, the keepalive deadline taken on a tie with the inactivity one. Same instant, same abort; only the reason in the log differs	0
+DNS/Server/DNSDelegatedDSOSession.cs	210	logical-or-to-and	killed	the-carrier-on-the-server		2
+DNS/Server/DNSPushSession.cs	432	true-to-false	equivalent		signalled = false, so every Enqueue releases the writer instead of the first since it last ran. The writer drains the whole queue at each wake, and the extra wakes find it empty	0
+DNS/Server/DNSStreamSession.cs	423	less-to-less-or-equal	equivalent		Environment.TickCount64 <= deadline.At: the abort comes one tick later	0
+DNS/Server/DNSDelegatedDSOSession.cs	210	less-to-less-or-equal	killed	the-carrier-on-the-server		0
+DNS/Server/DNSPushSession.cs	494	true-to-false	equivalent		A removal remembered as (false, identity), the key of an addition. It only differs when one revision both removes and adds the same identity, and the zone never reports that: DNSZoneRecordIdentity leaves the TTL out, and a changed TTL comes as an addition alone	0
+DNS/Server/DNSPushSession.cs	498	false-to-true	equivalent		An addition remembered as (true, identity), the key of a removal: 449 the other way round	0
+DNS/Server/DNSPushSession.cs	674	true-to-false	equivalent		ended = false in DisposeAsync. Every subscription is ended right after, and the writer's sends were cancelled with the session before, so what a zone change could still queue in between is never written	0
+DNS/Server/DNSDelegatedDSOSession.cs	386	true-to-false	killed	the-carrier-on-the-server		0
+DNS/Server/DNSStreamSession.cs	734	logical-or-to-and	equivalent		push is null && pushSource is null. The constructor sets push exactly when pushSource is not null, so the two are null together or not at all	0
+DNS/Server/DNSStreamSession.cs	769	equality-to-inequality	equivalent		subscribe.Class != ANY ? IN : Class, the class of the zone lookup a SUBSCRIBE makes: IN for every class but ANY, and ANY for ANY. The store reads the class only where it picks the records, Found against NoData (InMemoryDNSZone.SelectByType), and the handler reads nothing of the answer but NotAuthoritative and Referral, which come from the zones and the delegations alone	0
+DNS/Server/DNSStreamSession.cs	798	equality-to-inequality	killed	the-proxy		0
+DNS/Server/DNSDelegatedDSOSession.cs	531	less-to-less-or-equal	killed	the-carrier-on-the-server		0
+DNS/Server/DNSStreamSession.cs	936	logical-or-to-and	equivalent		!IsEstablished && RetryDelaySent || Ended, which for an established session drops only the RetryDelaySent guard. SendRetryDelayAsync has one caller, EndDSOSessionsAsync, which passes the established sessions once each when the server stops	0

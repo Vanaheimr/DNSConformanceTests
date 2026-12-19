@@ -1,0 +1,235 @@
+# Every mutant of the 'dso-client' block that survived every project,
+# classified against Hermod 258364b4 — the revision the sweep measured.
+# Line numbers move; this file does not.
+# file	line	operator	kind	source	occurrence
+DNS/Client/DNSDelegatedDSO.cs	275	false-to-true	branch	connected = false;	0
+DNS/Client/DNSPushClient.cs	543	true-to-false	branch	SingleReader                   = true,	0
+DNS/Client/DNSPushDiscovery.cs	134	false-to-true	host-only	ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	50	true-to-false	noise-attribute	[NotNullWhen(true)] out DNSInfo?  Answer);	0
+DNS/Client/DNSStreamDSO.cs	422	greater-to-ge	boundary	if (retryNotBefore > now)	0
+DNS/Client/DNSSubscribeHold.cs	61	greater-to-ge	boundary	return left > 0	0
+DNS/Client/DNSDelegatedDSO.cs	277	false-to-true	branch	End(null, Unsubscribe: false);	0
+DNS/Client/DNSPushClient.cs	604	false-to-true	host-only	await first.WaitAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSPushDiscovery.cs	144	logical-or-to-and	branch	if (response.IsTimeout ||	0
+DNS/Client/DNSPushWatcher.cs	313	true-to-false	noise-default	Boolean                         AgesWhenUnanswered   = true,	0
+DNS/Client/DNSStreamDSO.cs	425	greater-to-ge	boundary	if (notSupportedUntil > now)	0
+DNS/Client/DNSSubscribeHold.cs	90	greater-to-ge	boundary	if (tick > until)	0
+DNS/Client/DNSDelegatedDSO.cs	300	true-to-false	branch	return Task.FromResult(true);	0
+DNS/Client/DNSPushClient.cs	608	false-to-true	host-only	await UnsubscribeAsync(subscription).ConfigureAwait(false);	0
+DNS/Client/DNSPushDiscovery.cs	145	logical-or-to-and	branch	response.IsStale   ||	0
+DNS/Client/DNSPushWatcher.cs	421	true-to-false	noise-default	Boolean            Expire   = true)	0
+DNS/Client/DNSStreamDSO.cs	433	false-to-true	host-only	return await Joined(existing, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSDelegatedDSO.cs	311	true-to-false	branch	End($"an unreadable DSO message: {failure.Error} (RFC 8490 §5.3.1)", Unsubscribe: true, current);	0
+DNS/Client/DNSPushClient.cs	662	logical-or-to-and	branch	if (disposed || Subscription.state == DNSPushSubscriptionStates.Ended)	0
+DNS/Client/DNSPushDiscovery.cs	194	false-to-true	host-only	ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	435	le-to-less	boundary	var expired = records.Where(entry => entry.Value.ExpiresAt <= Now).ToArray();	0
+DNS/Client/DNSStreamDSO.cs	486	false-to-true	host-only	CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSDelegatedDSO.cs	312	false-to-true	branch	return Task.FromResult(false);	0
+DNS/Client/DNSPushClient.cs	686	false-to-true	host-only	establishment = await establish(InactivityTimeout, KeepaliveInterval, token).ConfigureAwait(false);	0
+DNS/Client/DNSPushDiscovery.cs	245	less-to-less-or-equal	boundary	for (; index < left.Count; index++)	0
+DNS/Client/DNSPushWatcher.cs	817	false-to-true	host-only	await watch.started.Task.WaitAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	505	false-to-true	host-only	return await Joined(joined, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSDelegatedDSO.cs	358	true-to-false	branch	End(error, Unsubscribe: true, current);	0
+DNS/Client/DNSPushClient.cs	740	false-to-true	host-only	token).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	821	false-to-true	host-only	await EndAsync(watch).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	508	logical-or-to-and	branch	if (written is null || created is null)	0
+DNS/Client/DNSDelegatedDSO.cs	359	false-to-true	branch	return Task.FromResult(false);	0
+DNS/Client/DNSPushClient.cs	788	false-to-true	host-only	await Unsubscribe(answeredOn, response.MessageId).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	858	false-to-true	host-only	await DropSubscriptionAsync(Watch, Timestamp.Now).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	520	false-to-true	host-only	return await created.Establishment.Task.WaitAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSDelegatedDSO.cs	384	greater-to-ge	boundary	if (retryNotBefore > now)	0
+DNS/Client/DNSPushClient.cs	790	inequality-to-equality	branch	if (answeredOn != connection)	0
+DNS/Client/DNSPushWatcher.cs	864	false-to-true	branch	Watch.reconsider = false;	0
+DNS/Client/DNSStreamDSO.cs	528	false-to-true	host-only	var result = await Session.Establishment.Task.WaitAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSDelegatedDSO.cs	387	greater-to-ge	boundary	if (notSupportedUntil > now)	0
+DNS/Client/DNSPushWatcher.cs	870	logical-or-to-and	branch	(!resolver.DNSServers.Contains(subscribedAt) || !TakesSubscriptions(subscribedAt)))	0
+DNS/Client/DNSStreamDSO.cs	533	logical-and-to-or	branch	return result.IsEstablished && session == Session	0
+DNS/Client/DNSDelegatedDSO.cs	435	false-to-true	host-only	if (!await outgoing.Sent.Task.WaitAsync(CancellationToken).ConfigureAwait(false))	0
+DNS/Client/DNSPushClient.cs	891	greater-to-ge	boundary	if (Delay is TimeSpan delay && delay > wait)	0
+DNS/Client/DNSPushWatcher.cs	872	false-to-true	host-only	await DropSubscriptionAsync(Watch, Timestamp.Now).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	595	logical-or-to-and	branch	if (session != current || connection != current.Connection)	0
+DNS/Client/DNSDelegatedDSO.cs	446	false-to-true	host-only	response = await waiter.Task.WaitAsync(ResponseTimeout, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSPushClient.cs	896	greater-to-ge	boundary	if (NotBefore is DateTimeOffset notBefore && notBefore - now > wait)	0
+DNS/Client/DNSPushWatcher.cs	883	false-to-true	host-only	await DropSubscriptionAsync(Watch, turnedDown.RetryAt).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	601	false-to-true	branch	false,	0
+DNS/Client/DNSDelegatedDSO.cs	450	true-to-false	branch	End($"the server did not answer a DSO request with Primary TLV {PrimaryTLV.Type} within {ResponseTimeout} (RFC 8490 §5.1.1)", Unsubscribe: true, current);	0
+DNS/Client/DNSPushClient.cs	913	greater-to-ge	boundary	: A > B     ? A	0
+DNS/Client/DNSPushWatcher.cs	896	logical-and-to-or	branch	if (!Watch.pushedYet && subscription.Records.Count == 0 && due > 0)	0
+DNS/Client/DNSStreamDSO.cs	602	false-to-true	host-only	CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSDelegatedDSO.cs	460	logical-or-to-and	branch	if (connection != current || !established)	0
+DNS/Client/DNSPushClient.cs	951	false-to-true	host-only	await Unsubscribe(on, id).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	896	greater-to-ge	boundary	if (!Watch.pushedYet && subscription.Records.Count == 0 && due > 0)	0
+DNS/Client/DNSStreamDSO.cs	614	true-to-false	branch	Touch(current, Activity: true);	0
+DNS/Client/DNSDelegatedDSO.cs	463	logical-and-to-or	branch	if (StartsLongLived && response.ResponseCode == DNSResponseCodes.NoError)	0
+DNS/Client/DNSPushClient.cs	968	false-to-true	host-only	await dso.SendUnidirectionalAsync(new DSOUnsubscribeTLV(MessageId), Connection, timeout.Token).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	904	false-to-true	host-only	await Task.WhenAny(woken, Task.Delay(TimeSpan.FromMilliseconds(due), token)).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	620	false-to-true	host-only	response = await waiter.Task.WaitAsync(ResponseTimeout, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSDelegatedDSO.cs	487	logical-or-to-and	branch	if (!established || (Connection is Int32 wanted && wanted != connection))	0
+DNS/Client/DNSPushClient.cs	1006	logical-or-to-and	branch	if (subscription.connection != Connection ||	0
+DNS/Client/DNSPushWatcher.cs	916	false-to-true	host-only	await Watch.RaiseAsync(pushed, logger).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	651	equality-to-inequality	branch	if (session == Session)	0
+DNS/Client/DNSDelegatedDSO.cs	488	false-to-true	branch	return Task.FromResult(false);	0
+DNS/Client/DNSPushClient.cs	1071	logical-and-to-or	branch	var live = subscriptions.Where(subscription => subscription.connection == Connection &&	0
+DNS/Client/DNSPushWatcher.cs	921	false-to-true	host-only	await woken.WaitAsync(token).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	702	logical-or-to-and	branch	if (session != current || connection != current.Connection)	0
+DNS/Client/DNSDelegatedDSO.cs	542	false-to-true	branch	established     = false;	0
+DNS/Client/DNSPushClient.cs	1150	greater-to-ge	boundary	if (added.Count > 0 || removed.Count > 0)	0
+DNS/Client/DNSStreamDSO.cs	708	false-to-true	branch	false,	0
+DNS/Client/DNSDelegatedDSO.cs	548	equality-to-inequality	branch	dropped         = queue.Where(outgoing => outgoing.Connection == ended).ToList();	0
+DNS/Client/DNSPushClient.cs	1150	greater-to-ge	boundary	if (added.Count > 0 || removed.Count > 0)	1
+DNS/Client/DNSPushWatcher.cs	932	false-to-true	host-only	await TrySubscribeAsync(Watch, token).ConfigureAwait(false))	0
+DNS/Client/DNSStreamDSO.cs	709	false-to-true	host-only	CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSDelegatedDSO.cs	549	equality-to-inequality	branch	queue.RemoveAll(outgoing => outgoing.Connection == ended);	0
+DNS/Client/DNSPushClient.cs	1189	false-to-true	noise-attribute	[NotNullWhen(false)] out String?           Error)	0
+DNS/Client/DNSPushWatcher.cs	937	false-to-true	host-only	var (answer, interval) = await PollAsync(Watch, token).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	715	false-to-true	rejection	return false;	0
+DNS/Client/DNSDelegatedDSO.cs	566	false-to-true	branch	outgoing.Sent.TrySetResult(false);	0
+DNS/Client/DNSPushClient.cs	1195	less-to-less-or-equal	boundary	if (Wire.Length < PushDataOffset)	0
+DNS/Client/DNSPushWatcher.cs	945	false-to-true	host-only	await Watch.RaiseAsync(polled, logger).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	740	logical-or-to-and	branch	if (session is null || session.Connection != Connection || session.LongLived == 0)	0
+DNS/Client/DNSDelegatedDSO.cs	609	false-to-true	host-only	await Task.Delay(BatchDelay, token).ConfigureAwait(false);	0
+DNS/Client/DNSPushClient.cs	1198	false-to-true	rejection	return false;	0
+DNS/Client/DNSPushWatcher.cs	955	false-to-true	host-only	await Task.WhenAny(woken, Task.Delay(wait, token)).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	740	logical-or-to-and	branch	if (session is null || session.Connection != Connection || session.LongLived == 0)	1
+DNS/Client/DNSDelegatedDSO.cs	625	false-to-true	branch	outgoing.Sent.TrySetResult(false);	0
+DNS/Client/DNSPushClient.cs	1214	false-to-true	rejection	return false;	0
+DNS/Client/DNSPushWatcher.cs	972	false-to-true	host-only	await Task.WhenAny(woken, Task.Delay(RetryDelay, token)).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	769	greater-to-ge	boundary	if (retryNotBefore > Environment.TickCount64)	0
+DNS/Client/DNSDelegatedDSO.cs	643	false-to-true	host-only	responses = await send([.. batch.Select(outgoing => outgoing.Wire)], token).ConfigureAwait(false);	0
+DNS/Client/DNSPushClient.cs	1223	true-to-false	branch	using var stream  = new MemoryStream(Wire, 0, end, writable: false, publiclyVisible: true);	0
+DNS/Client/DNSPushWatcher.cs	1002	false-to-true	branch	if (!TakesSubscriptions(nameServer) || Watch.SubscribeOnlyAt?.Invoke(nameServer) == false)	0
+DNS/Client/DNSStreamDSO.cs	810	true-to-false	branch	Touch(session, Activity: true);	0
+DNS/Client/DNSDelegatedDSO.cs	654	inequality-to-equality	branch	responses = [.. batch.Where (outgoing => outgoing.MessageId != 0).	0
+DNS/Client/DNSPushClient.cs	1223	false-to-true	branch	using var stream  = new MemoryStream(Wire, 0, end, writable: false, publiclyVisible: true);	0
+DNS/Client/DNSPushWatcher.cs	1007	logical-and-to-or	branch	if (Watch.notBefore.TryGetValue(key, out var notBefore) && Environment.TickCount64 < notBefore)	0
+DNS/Client/DNSStreamDSO.cs	882	true-to-false	branch	Touch(current, Activity: true);	0
+DNS/Client/DNSDelegatedDSO.cs	674	inequality-to-equality	branch	foreach (var outgoing in batch.Where(outgoing => outgoing.MessageId != 0))	0
+DNS/Client/DNSPushClient.cs	1303	true-to-false	branch	using var change  = new MemoryStream(Wire, 0, changeEnd, writable: false, publiclyVisible: true) {	0
+DNS/Client/DNSPushWatcher.cs	1010	false-to-true	host-only	var session = await AcquireAsync(nameServer, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	888	false-to-true	host-only	await HandleAsync(current, Message).ConfigureAwait(false);	0
+DNS/Client/DNSDelegatedDSO.cs	719	logical-or-to-and	branch	while (lastMessageId == 0 || waiting.ContainsKey(lastMessageId) || longLived.Contains(lastMessageId));	0
+DNS/Client/DNSPushClient.cs	1303	false-to-true	branch	using var change  = new MemoryStream(Wire, 0, changeEnd, writable: false, publiclyVisible: true) {	0
+DNS/Client/DNSPushWatcher.cs	1015	false-to-true	host-only	await TellAsync(nameServer, Watch, DNSPushAttemptResults.NotConnected, null).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	890	true-to-false	branch	return true;	0
+DNS/Client/DNSDelegatedDSO.cs	719	logical-or-to-and	branch	while (lastMessageId == 0 || waiting.ContainsKey(lastMessageId) || longLived.Contains(lastMessageId));	1
+DNS/Client/DNSPushClient.cs	1361	le-to-less	boundary	if (expiresAt <= Now)	0
+DNS/Client/DNSPushWatcher.cs	1019	false-to-true	host-only	var (taken, responseCode) = await TrySubscribeAtAsync(Watch, session, key, null, nameServer, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	908	false-to-true	host-only	await RespondAsync(Session, DSOMessage.Response(failure.MessageId, DNSResponseCodes.FormatError)).ConfigureAwait(false);	0
+DNS/Client/DNSDelegatedDSO.cs	731	greater-to-ge	boundary	=> Tick is Int64 tick && tick > Environment.TickCount64	0
+DNS/Client/DNSPushClient.cs	1367	less-to-less-or-equal	boundary	else if (next is null || expiresAt < next)	0
+DNS/Client/DNSPushWatcher.cs	1022	true-to-false	branch	return true;	0
+DNS/Client/DNSStreamDSO.cs	929	false-to-true	host-only	await HandleRequestAsync(Session, message).ConfigureAwait(false);	0
+DNS/Client/DNSDelegatedDSO.cs	755	false-to-true	branch	End(null, Unsubscribe: false);	0
+DNS/Client/DNSPushClient.cs	1411	less-to-less-or-equal	boundary	if (Expire(subscription, now) is Int64 expiresAt && (next is null || expiresAt < next))	0
+DNS/Client/DNSPushWatcher.cs	1034	logical-and-to-or	branch	if (Watch.notBefore.TryGetValue(pushKey, out var pushNotBefore) && Environment.TickCount64 < pushNotBefore)	0
+DNS/Client/DNSStreamDSO.cs	946	false-to-true	noise-default	Boolean                             establishing  = false;	0
+DNS/Client/DNSPushClient.cs	1417	le-to-less	boundary	if (subscription.retryAtTick <= now)	0
+DNS/Client/DNSPushWatcher.cs	1034	less-to-less-or-equal	boundary	if (Watch.notBefore.TryGetValue(pushKey, out var pushNotBefore) && Environment.TickCount64 < pushNotBefore)	0
+DNS/Client/DNSStreamDSO.cs	957	logical-and-to-or	branch	establishing = Response.MessageId == Session.EstablishingId &&	0
+DNS/Client/DNSPushClient.cs	1424	less-to-less-or-equal	boundary	else if (next is null || subscription.retryAtTick < next)	0
+DNS/Client/DNSPushWatcher.cs	1037	false-to-true	host-only	var dedicated = await AcquireAsync(nameServer, pushPort, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	1123	true-to-false	branch	Touch(Session, Activity: true);	0
+DNS/Client/DNSPushClient.cs	1440	false-to-true	host-only	await Task.WhenAny(wait, Task.Delay(delay, token)).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1042	false-to-true	host-only	await TellAsync(nameServer, Watch, DNSPushAttemptResults.NotConnected, null).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	1196	false-to-true	host-only	await RespondAsync(Session, DSOMessage.Response(Request.MessageId, DNSResponseCodes.DSOTypeNotImplemented)).ConfigureAwait(false);	0
+DNS/Client/DNSPushClient.cs	1468	logical-and-to-or	branch	if (subscription.state == DNSPushSubscriptionStates.Waiting && subscription.retryAtTick > now)	0
+DNS/Client/DNSPushWatcher.cs	1046	false-to-true	host-only	if ((await TrySubscribeAtAsync(Watch, dedicated, pushKey, null, nameServer, CancellationToken).ConfigureAwait(false)).Taken)	0
+DNS/Client/DNSStreamDSO.cs	1222	false-to-true	rejection	return false;	0
+DNS/Client/DNSPushClient.cs	1468	greater-to-ge	boundary	if (subscription.state == DNSPushSubscriptionStates.Waiting && subscription.retryAtTick > now)	0
+DNS/Client/DNSPushWatcher.cs	1047	true-to-false	branch	return true;	0
+DNS/Client/DNSStreamDSO.cs	1302	false-to-true	host-only	if (!await closeGracefully(Session.Connection, () => true, RetryDelayCloseWait).ConfigureAwait(false))	0
+DNS/Client/DNSPushClient.cs	1511	false-to-true	host-only	await foreach (var (subscription, changed) in changes.Reader.ReadAllAsync().ConfigureAwait(false))	0
+DNS/Client/DNSPushWatcher.cs	1055	logical-or-to-and	branch	if (Services.Count == 0 || Watch.SubscribeOnlyAt is not null)	0
+DNS/Client/DNSStreamDSO.cs	1388	greater-to-ge	boundary	var period = AtLeast is TimeSpan delay && delay > NotSupportedPeriod	0
+DNS/Client/DNSPushClient.cs	1518	false-to-true	host-only	await subscription.RaiseAsync(changed, logger).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1058	false-to-true	host-only	var zone = await DNSPushDiscovery.FindZoneAsync(resolver, Watch.Name, QueryTimeout, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	1459	true-to-false	branch	Session.Ended  = true;	0
+DNS/Client/DNSPushClient.cs	1553	false-to-true	host-only	await UnsubscribeAsync(subscription).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1069	false-to-true	host-only	var servers = await DNSPushDiscovery.FindServersAsync(resolver, zone, service, QueryTimeout, Random, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	1491	equality-to-inequality	branch	if (session == Session)	0
+DNS/Client/DNSPushClient.cs	1580	false-to-true	host-only	await Task.WhenAll([ maintainer, dispatcher, .. running ]).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1073	equality-to-inequality	branch	var dane    = DANE is DaneResolver daneResolver && service == DNSPushServices.TLS && servers.Count > 0	0
+DNS/Client/DNSStreamDSO.cs	1514	true-to-false	branch	var ended = true;	0
+DNS/Client/DNSPushWatcher.cs	1073	greater-to-ge	boundary	var dane    = DANE is DaneResolver daneResolver && service == DNSPushServices.TLS && servers.Count > 0	0
+DNS/Client/DNSStreamDSO.cs	1528	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1074	false-to-true	host-only	? await SecureSRVAsync(daneResolver, zone, service, CancellationToken).ConfigureAwait(false)	0
+DNS/Client/DNSStreamDSO.cs	1565	less-to-less-or-equal	boundary	if (now < timed.EstablishDeadline)	0
+DNS/Client/DNSPushWatcher.cs	1085	less-to-less-or-equal	boundary	if (Watch.notBefore.TryGetValue(key, out var notBefore) && Environment.TickCount64 < notBefore)	0
+DNS/Client/DNSStreamDSO.cs	1583	logical-or-to-and	branch	if (next.Value.At > now || next.Value.Action == Due.Check)	0
+DNS/Client/DNSPushWatcher.cs	1093	false-to-true	host-only	var (usable, records) = await TLSAOfAsync(DANE!, dane.Records, server, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	1583	greater-to-ge	boundary	if (next.Value.At > now || next.Value.Action == Due.Check)	0
+DNS/Client/DNSPushWatcher.cs	1105	false-to-true	host-only	var session = await AcquireAsync(server, tlsa, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	1675	logical-or-to-and	branch	if (session != Session || Session.State != DSOSessionStates.Established)	0
+DNS/Client/DNSPushWatcher.cs	1113	false-to-true	host-only	if ((await TrySubscribeAtAsync(Watch, session, key, server, null, CancellationToken).ConfigureAwait(false)).Taken)	0
+DNS/Client/DNSStreamDSO.cs	1698	logical-or-to-and	branch	if (session != Session || connection != Session.Connection)	0
+DNS/Client/DNSStreamDSO.cs	1704	false-to-true	branch	false,	0
+DNS/Client/DNSPushWatcher.cs	1147	false-to-true	host-only	subscription = await Session.Push.SubscribeAsync(Watch.Name, Watch.Type, Watch.Class, CancellationToken: CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	1705	false-to-true	host-only	lifetime.Token).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1149	logical-or-to-and	branch	catch (Exception e) when (e is not OperationCanceledException || !CancellationToken.IsCancellationRequested)	0
+DNS/Client/DNSStreamDSO.cs	1723	equality-to-inequality	branch	if (Session.LastMessage == committed)	0
+DNS/Client/DNSPushWatcher.cs	1153	false-to-true	host-only	await ReleaseAsync(Session).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	1726	equality-to-inequality	branch	if (session == Session)	0
+DNS/Client/DNSPushWatcher.cs	1156	false-to-true	host-only	await TellAsync(NameServer, Watch, DNSPushAttemptResults.NotConnected, null).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	1760	false-to-true	rejection	return false;	0
+DNS/Client/DNSPushWatcher.cs	1158	false-to-true	branch	return (false, null);	0
+DNS/Client/DNSStreamDSO.cs	1765	logical-or-to-and	branch	if (next is not { Action: Due.Close } || next.Value.At > now)	0
+DNS/Client/DNSPushWatcher.cs	1162	false-to-true	host-only	await ReleaseAsync(Session).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	1765	greater-to-ge	boundary	if (next is not { Action: Due.Close } || next.Value.At > now)	0
+DNS/Client/DNSPushWatcher.cs	1177	true-to-false	branch	Watch.pushedYet = true;	0
+DNS/Client/DNSStreamDSO.cs	1766	false-to-true	rejection	return false;	0
+DNS/Client/DNSPushWatcher.cs	1188	false-to-true	host-only	await TellAsync(NameServer, Watch, DNSPushAttemptResults.Subscribed, DNSResponseCodes.NoError).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	1776	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1200	false-to-true	host-only	await subscription.DisposeAsync().ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	1780	false-to-true	branch	closed = false;	0
+DNS/Client/DNSPushWatcher.cs	1201	false-to-true	host-only	await ReleaseAsync(Session).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	1787	equality-to-inequality	branch	if (session == Session)	0
+DNS/Client/DNSPushWatcher.cs	1204	false-to-true	host-only	await TellAsync(NameServer, Watch, ResultOf(refusedWith), refusedWith).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	1799	equality-to-inequality	branch	if (session == Session)	0
+DNS/Client/DNSPushWatcher.cs	1235	false-to-true	host-only	await subscription.DisposeAsync().ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	1816	logical-or-to-and	branch	if (session != Session || connection != Session.Connection)	0
+DNS/Client/DNSPushWatcher.cs	1238	false-to-true	host-only	await ReleaseAsync(session).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	1822	false-to-true	branch	false,	0
+DNS/Client/DNSPushWatcher.cs	1263	false-to-true	host-only	ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	1823	false-to-true	host-only	lifetime.Token).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1265	logical-or-to-and	branch	catch (Exception e) when (e is not OperationCanceledException || !CancellationToken.IsCancellationRequested)	0
+DNS/Client/DNSStreamDSO.cs	1868	less-to-less-or-equal	boundary	if (next is null || at < next.Value.At)	0
+DNS/Client/DNSPushWatcher.cs	1294	less-to-less-or-equal	boundary	return (records, interval < MaximumPollInterval ? interval : MaximumPollInterval);	0
+DNS/Client/DNSStreamDSO.cs	2000	greater-to-ge	boundary	return left > 0	0
+DNS/Client/DNSPushWatcher.cs	1313	false-to-true	host-only	await sessionLock.WaitAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSStreamDSO.cs	2022	true-to-false	branch	disposed  = true;	0
+DNS/Client/DNSPushWatcher.cs	1391	false-to-true	host-only	await sessionLock.WaitAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1520	false-to-true	host-only	var (records, status, failure) = await DANE.ResolveValidatedAsync(serviceName, DNSResourceRecordTypes.SRV, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1526	true-to-false	branch	return (true, [ .. records.OfType<SRV>() ]);	0
+DNS/Client/DNSPushWatcher.cs	1531	false-to-true	branch	return (false, null);	0
+DNS/Client/DNSPushWatcher.cs	1534	true-to-false	branch	return (true, null);	0
+DNS/Client/DNSPushWatcher.cs	1558	logical-and-to-or	branch	if (!SecureSRV.Any(record => record.Port == Server.Port &&	0
+DNS/Client/DNSPushWatcher.cs	1558	equality-to-inequality	branch	if (!SecureSRV.Any(record => record.Port == Server.Port &&	0
+DNS/Client/DNSPushWatcher.cs	1559	equality-to-inequality	branch	ZoneDenialOfExistence.Normalize(record.Target.FullName) == ZoneDenialOfExistence.Normalize(Server.Target.FullName)))	0
+DNS/Client/DNSPushWatcher.cs	1562	false-to-true	branch	return (false, null);	0
+DNS/Client/DNSPushWatcher.cs	1565	false-to-true	host-only	var result = await DANE.ResolveTlsaAsync(Server.Target.FullName, Server.Port, ExpandCNAME: false, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1565	false-to-true	host-only	var result = await DANE.ResolveTlsaAsync(Server.Target.FullName, Server.Port, ExpandCNAME: false, CancellationToken).ConfigureAwait(false);	1
+DNS/Client/DNSPushWatcher.cs	1570	false-to-true	branch	return (false, null);	0
+DNS/Client/DNSPushWatcher.cs	1574	true-to-false	branch	? (true, [ .. result.Records.Where(DaneResult.IsUsableRecord) ])	0
+DNS/Client/DNSPushWatcher.cs	1575	true-to-false	branch	: (true, null);	0
+DNS/Client/DNSPushWatcher.cs	1594	false-to-true	host-only	await sessionLock.WaitAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1616	false-to-true	host-only	? await SSHOptionsAsync(Server, CancellationToken).ConfigureAwait(false)	0
+DNS/Client/DNSPushWatcher.cs	1636	false-to-true	host-only	var address = await AddressOfAsync(Server.Target, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1699	false-to-true	host-only	await sessionLock.WaitAsync().ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1726	false-to-true	host-only	await Session.Push.DisposeAsync().       ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1727	false-to-true	host-only	await Session.CloseTransportAsync().     ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1744	false-to-true	host-only	ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1827	equality-to-inequality	branch	=> Subscription.State        == DNSPushSubscriptionStates.Waiting &&	0
+DNS/Client/DNSPushWatcher.cs	1829	inequality-to-equality	branch	responseCode              != DNSResponseCodes.NoError;	0
+DNS/Client/DNSPushWatcher.cs	1842	less-to-less-or-equal	boundary	if (delay < TimeSpan.Zero)	0
+DNS/Client/DNSPushWatcher.cs	1880	false-to-true	host-only	await Watch.lifetime.CancelAsync().ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1884	false-to-true	host-only	await Watch.loop.ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1892	false-to-true	host-only	await DropSubscriptionAsync(Watch, null).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1910	true-to-false	noise-attribute	[NotNullWhen(true)] out DNSInfo?  Answer)	0
+DNS/Client/DNSPushWatcher.cs	1937	logical-or-to-and	branch	if (watch.mode != DNSPushWatchModes.Pushed || !watch.pushedYet)	0
+DNS/Client/DNSPushWatcher.cs	1963	false-to-true	branch	IsAuthoritativeAnswer:  false,	0
+DNS/Client/DNSPushWatcher.cs	1966	false-to-true	branch	RecursionAvailable:     false,	0
+DNS/Client/DNSPushWatcher.cs	2016	false-to-true	host-only	await EndAsync(watch).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	2028	false-to-true	host-only	await session.Push.DisposeAsync().       ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	2029	false-to-true	host-only	await session.CloseTransportAsync().     ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	931	logical-and-to-or	unmeasured-timeout	if (Watch.subscription is null &&	0
+DNS/Client/DNSPushWatcher.cs	1120	false-to-true	unmeasured-timeout	return false;	0

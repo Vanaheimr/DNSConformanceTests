@@ -12,7 +12,7 @@ DNS/Client/DNSStreamDSO.cs	425	greater-to-ge	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSSubscribeHold.cs	90	greater-to-ge	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSDelegatedDSO.cs	300	true-to-false	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSPushClient.cs	608	false-to-true	SURVIVED-EVERYWHERE		0
-DNS/Client/DNSPushDiscovery.cs	145	logical-or-to-and	KILLED-ELSEWHERE	Client: 1 of 538 failed	0
+DNS/Client/DNSPushDiscovery.cs	145	logical-or-to-and	SURVIVED-EVERYWHERE	Client: 1 of 538 failed in the sweep; planted by hand, the whole Client project passes with it (scratchpad recheck2): the sweep's one failure was the machine's load	0
 DNS/Client/DNSPushWatcher.cs	421	true-to-false	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSStreamDSO.cs	433	false-to-true	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSDelegatedDSO.cs	311	true-to-false	SURVIVED-EVERYWHERE		0
@@ -35,17 +35,17 @@ DNS/Client/DNSPushWatcher.cs	858	false-to-true	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSStreamDSO.cs	520	false-to-true	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSDelegatedDSO.cs	384	greater-to-ge	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSPushClient.cs	790	inequality-to-equality	SURVIVED-EVERYWHERE		0
-DNS/Client/DNSPushWatcher.cs	864	false-to-true	KILLED-ELSEWHERE	Client: 1 of 538 failed	0
+DNS/Client/DNSPushWatcher.cs	864	false-to-true	SURVIVED-EVERYWHERE	Client: 1 of 538 failed in the sweep; planted by hand, the whole Client project passes with it (scratchpad recheck2): the sweep's one failure was the machine's load	0
 DNS/Client/DNSStreamDSO.cs	528	false-to-true	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSDelegatedDSO.cs	387	greater-to-ge	SURVIVED-EVERYWHERE		0
-DNS/Client/DNSPushClient.cs	857	logical-or-to-and	KILLED-ELSEWHERE	Client: 1 of 538 failed	0
+DNS/Client/DNSPushClient.cs	857	logical-or-to-and	KILLED-ELSEWHERE	Client: 1 of 538 failed, planted by hand: A_Session_Lost_During_A_Retry_Doubles_The_Backoff fails 3 of 3 times with DnsPushClientTests, the baseline passes 3 of 3; alone it passes	0
 DNS/Client/DNSPushWatcher.cs	870	logical-or-to-and	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSStreamDSO.cs	533	logical-and-to-or	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSDelegatedDSO.cs	435	false-to-true	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSPushClient.cs	891	greater-to-ge	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSPushWatcher.cs	872	false-to-true	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSStreamDSO.cs	595	logical-or-to-and	SURVIVED-EVERYWHERE		0
-DNS/Client/DNSDelegatedDSO.cs	446	false-to-true	KILLED-ELSEWHERE	Client: 1 of 538 failed	0
+DNS/Client/DNSDelegatedDSO.cs	446	false-to-true	SURVIVED-EVERYWHERE	Client: 1 of 538 failed in the sweep; planted by hand, the whole Client project passes with it (scratchpad recheck2): the sweep's one failure was the machine's load	0
 DNS/Client/DNSPushClient.cs	896	greater-to-ge	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSPushWatcher.cs	883	false-to-true	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSStreamDSO.cs	601	false-to-true	SURVIVED-EVERYWHERE		0
@@ -115,9 +115,9 @@ DNS/Client/DNSPushWatcher.cs	1019	false-to-true	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSStreamDSO.cs	908	false-to-true	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSDelegatedDSO.cs	731	greater-to-ge	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSPushClient.cs	1367	less-to-less-or-equal	SURVIVED-EVERYWHERE		0
-DNS/Client/DNSPushWatcher.cs	1022	true-to-false	KILLED-ELSEWHERE	Client: 1 of 538 failed	0
+DNS/Client/DNSPushWatcher.cs	1022	true-to-false	SURVIVED-EVERYWHERE	Client: 1 of 538 failed in the sweep; planted by hand, the whole Client project passes with it (scratchpad recheck2): the sweep's one failure was the machine's load	0
 DNS/Client/DNSStreamDSO.cs	929	false-to-true	SURVIVED-EVERYWHERE		0
-DNS/Client/DNSDelegatedDSO.cs	755	false-to-true	KILLED-ELSEWHERE	Client: 1 of 538 failed	0
+DNS/Client/DNSDelegatedDSO.cs	755	false-to-true	SURVIVED-EVERYWHERE	Client: 1 of 538 failed in the sweep; planted by hand, the whole Client project passes with it (scratchpad recheck2): the sweep's one failure was the machine's load	0
 DNS/Client/DNSPushClient.cs	1411	less-to-less-or-equal	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSPushWatcher.cs	1034	logical-and-to-or	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSStreamDSO.cs	946	false-to-true	SURVIVED-EVERYWHERE		0
@@ -151,7 +151,7 @@ DNS/Client/DNSStreamDSO.cs	1514	true-to-false	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSPushWatcher.cs	1073	greater-to-ge	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSStreamDSO.cs	1528	false-to-true	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSPushWatcher.cs	1074	false-to-true	SURVIVED-EVERYWHERE		0
-DNS/Client/DNSStreamDSO.cs	1565	less-to-less-or-equal	KILLED-ELSEWHERE	Client: 1 of 538 failed	0
+DNS/Client/DNSStreamDSO.cs	1565	less-to-less-or-equal	SURVIVED-EVERYWHERE	Client: 1 of 538 failed in the sweep; planted by hand, the whole Client project passes with it (scratchpad recheck2): the sweep's one failure was the machine's load	0
 DNS/Client/DNSPushWatcher.cs	1085	less-to-less-or-equal	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSStreamDSO.cs	1583	logical-or-to-and	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSPushWatcher.cs	1093	false-to-true	SURVIVED-EVERYWHERE		0
@@ -161,7 +161,7 @@ DNS/Client/DNSStreamDSO.cs	1675	logical-or-to-and	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSPushWatcher.cs	1113	false-to-true	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSStreamDSO.cs	1698	logical-or-to-and	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSPushWatcher.cs	1120	false-to-true	TIMED-OUT	Client was still running after 3672 s	0
-DNS/Client/DNSStreamDSO.cs	1704	false-to-true	KILLED-ELSEWHERE	Client: 1 of 538 failed	0
+DNS/Client/DNSStreamDSO.cs	1704	false-to-true	SURVIVED-EVERYWHERE	Client: 1 of 538 failed in the sweep; planted by hand, the whole Client project passes with it (scratchpad recheck2): the sweep's one failure was the machine's load	0
 DNS/Client/DNSPushWatcher.cs	1147	false-to-true	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSStreamDSO.cs	1705	false-to-true	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSPushWatcher.cs	1149	logical-or-to-and	SURVIVED-EVERYWHERE		0
@@ -172,7 +172,7 @@ DNS/Client/DNSPushWatcher.cs	1156	false-to-true	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSStreamDSO.cs	1760	false-to-true	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSPushWatcher.cs	1158	false-to-true	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSStreamDSO.cs	1765	logical-or-to-and	SURVIVED-EVERYWHERE		0
-DNS/Client/DNSPushWatcher.cs	1162	false-to-true	KILLED-ELSEWHERE	Client: 1 of 538 failed	0
+DNS/Client/DNSPushWatcher.cs	1162	false-to-true	SURVIVED-EVERYWHERE	Client: 1 of 538 failed in the sweep; planted by hand, the whole Client project passes with it (scratchpad recheck2): the sweep's one failure was the machine's load	0
 DNS/Client/DNSStreamDSO.cs	1765	greater-to-ge	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSPushWatcher.cs	1177	true-to-false	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSStreamDSO.cs	1766	false-to-true	SURVIVED-EVERYWHERE		0
@@ -204,7 +204,7 @@ DNS/Client/DNSPushWatcher.cs	1534	true-to-false	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSPushWatcher.cs	1558	logical-and-to-or	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSPushWatcher.cs	1558	equality-to-inequality	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSPushWatcher.cs	1559	equality-to-inequality	SURVIVED-EVERYWHERE		0
-DNS/Client/DNSPushWatcher.cs	1562	false-to-true	KILLED-ELSEWHERE	Client: 1 of 538 failed	0
+DNS/Client/DNSPushWatcher.cs	1562	false-to-true	SURVIVED-EVERYWHERE	Client: 1 of 538 failed in the sweep; planted by hand, the whole Client project passes with it (scratchpad recheck2): the sweep's one failure was the machine's load	0
 DNS/Client/DNSPushWatcher.cs	1565	false-to-true	SURVIVED-EVERYWHERE		0
 DNS/Client/DNSPushWatcher.cs	1565	false-to-true	SURVIVED-EVERYWHERE		1
 DNS/Client/DNSPushWatcher.cs	1570	false-to-true	SURVIVED-EVERYWHERE		0
