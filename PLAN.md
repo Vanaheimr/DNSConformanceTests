@@ -378,7 +378,7 @@ round-trip where supported.
 | 8765 §6.2.2 | after NOTIMP or DSOTYPENI, and inside a SERVFAIL's Retry Delay, a name server gets no SUBSCRIBE for another name (finding 117) | ✅ |
 | 8765 §6.3; DNS Push for OCPP §6.3 | a session that is reset is subscribed again on a new connection, and the first PUSH of the new subscription brings the change | ✅ |
 | 8490 §6.6.1, §7.2.1; DNS Push for OCPP §6.1 | a Retry Delay from the first name server takes the subscription to the second, and the first hears no DSO within the delay; no finding, as no RFC asks for the move (Hermod waited the delay out at the first until 7ae7d113) | ✅ |
-| 8490 §6.6.1, §7.2.1; DNS Push for OCPP §6.3 | a Retry Delay from the only name server is waited out there: the SUBSCRIBE comes again when the delay is over, not before, and not at the next query a TTL later | ✅ |
+| 8490 §6.6.1, §7.2.1; DNS Push for OCPP §6.3 | a Retry Delay from the only name server is waited out there: the SUBSCRIBE comes again when the delay is over, not before, and not at the next query a TTL later. Hermod's watcher can wake a millisecond before the DSO channel's delay ends; its attempt is kept back, and the SUBSCRIBE waits for the next query. No finding, as RFC 8490 is kept | ⏳ |
 
 ### 4.5 Server behavior (`DNSConformance.Server.Tests`) — raw sockets vs. `DNSServer`
 
