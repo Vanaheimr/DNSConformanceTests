@@ -942,7 +942,7 @@ verdict from pass 2 wins over pass 1's.
 (one of 538 Client tests). Planted again by hand, the whole Client project
 passes with nine of them, and with `dso-server`'s one. Those rows are
 corrected to survived, and the measured files are kept as
-`*-pass2.as-measured.tsv`. The tenth, `DNSPushClient.cs:857`, is real.
+`*-pass2.as-measured.tsv`. The eleventh, `DNSPushClient.cs:857`, is real.
 A_Session_Lost_During_A_Retry_Doubles_The_Backoff fails with it 3 of 3
 times, run with its class, and the baseline passes 3 of 3 times. Run alone,
 the case passes with the mutant too.
