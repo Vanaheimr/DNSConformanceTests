@@ -743,17 +743,18 @@ public class DnsPushAtTheNameServersTests
     /// the hour of the connection for queries is not the push port's.
     /// </summary>
     /// <remarks>
-    /// Hermod a69263c9 asks the push port only after it has asked the connection for queries,
-    /// in the same turn: while the DSOTYPENI holds that connection back, the turn is skipped,
-    /// and the push port with it. Its own delay of two seconds is over, and no SUBSCRIBE
-    /// reaches it for the hour - 13 queries for the name in 6.7 s, and none brought one. No
+    /// Hermod a69263c9 asked the push port only after it had asked the connection for queries,
+    /// in the same turn: while the DSOTYPENI held that connection back, the turn was skipped,
+    /// and the push port with it. Its own delay of two seconds was over, and no SUBSCRIBE
+    /// reached it for the hour - 13 queries for the name in 6.7 s, and none brought one. No
     /// finding: RFC 8765 §6.2.2 has a DSOTYPENI's delay apply "to all subsequent requests to
     /// this server", and §6.8 says "should". The white paper dials the push port because the
     /// connection for queries takes no DSO (decision Q3), and that connection's hour is no
-    /// reason to keep the push port waiting.
+    /// reason to keep the push port waiting. Hermod 281ff456 asks the push port by holds of
+    /// its own while that connection is held back; without the change this case fails 3 of
+    /// 3 times, with it it passes.
     /// </remarks>
     [Test]
-    [Category(TestCategories.KnownIssue)]
     [Property("RFC", "8765 §6.1, §6.2.2, §6.8")]
     public async Task A_Push_Port_That_Turns_The_Subscription_Down_Is_Asked_Again_After_Its_Retry_Delay()
     {

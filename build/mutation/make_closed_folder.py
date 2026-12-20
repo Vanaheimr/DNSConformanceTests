@@ -2151,7 +2151,9 @@ DSO_SERVER_SUPERSEDED = {}
 # revision's line numbers in parentheses. Open were 56. Since then the cases of
 # the carrier's ends (DnsPushOverADelegateClientTests) kill six of them, each
 # planted by hand and failing one named test, and two of the eight DNSDelegatedDSO
-# candidates turned out equivalent. Open are 48:
+# candidates turned out equivalent. DNSPushWatcher 1034 is killed by the two cases
+# of the push port, once Hermod 281ff456 asks the push port by holds of its own.
+# Open are 47:
 #
 #   DNSStreamDSO   508, 715       a write that throws after its message was built
 #   DNSStreamDSO   595, 601, 702, 708, 1491, 1698, 1704, 1816, 1822
@@ -2171,13 +2173,6 @@ DSO_SERVER_SUPERSEDED = {}
 #   DNSDelegatedDSO 566, 625, 755 what is dropped or ended on dispose
 #   DNSDelegatedDSO 719 (|| x2)   MESSAGE IDs, which differ only once 65,535 have
 #                                 wrapped onto one still in use
-#   DNSPushWatcher 1034 (&&)      the push port held back by a Retry Delay, the
-#                                 twin of 1007. A_Push_Port_That_Turns_The_
-#                                 Subscription_Down_Is_Asked_Again_After_Its_
-#                                 Retry_Delay reaches it, but is red on Hermod
-#                                 itself (KnownIssue): the push port is asked only
-#                                 in the turn of the connection for queries, which
-#                                 a DSOTYPENI holds back for an hour
 #   DNSPushWatcher 1073 (==), 1526, 1531, 1534, 1558 (&&, ==), 1559, 1562, 1570,
 #                  1574, 1575     DANE for a discovered push server
 #   DNSPushWatcher 1149, 1265     catch filters: a cancellation not of the
@@ -2217,6 +2212,15 @@ DSO_CLIENT_KILLED = {
     # A_Carrier_That_Knows_No_SubscribeDNS_Is_A_Server_Without_DSO).
     "the-carriers-ends": {
         "DNS/Client/DNSDelegatedDSO.cs": {(275, 'false-to-true'), (300, 'true-to-false'), (542, 'false-to-true'), (548, 'equality-to-inequality'), (549, 'equality-to-inequality'), (654, 'inequality-to-equality')},
+    },
+
+    # The push port's own holds (DnsPushAtTheNameServersTests): a Retry Delay that ends
+    # the session there, and a SERVFAIL with one, hold the push port, and the SUBSCRIBE
+    # comes again there when the delay is over (A_Retry_Delay_On_The_Push_Port_Is_Waited_
+    # Out_There and A_Push_Port_That_Turns_The_Subscription_Down_Is_Asked_Again_After_Its_
+    # Retry_Delay, measured on Hermod 281ff456; 258364b4 reached the guard by no case).
+    "the-push-ports-holds": {
+        "DNS/Client/DNSPushWatcher.cs": {(1034, 'logical-and-to-or')},
     },
 
     # The inactivity timer of a client's DSO session (DsoClientTests, #140): it runs from

@@ -58,6 +58,7 @@ DNS/Client/DNSDelegatedDSO.cs	731	greater-to-ge	equivalent		tick >= TickCount64:
 DNS/Client/DNSPushClient.cs	1367	less-to-less-or-equal	equivalent		On a tie the same tick is chosen	0
 DNS/Client/DNSPushWatcher.cs	1022	true-to-false	killed	the-name-servers		0
 DNS/Client/DNSPushClient.cs	1411	less-to-less-or-equal	equivalent		On a tie the same tick is chosen	0
+DNS/Client/DNSPushWatcher.cs	1034	logical-and-to-or	killed	the-push-ports-holds		0
 DNS/Client/DNSPushClient.cs	1417	le-to-less	equivalent		A retry due on this very tick is taken at the next pass, a tick later	0
 DNS/Client/DNSPushWatcher.cs	1034	less-to-less-or-equal	equivalent		TickCount64 <= pushNotBefore: the push port held back for the millisecond its delay ends on	0
 DNS/Client/DNSStreamDSO.cs	957	logical-and-to-or	equivalent		MessageId == EstablishingId || State == Establishing. While the session is Establishing the establishing Keepalive is the only request pending, and once it is Established that ID is no longer pending	0

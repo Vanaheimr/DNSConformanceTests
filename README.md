@@ -795,8 +795,15 @@ The second case carries `KnownIssue` and has no finding number. RFC 8765
 dials the push port because the connection for queries takes no DSO
 (decision Q3).
 
-Now the Server project is 321 ✅ · 0 ❌, the Client project 568 ✅ · 1 ❌, and the
-offline suite 2549 ✅ · 1 ❌ · 4 skips.
+Hermod `281ff456` asks the push port by holds of its own while the connection
+for queries is held back. A session that ends on the push port now holds the
+push port, not the connection for queries. The second case of the push port
+loses `KnownIssue`.
+`DNSPushWatcher.cs:1034` is now killed by both cases of the push port, and
+`dso-client` leaves 47 open.
+
+Now the Server project is 321 ✅ · 0 ❌, the Client project 569 ✅ · 0 ❌, and the
+offline suite 2550 ✅ · 0 ❌ · 4 skips.
 
 The suite has found 118 RFC deviations in Hermod. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
