@@ -1324,16 +1324,15 @@ public class DnsPushAtTheNameServersTests
     /// not before it, and not only at the end of the TTL of what it answers queries with.
     /// </summary>
     /// <remarks>
-    /// Red now and then on the CI runners since #139, green here. Hermod 7ae7d113's watcher
-    /// takes the end of the delay from the DSO channel's tick count through a point in time
-    /// and back, and can wake a millisecond or a tick before the channel's delay is over.
-    /// Its attempt then never gets to the server, and the watcher, having let go of the end
-    /// of the delay, waits for the next query - a minute here. Hermod planted to wake 50 ms
-    /// early fails this case 3 of 3 times. No finding number: RFC 8490 §6.6.1 is kept either
-    /// way, only the white paper's "as soon as" is not.
+    /// Red now and then on the CI runners after #139. Hermod 7ae7d113's watcher took the end
+    /// of the delay from the DSO channel's tick count through a point in time and back, and
+    /// could wake a millisecond or a tick before the channel's delay was over. Its attempt
+    /// then never got to the server, and the watcher, having let go of the end of the delay,
+    /// waited for the next query - a minute here. Hermod a69263c9 keeps the end of the delay
+    /// when an attempt was held back by one, and wakes again then. Hermod planted to wake
+    /// 50 ms early fails this case 3 of 3 times without that change, and passes with it.
     /// </remarks>
     [Test]
-    [Category(TestCategories.KnownIssue)]  // white paper §6.3, no RFC deviation: a wake a millisecond early waits for the next query
     [Property("RFC", "8490 §6.6.1, §7.2.1")]
     public async Task A_Retry_Delay_From_The_Only_Name_Server_Is_Waited_Out_There()
     {
