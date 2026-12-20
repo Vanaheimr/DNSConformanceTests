@@ -767,8 +767,36 @@ for the SUBSCRIBE "as soon as" a name server accepts. Hermod also needs
 Styx's move of CBOR into MetrologicalCBOR.NET now, so `libs/Styx` moves to
 `4d5a165f`.
 
-Now the Server project is 321 ✅ · 0 ❌, the Client project 565 ✅ · 0 ❌, and the
-offline suite 2546 ✅ · 0 ❌ · 4 skips.
+The DSO re-sweep left eight mutants of `DNSDelegatedDSO.cs` open as
+candidates for tests, all at the carrier's ends. Two new cases and one more
+assertion kill six of them:
+
+- Without its connection, the carried session sends nothing, however often
+  the backoff passes. A PushDNS for the session that is gone reaches no
+  subscription.
+- A SUBSCRIBE queued behind the outstanding batch does not go out once the
+  connection is gone.
+- A carrier that knows no SubscribeDNS answers the SUBSCRIBE DSOTYPENI.
+
+The other two are equivalent. `dso-client` now leaves 48 open.
+
+No case reached the push port's twin of a Retry Delay guard. Two cases are
+new:
+
+- A Retry Delay that ends the session on the push port is waited out, and
+  the SUBSCRIBE comes back there. This case is green.
+- A push port that turns the SUBSCRIBE down with a SERVFAIL and a delay of
+  two seconds is not asked again for an hour. Hermod asks the push port only
+  in the turn of the connection for queries, and the DSOTYPENI holds that
+  turn back for an hour.
+
+The second case carries `KnownIssue` and has no finding number. RFC 8765
+§6.2.2 has a DSOTYPENI's delay apply to the whole server. The white paper
+dials the push port because the connection for queries takes no DSO
+(decision Q3).
+
+Now the Server project is 321 ✅ · 0 ❌, the Client project 568 ✅ · 1 ❌, and the
+offline suite 2549 ✅ · 1 ❌ · 4 skips.
 
 The suite has found 118 RFC deviations in Hermod. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
