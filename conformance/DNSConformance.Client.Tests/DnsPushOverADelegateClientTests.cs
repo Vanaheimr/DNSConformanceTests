@@ -383,8 +383,10 @@ public class DnsPushOverADelegateClientTests
     /// T5 of the white paper: a far end that answers SubscribeDNS with UnknownVendorId or
     /// UnknownMessageId "is a name server that knows no DNS Push". The client treats it as RFC
     /// 8490 §5.1.1 treats a server that answers NOTIMP - it "MUST NOT issue further DSO
-    /// messages on that connection" -: the subscription is not active, and the carrier is not
-    /// asked again, although the client's backoff of one second passes three times over.
+    /// messages on that connection" -: the subscription is not active, its SUBSCRIBE counts as
+    /// answered DSOTYPENI, as a server that knows no DNS Push answers it (RFC 8765 §6.2.2),
+    /// and the carrier is not asked again, although the client's backoff of one second passes
+    /// three times over.
     /// </summary>
     [Test]
     [Property("RFC", "8490 §5.1.1")]
@@ -397,8 +399,10 @@ public class DnsPushOverADelegateClientTests
 
         var subscription = await s.Push.SubscribeAsync(DNSServiceName.Parse(Name), DNSResourceRecordTypes.A).WaitAsync(Step);
 
-        Assert.That(subscription.State, Is.EqualTo(DNSPushSubscriptionStates.Waiting), "not subscribed: there is nobody to subscribe at");
-        Assert.That(s.Carrier.Calls,    Is.EqualTo(1));
+        Assert.That(subscription.State,        Is.EqualTo(DNSPushSubscriptionStates.Waiting), "not subscribed: there is nobody to subscribe at");
+        Assert.That(subscription.ResponseCode, Is.EqualTo(DNSResponseCodes.DSOTypeNotImplemented),
+                    "the SUBSCRIBE is answered as by a server that knows no DNS Push: DSOTYPENI, not a batch that failed");
+        Assert.That(s.Carrier.Calls,           Is.EqualTo(1));
 
         await Task.Delay(Step);
 
@@ -635,6 +639,137 @@ public class DnsPushOverADelegateClientTests
         again.AnswerAll(NOERROR);
 
         Assert.That(await Eventually(() => subscription.State == DNSPushSubscriptionStates.Subscribed), Is.True);
+
+    }
+
+    #endregion
+
+    #region Without_The_Connection_Nothing_Goes_Out_However_Often_The_Backoff_Passes
+
+    /// <summary>
+    /// White paper §4.3: the connection is the session, and its end ends every subscription.
+    /// While it is gone the client has nobody to send to: with a backoff of 0.2 s, which passes
+    /// several times over, no SUBSCRIBE goes out, the session is neither connected nor
+    /// established, and a PushDNS handed in late, for the session that is gone, reaches no
+    /// subscription. It is no fatal error either - there is no session left for it to end -,
+    /// and is taken. The connection back, the SUBSCRIBE goes out at once: the backoff was not
+    /// what held it back.
+    /// </summary>
+    [Test]
+    public async Task Without_The_Connection_Nothing_Goes_Out_However_Often_The_Backoff_Passes()
+    {
+
+        await using var s = NewStation();
+
+        s.Push.InitialBackoff = TimeSpan.FromMilliseconds(200);
+
+        var (subscription, _) = await Subscribed(s);
+
+        s.DSO.Disconnected();
+
+        Assert.That(await Eventually(() => subscription.State != DNSPushSubscriptionStates.Subscribed), Is.True,
+                    "the connection's end ended the subscription");
+
+        Assert.Multiple(() => {
+            Assert.That(s.DSO.IsConnected,    Is.False, "the connection is gone");
+            Assert.That(s.DSO.IsEstablished,  Is.False, "and the session with it");
+            Assert.That(s.DSO.Subscriptions,  Is.Zero,  "which holds no subscription any more");
+        });
+
+        Assert.That(await s.DSO.ReceiveAsync([Push(Change(Name, RawDnsType.A, RawDnsClass.IN, 300, IPv4("192.0.2.9")))]), Is.True,
+                    "a PushDNS for a session that is gone is no fatal error: there is no session left to end for it");
+
+        Assert.That(Addresses(subscription), Is.Empty, "and it reaches no subscription");
+
+        var batch = await s.Carrier.Next(Silence);
+
+        Assert.That(batch, Is.Null, $"the backoff of 0.2 s passed several times, and nothing went out without a connection, not {(batch is null ? "" : String.Join(", ", batch.Messages))}");
+
+        // The positive control: what held the SUBSCRIBE back was the connection.
+        s.DSO.Connected();
+
+        var again = await s.Carrier.Next(TimeSpan.FromSeconds(1));
+
+        Assert.That(again, Is.Not.Null, "the connection is back: the SUBSCRIBE goes out at once");
+
+        AssertSubscribe(again!.Messages[0]);
+        again.AnswerAll(NOERROR);
+
+        Assert.That(await Eventually(() => subscription.State == DNSPushSubscriptionStates.Subscribed), Is.True);
+
+    }
+
+    #endregion
+
+    #region A_Request_Queued_Behind_A_Batch_Does_Not_Go_Out_Once_The_Connection_Is_Gone
+
+    /// <summary>
+    /// White paper §4.3: one SubscribeDNS is outstanding at a time, and what is asked while it
+    /// waits goes in the next one. When the connection ends in between, the session ends with
+    /// it, and what waited for the next batch was asked of that session: the SUBSCRIBE does not
+    /// go out once the outstanding batch is answered - late, by a far end that no longer holds
+    /// the session -, and the subscription that asked for it does not wait for a batch that
+    /// will never be sent. Neither subscription is active, the late NOERROR notwithstanding.
+    /// The connection back, both are made again.
+    /// </summary>
+    [Test]
+    public async Task A_Request_Queued_Behind_A_Batch_Does_Not_Go_Out_Once_The_Connection_Is_Gone()
+    {
+
+        await using var s = NewStation();
+
+        s.Push.InitialBackoff = TimeSpan.FromMinutes(5);
+
+        var first  = s.Push.SubscribeAsync(DNSServiceName.Parse(Name), DNSResourceRecordTypes.A);
+        var held   = await s.Carrier.Next();
+
+        Assert.That(held, Is.Not.Null, "the first SUBSCRIBE goes out");
+        AssertSubscribe(held!.Messages[0]);
+
+        var second = s.Push.SubscribeAsync(DNSServiceName.Parse(Other), DNSResourceRecordTypes.A);
+
+        Assert.That(await s.Carrier.Next(TimeSpan.FromMilliseconds(500)), Is.Null,
+                    "the second SUBSCRIBE waits for the next batch, while the first is outstanding");
+
+        s.DSO.Disconnected();
+
+        DNSPushSubscription? queued = null;
+
+        Assert.That(async () => queued = await second.WaitAsync(Step), Throws.Nothing,
+                    "the subscription whose SUBSCRIBE waited does not wait for a batch that will never go out");
+        Assert.That(queued!.State, Is.Not.EqualTo(DNSPushSubscriptionStates.Subscribed));
+
+        // The far end answers the outstanding batch, after the session is gone.
+        held.AnswerAll(NOERROR);
+
+        var batch = await s.Carrier.Next(Silence);
+
+        Assert.That(batch, Is.Null, $"the queued SUBSCRIBE was asked of the session that ended, and does not go out, not {(batch is null ? "" : String.Join(", ", batch.Messages))}");
+
+        var subscription = await first.WaitAsync(Step);
+
+        Assert.Multiple(() => {
+            Assert.That(subscription.State,  Is.Not.EqualTo(DNSPushSubscriptionStates.Subscribed), "a NOERROR for a session that is gone makes no subscription active");
+            Assert.That(s.DSO.Subscriptions, Is.Zero);
+        });
+
+        // The positive control: the connection back, both SUBSCRIBEs go out.
+        s.DSO.Connected();
+
+        var names = new List<String>();
+
+        while (names.Count < 2 && await s.Carrier.Next() is Batch again)
+        {
+            foreach (var subscribe in again.Messages)
+            {
+                var offset = 0;
+                names.Add(RawDnsReader.ReadName(subscribe.PrimaryTlv!.Data, ref offset).Canonical);
+            }
+            again.AnswerAll(NOERROR);
+        }
+
+        Assert.That(names.Order(), Is.EqualTo(new[] { Name.TrimEnd('.'), Other.TrimEnd('.') }.Order()),
+                    "the connection back, both subscriptions are made again");
 
     }
 

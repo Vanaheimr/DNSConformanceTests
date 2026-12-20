@@ -2148,7 +2148,10 @@ DSO_SERVER_SUPERSEDED = {}
 # each had run with DnsPushAtTheNameServersTests, whose two Retry Delay cases
 # flaked then (#141), and is corrected to survived. 59 are equivalent, 48 of
 # them carried from 1cbbfbc2 where the line is the same; their reasons keep that
-# revision's line numbers in parentheses. Open are 56:
+# revision's line numbers in parentheses. Open were 56. Since then the cases of
+# the carrier's ends (DnsPushOverADelegateClientTests) kill six of them, each
+# planted by hand and failing one named test, and two of the eight DNSDelegatedDSO
+# candidates turned out equivalent. Open are 48:
 #
 #   DNSStreamDSO   508, 715       a write that throws after its message was built
 #   DNSStreamDSO   595, 601, 702, 708, 1491, 1698, 1704, 1816, 1822
@@ -2164,17 +2167,17 @@ DSO_SERVER_SUPERSEDED = {}
 #   DNSPushDiscovery 144, 145     a SOA query that times out or is stale ends the
 #                                 zone search: Hermod's documented choice, which
 #                                 RFC 8765 section 6.1 does not decide
-#   DNSDelegatedDSO 275, 300, 450, 542, 548, 549, 654, 674
-#                                 the carrier's ends: a disconnect, a request no
-#                                 answer comes to within its time, the queue of
-#                                 an ended connection, a carrier that throws -
-#                                 candidates for tests
 #   DNSDelegatedDSO 460, 487, 488 an end between the waiter's result and the lock
 #   DNSDelegatedDSO 566, 625, 755 what is dropped or ended on dispose
 #   DNSDelegatedDSO 719 (|| x2)   MESSAGE IDs, which differ only once 65,535 have
 #                                 wrapped onto one still in use
 #   DNSPushWatcher 1034 (&&)      the push port held back by a Retry Delay, the
-#                                 twin of 1007 that no case reaches yet
+#                                 twin of 1007. A_Push_Port_That_Turns_The_
+#                                 Subscription_Down_Is_Asked_Again_After_Its_
+#                                 Retry_Delay reaches it, but is red on Hermod
+#                                 itself (KnownIssue): the push port is asked only
+#                                 in the turn of the connection for queries, which
+#                                 a DSOTYPENI holds back for an hour
 #   DNSPushWatcher 1073 (==), 1526, 1531, 1534, 1558 (&&, ==), 1559, 1562, 1570,
 #                  1574, 1575     DANE for a discovered push server
 #   DNSPushWatcher 1149, 1265     catch filters: a cancellation not of the
@@ -2203,6 +2206,19 @@ DSO_CLIENT_KILLED = {
         "DNS/Client/DNSDelegatedDSO.cs": {(311, 'true-to-false'), (312, 'false-to-true'), (358, 'true-to-false'), (359, 'false-to-true'), (463, 'logical-and-to-or')},
     },
 
+    # The carrier's ends (DnsPushOverADelegateClientTests): without its connection the
+    # carried session is neither connected nor established, sends no SUBSCRIBE however
+    # often the backoff passes, and takes a PushDNS for the session that is gone as no
+    # fatal error (275, 300, 542, Without_The_Connection_Nothing_Goes_Out_However_Often_
+    # The_Backoff_Passes); a SUBSCRIBE queued behind the outstanding batch does not go out
+    # once the connection is gone, and its subscription does not wait for it (548, 549,
+    # A_Request_Queued_Behind_A_Batch_Does_Not_Go_Out_Once_The_Connection_Is_Gone); a
+    # carrier that knows no SubscribeDNS answers the SUBSCRIBE DSOTYPENI (654,
+    # A_Carrier_That_Knows_No_SubscribeDNS_Is_A_Server_Without_DSO).
+    "the-carriers-ends": {
+        "DNS/Client/DNSDelegatedDSO.cs": {(275, 'false-to-true'), (300, 'true-to-false'), (542, 'false-to-true'), (548, 'equality-to-inequality'), (549, 'equality-to-inequality'), (654, 'inequality-to-equality')},
+    },
+
     # The inactivity timer of a client's DSO session (DsoClientTests, #140): it runs from
     # the answer, not from the query, and a PUSH after the UNSUBSCRIBE resets it
     # (RFC 8490 sections 6.2 and 6.4.1).
@@ -2215,6 +2231,19 @@ DSO_CLIENT_KILLED = {
 DSO_CLIENT_EQUIVALENT = {
 
     "DNS/Client/DNSDelegatedDSO.cs": {
+
+        (450, 'true-to-false'): "Unsubscribe: false at a response timeout: the timeout "
+                                "starts only once the batch is sent, and the pump "
+                                "completes that batch's waiters in the same turn, so it "
+                                "fires only if the pump stalls between the two - a race "
+                                "without a seam. A carrier that never returns leaves the "
+                                "batch unsent, and its own timeout (OCPP's CALL) is the "
+                                "one that applies",
+
+        (674, 'inequality-to-equality'): "The requests of a batch that failed are not taken "
+                                         "out of the waiting list here: each sees its "
+                                         "Sent false first, takes itself out and returns "
+                                         "no response, so nothing waits either way",
 
         (277, 'false-to-true'): "End(null, Unsubscribe: true) at Disconnected: connected "
                                 "is set false first, and End sends its UNSUBSCRIBEs only "

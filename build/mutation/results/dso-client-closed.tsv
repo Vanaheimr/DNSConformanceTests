@@ -4,12 +4,14 @@
 # 'equivalent' means the mutation is real and the program is the same either way.
 # 'superseded' means the line the verdict belongs to was replaced by a fix.
 # file	line	operator	state	round	why	occurrence
+DNS/Client/DNSDelegatedDSO.cs	275	false-to-true	killed	the-carriers-ends		0
 DNS/Client/DNSPushClient.cs	543	true-to-false	equivalent		SingleReader = false: the dispatcher is the channel's only reader, and the flag is a hint for its implementation	0
 DNS/Client/DNSStreamDSO.cs	422	greater-to-ge	equivalent		retryNotBefore >= now: a Retry Delay that ends on this very tick still bars the session for that one tick	0
 DNS/Client/DNSSubscribeHold.cs	61	greater-to-ge	equivalent		left >= 0: a hold that ends on this very tick still holds for that one millisecond, the tie DNSStreamDSO.cs:422 has for the Retry Delay	0
 DNS/Client/DNSDelegatedDSO.cs	277	false-to-true	equivalent		End(null, Unsubscribe: true) at Disconnected: connected is set false first, and End sends its UNSUBSCRIBEs only while connected, so nothing goes out either way	0
 DNS/Client/DNSStreamDSO.cs	425	greater-to-ge	equivalent		notSupportedUntil >= now, 416's tick for the not-supported mark	0
 DNS/Client/DNSSubscribeHold.cs	90	greater-to-ge	equivalent		tick >= until: a second refusal whose delay ends on the same tick replaces the first one's RCODE. Both end then, and the RCODE that holds is one of the two that did	0
+DNS/Client/DNSDelegatedDSO.cs	300	true-to-false	killed	the-carriers-ends		0
 DNS/Client/DNSDelegatedDSO.cs	311	true-to-false	killed	the-carrier-on-the-client		0
 DNS/Client/DNSPushWatcher.cs	435	le-to-less	equivalent		A record that expires on the very tick of the poll	0
 DNS/Client/DNSDelegatedDSO.cs	312	false-to-true	killed	the-carrier-on-the-client		0
@@ -22,6 +24,7 @@ DNS/Client/DNSDelegatedDSO.cs	387	greater-to-ge	equivalent		notSupportedUntil >=
 DNS/Client/DNSPushWatcher.cs	870	logical-or-to-and	killed	the-name-servers		0
 DNS/Client/DNSPushClient.cs	891	greater-to-ge	equivalent		A server's delay >= the backoff: on a tie the wait is the same	0
 DNS/Client/DNSPushClient.cs	896	greater-to-ge	equivalent		notBefore - now >= wait: on a tie the same value is assigned	0
+DNS/Client/DNSDelegatedDSO.cs	450	true-to-false	equivalent		Unsubscribe: false at a response timeout: the timeout starts only once the batch is sent, and the pump completes that batch's waiters in the same turn, so it fires only if the pump stalls between the two - a race without a seam. A carrier that never returns leaves the batch unsent, and its own timeout (OCPP's CALL) is the one that applies	0
 DNS/Client/DNSPushClient.cs	913	greater-to-ge	equivalent		A >= B in Later: on a tie the same instant	0
 DNS/Client/DNSPushWatcher.cs	896	logical-and-to-or	killed	the-name-servers		0
 DNS/Client/DNSPushWatcher.cs	896	greater-to-ge	equivalent		due >= 0: one tick	0
@@ -29,8 +32,11 @@ DNS/Client/DNSStreamDSO.cs	614	true-to-false	equivalent		Touch(Activity: false) 
 DNS/Client/DNSDelegatedDSO.cs	463	logical-and-to-or	killed	the-carrier-on-the-client		0
 DNS/Client/DNSPushClient.cs	1006	logical-or-to-and	equivalent		It lets through only subscriptions that are Subscribing with no connection yet: attempts waiting on a session still being established, which get the same wait from their own failed establishment - the not-supported mark was set before Stop	0
 DNS/Client/DNSStreamDSO.cs	651	equality-to-inequality	equivalent		No Reschedule in Withdraw. Withdraw follows a write that failed, which it does only when the connection is gone, and its reader then ends the session	0
+DNS/Client/DNSDelegatedDSO.cs	542	false-to-true	killed	the-carriers-ends		0
 DNS/Client/DNSPushClient.cs	1150	greater-to-ge	equivalent		Added.Count >= 0: a subscription is in the change list only after a change was added to one of its two lists, so the guard is true either way	0
+DNS/Client/DNSDelegatedDSO.cs	548	equality-to-inequality	killed	the-carriers-ends		0
 DNS/Client/DNSPushClient.cs	1150	greater-to-ge	equivalent		Removed.Count >= 0, for the same reason	1
+DNS/Client/DNSDelegatedDSO.cs	549	equality-to-inequality	killed	the-carriers-ends		0
 DNS/Client/DNSPushClient.cs	1195	less-to-less-or-equal	equivalent		Wire.Length <= 16: a PUSH of sixteen octets has a TLV of length 0, which is refused as a PUSH without any change in the original as well	0
 DNS/Client/DNSPushClient.cs	1198	false-to-true	equivalent		return true for a message shorter than its header and TLV header. DSOMessage.TryParse has refused that already: only a parsed PUSH comes here	0
 DNS/Client/DNSStreamDSO.cs	740	logical-or-to-and	equivalent		session.Connection != Connection && LongLived == 0: it differs only for a call on the session's own connection with LongLived at zero, and EndLongLived is called only after a SUBSCRIBE that was counted	1
@@ -39,9 +45,11 @@ DNS/Client/DNSStreamDSO.cs	769	greater-to-ge	equivalent		retryNotBefore >= TickC
 DNS/Client/DNSPushClient.cs	1223	true-to-false	equivalent		The MemoryStream's publiclyVisible and writable flags. No reader on this path asks for its buffer or writes to it	0
 DNS/Client/DNSPushWatcher.cs	1002	false-to-true	killed	the-name-servers		0
 DNS/Client/DNSStreamDSO.cs	810	true-to-false	equivalent		Touch(Activity: false) when a query is sent. The query keeps the session busy until its answer, which touches it with activity, or until it gives up; and the check timer, armed from the send, finds the close due at the same firing either way	0
+DNS/Client/DNSDelegatedDSO.cs	654	inequality-to-equality	killed	the-carriers-ends		0
 DNS/Client/DNSPushClient.cs	1223	false-to-true	equivalent		The MemoryStream's publiclyVisible and writable flags. No reader on this path asks for its buffer or writes to it	0
 DNS/Client/DNSPushWatcher.cs	1007	logical-and-to-or	killed	the-name-servers		0
 DNS/Client/DNSStreamDSO.cs	882	true-to-false	killed	what-keeps-a-session-active		0
+DNS/Client/DNSDelegatedDSO.cs	674	inequality-to-equality	equivalent		The requests of a batch that failed are not taken out of the waiting list here: each sees its Sent false first, takes itself out and returns no response, so nothing waits either way	0
 DNS/Client/DNSPushClient.cs	1303	true-to-false	equivalent		The flags of 1184 on the second MemoryStream	0
 DNS/Client/DNSPushClient.cs	1303	false-to-true	equivalent		The flags of 1184 on the second MemoryStream	0
 DNS/Client/DNSStreamDSO.cs	890	true-to-false	equivalent		return false after a DSO message was handled, offering it to the queries as well. The only DSO messages whose MESSAGE ID a query could have are a server's requests, QR=0, and no query accepts a message with QR=0	0

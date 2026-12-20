@@ -670,6 +670,134 @@ public class DnsPushAtTheNameServersTests
 
     #endregion
 
+    #region A_Retry_Delay_On_The_Push_Port_Is_Waited_Out_There
+
+    /// <summary>
+    /// RFC 8490 §6.6.1: the client "MUST make note of the reconnect delay for this server" and
+    /// not reconnect before it is over; white paper §6.3: the station "subscribes again as soon
+    /// as a name server accepts". As at the connection for queries, so on the port of DNS Push
+    /// (decision Q3): the connection for queries answered DSOTYPENI, the push port took the
+    /// subscription, and then ends its session with a Retry Delay of two seconds. When the
+    /// delay is over the SUBSCRIBE comes again on the push port - not before it, and not only
+    /// after the watcher's own retry delay of a minute.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8490 §6.6.1; 8765 §6.1")]
+    public async Task A_Retry_Delay_On_The_Push_Port_Is_Waited_Out_There()
+    {
+
+        await using var ns    = new NameServer("DoT");
+        await using var push  = new NameServer("DoT");
+        await using var s     = NewStation(TimeSpan.FromMinutes(1), ns);
+
+        s.Watcher.PushPortOf = nameServer => nameServer.Equals(ns.Config) ? IPPort.Parse((UInt16) push.Server.Port) : null;
+
+        var watching                 = s.Watcher.WatchAsync(Service(Name), DNSResourceRecordTypes.A);
+        var (connection, subscribe)  = await ns.NextSubscribe();
+
+        await Respond(connection, subscribe, DSOTYPENI);
+
+        var (dedicated, second) = await push.NextSubscribe();
+
+        await Respond(dedicated, second, NOERROR);
+        await Push(dedicated, Change(Name, 300, "192.0.2.1"));
+
+        var watch = await watching.WaitAsync(Step);
+
+        Assert.That(await Eventually(() => watch.Mode == DNSPushWatchModes.Pushed), Is.True, $"pushed over the push port: {watch.Mode}");
+
+        await dedicated.SendMessage(RawDsoMessage.Unidirectional(RawDsoTlv.RetryDelay(2_000)));
+
+        var delayed  = DateTime.UtcNow;
+        var next     = await push.Next(TimeSpan.FromSeconds(2) + Step);
+        var after    = DateTime.UtcNow - delayed;
+
+        Assert.That(next?.Message.PrimaryTlv?.Type, Is.EqualTo(RawDsoType.Subscribe),
+                    $"once the Retry Delay is over, the SUBSCRIBE comes again on the push port, but {next?.Message}; to the connection for queries came {ns.DSOMessages} DSO messages in all");
+
+        Assert.That(after, Is.GreaterThan(TimeSpan.FromSeconds(1.9)),
+                    $"not before the Retry Delay of two seconds is over (RFC 8490 §6.6.1) - it came {after.TotalSeconds:F1} s after it");
+
+        await Respond(next!.Value.Connection, next.Value.Message, NOERROR);
+        await Push(next.Value.Connection, Change(Name, 300, "192.0.2.9"));
+
+        Assert.That(await Eventually(() => watch.Mode == DNSPushWatchModes.Pushed && Addresses(watch).Contains("192.0.2.9")), Is.True,
+                    $"and its first PUSH brings the change: {watch.Mode}, {String.Join(", ", Addresses(watch))}");
+
+        Assert.That(watch.NameServer, Is.EqualTo(ns.Config), "pushed for the station's own name server");
+
+    }
+
+    #endregion
+
+    #region A_Push_Port_That_Turns_The_Subscription_Down_Is_Asked_Again_After_Its_Retry_Delay
+
+    /// <summary>
+    /// RFC 8765 §6.2.2: a SUBSCRIBE turned down with a Retry Delay is not asked again before
+    /// it is over; §6.8: "the client should first make a new attempt to establish a DNS Push
+    /// subscription" before every query. White paper §6.3: the station "subscribes again as
+    /// soon as a name server accepts". The connection for queries answered DSOTYPENI, which
+    /// holds it back for an hour (§6.2.2); the push port (decision Q3) turns the SUBSCRIBE down
+    /// with a SERVFAIL and a Retry Delay of two seconds. The name is asked for every half
+    /// second: within the two seconds no SUBSCRIBE reaches the push port, after them one does -
+    /// the hour of the connection for queries is not the push port's.
+    /// </summary>
+    /// <remarks>
+    /// Hermod a69263c9 asks the push port only after it has asked the connection for queries,
+    /// in the same turn: while the DSOTYPENI holds that connection back, the turn is skipped,
+    /// and the push port with it. Its own delay of two seconds is over, and no SUBSCRIBE
+    /// reaches it for the hour - 13 queries for the name in 6.7 s, and none brought one. No
+    /// finding: RFC 8765 §6.2.2 has a DSOTYPENI's delay apply "to all subsequent requests to
+    /// this server", and §6.8 says "should". The white paper dials the push port because the
+    /// connection for queries takes no DSO (decision Q3), and that connection's hour is no
+    /// reason to keep the push port waiting.
+    /// </remarks>
+    [Test]
+    [Category(TestCategories.KnownIssue)]
+    [Property("RFC", "8765 §6.1, §6.2.2, §6.8")]
+    public async Task A_Push_Port_That_Turns_The_Subscription_Down_Is_Asked_Again_After_Its_Retry_Delay()
+    {
+
+        await using var ns    = new NameServer("DoT");
+        await using var push  = new NameServer("DoT");
+        await using var s     = NewStation(TimeSpan.FromMinutes(1), ns);
+
+        s.Watcher.MaximumPollInterval  = TimeSpan.FromMilliseconds(500);
+        s.Watcher.PushPortOf           = nameServer => nameServer.Equals(ns.Config) ? IPPort.Parse((UInt16) push.Server.Port) : null;
+
+        var watching                 = s.Watcher.WatchAsync(Service(Name), DNSResourceRecordTypes.A);
+        var (connection, subscribe)  = await ns.NextSubscribe();
+
+        await Respond(connection, subscribe, DSOTYPENI);
+
+        var (dedicated, second) = await push.NextSubscribe();
+        var refused             = DateTime.UtcNow;
+        var asked               = ns.Queries.Count(query => query == Name);
+
+        await Respond(dedicated, second, SERVFAIL, RawDsoTlv.RetryDelay(2_000));
+
+        var watch  = await watching.WaitAsync(Step);
+        var early  = await push.Next(TimeSpan.FromSeconds(2) - (DateTime.UtcNow - refused) - TimeSpan.FromMilliseconds(300));
+
+        Assert.That(early, Is.Null, $"no SUBSCRIBE within the Retry Delay, but {early?.Message} {(DateTime.UtcNow - refused).TotalSeconds:F1} s after the SERVFAIL");
+
+        var again  = await push.Next(Step);
+        var after  = DateTime.UtcNow - refused;
+        var polls  = ns.Queries.Count(query => query == Name) - asked;
+
+        Assert.That(again?.Message.PrimaryTlv?.Type, Is.EqualTo(RawDsoType.Subscribe),
+                    $"once the delay is over, a query brings a SUBSCRIBE to the push port again (RFC 8765 §6.8), but {again?.Message} within {after.TotalSeconds:F1} s, with {polls} queries for the name meanwhile and {ns.DSOMessages} DSO messages to the connection for queries in all");
+
+        await Respond(again!.Value.Connection, again.Value.Message, NOERROR);
+        await Push(again.Value.Connection, Change(Name, 300, "192.0.2.9"));
+
+        Assert.That(await Eventually(() => watch.Mode == DNSPushWatchModes.Pushed && Addresses(watch).Contains("192.0.2.9")), Is.True,
+                    $"pushed over the push port: {watch.Mode}, {String.Join(", ", Addresses(watch))}");
+
+    }
+
+    #endregion
+
     #region A_Refusal_Does_Not_Dial_The_Push_Port
 
     /// <summary>

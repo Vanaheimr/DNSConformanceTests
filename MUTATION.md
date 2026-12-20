@@ -43,7 +43,7 @@ test project that exercises each:
 | `specialuse-server` | `SpecialUseZones.cs`, `AuthoritativeDNSRequestHandler.cs`, `InMemoryDNSZone.cs`, `IDNSZoneStore.cs` and `DNSServer.cs` in `DNS/Server` | Server | 276 | a slice, measured once on .NET 11, **24 open**, 22 of them the `server` block's, 1 never measured |
 | `dso-wire` | `DNS/DSO` | Server | 102 | a slice, measured once, **closed** |
 | `dso-server` | `DNSStreamSession.cs`, `DNSPushSession.cs` and `DNSDelegatedDSOSession.cs` in `DNS/Server` | Server | 170 | a slice, measured twice, **15 open** |
-| `dso-client` | `DNSStreamDSO.cs`, `DSOEstablishment.cs`, `DNSPushClient.cs`, `DNSPushDiscovery.cs`, `DNSPushWatcher.cs`, `DNSDelegatedDSO.cs` and `DNSSubscribeHold.cs` in `DNS/Client` | Client | 620 | a slice, measured twice, **56 open**, 2 that never finish |
+| `dso-client` | `DNSStreamDSO.cs`, `DSOEstablishment.cs`, `DNSPushClient.cs`, `DNSPushDiscovery.cs`, `DNSPushWatcher.cs`, `DNSDelegatedDSO.cs` and `DNSSubscribeHold.cs` in `DNS/Client` | Client | 620 | a slice, measured twice, **48 open**, 2 that never finish |
 
 The last eight rows are not blocks. They are the files a fix rewrote after its
 block had been measured, swept again at the fix's revision with the block's
@@ -926,8 +926,9 @@ at `258364b4`, with the new files in them. `dso-wire` was not:
 | host-only (`ConfigureAwait`) | 44 | 89 |
 | real gaps | **33** | **134** |
 | killed by the tests written since, on replay | 7 | 19 |
-| equivalent | 11 | 59 |
-| open | **15** | **56** |
+| killed by the cases of the carrier's ends, planted by hand | | 6 |
+| equivalent | 11 | 61 |
+| open | **15** | **48** |
 
 Pass 1 asked only the judge's DSO and DNS Push classes (`judge_classes` in
 `sweep_folder.py`). The whole Client project takes an hour per mutant, and
@@ -995,9 +996,27 @@ as killed.
 | `DNSStreamSession.cs` | 798 (`\|\|`) | a SUBSCRIBE for type ANY outside the zone |
 | `DNSStreamSession.cs` | 936 (`\|\|`) | the `RetryDelaySent` half of the guard (844 before) |
 
-**`dso-client` leaves 56 open.** Most of them are the races the table
-above already had, at their new lines. The new ones are in the carried
-session and in DANE:
+**`dso-client` leaves 48 open.** It left 56, eight of them in
+`DNSDelegatedDSO.cs` at the carrier's ends. Three new cases of
+`DnsPushOverADelegateClientTests` were written for them:
+
+- `Without_The_Connection_Nothing_Goes_Out_However_Often_The_Backoff_Passes`
+  kills 275, 300 and 542;
+- `A_Request_Queued_Behind_A_Batch_Does_Not_Go_Out_Once_The_Connection_Is_Gone`
+  kills 548 and 549;
+- `A_Carrier_That_Knows_No_SubscribeDNS_Is_A_Server_Without_DSO` now asks
+  for the DSOTYPENI, and kills 654.
+
+Each mutant was planted by hand and fails the one case named, and the
+fixture passes without it. The other two are equivalent:
+
+- **450.** A response timeout starts only once its batch was sent. The pump
+  hands that batch's responses to their waiters in the same turn.
+- **674.** The requests of a batch that failed see `Sent` false first, and
+  take themselves out of the waiting list.
+
+Most of the 48 are the races the table above already had, at their new
+lines. The new ones are in the carried session and in DANE:
 
 | file | lines | what |
 |---|---|---|
@@ -1007,11 +1026,10 @@ session and in DANE:
 | `DNSStreamDSO.cs` | 533 (`&&`), 740 (`\|\|`) | a joiner that wakes after its session ended; EndLongLived with no session, or another one |
 | `DNSPushClient.cs` | 662, 790, 1071 | the windows of one subscription attempt |
 | `DNSPushDiscovery.cs` | 144, 145 | a SOA query that times out or is stale ends the zone search: Hermod's documented choice, which RFC 8765 §6.1 does not make for it |
-| `DNSDelegatedDSO.cs` | 275, 300, 450, 542, 548, 549, 654, 674 | the carrier's ends: a disconnect, a request that gets no answer in time, the queue of an ended connection, a carrier that throws. These can have tests |
 | `DNSDelegatedDSO.cs` | 460, 487, 488 | an end between a waiter's result and the lock |
 | `DNSDelegatedDSO.cs` | 566, 625, 755 | what is dropped or ended on dispose |
 | `DNSDelegatedDSO.cs` | 719 (`\|\|`, twice) | MESSAGE IDs, which differ only once 65,535 of them have wrapped onto one still in use |
-| `DNSPushWatcher.cs` | 1034 (`&&`) | the push port held back by a Retry Delay, the twin of 1007; no case reaches it yet |
+| `DNSPushWatcher.cs` | 1034 (`&&`) | the push port held back by a Retry Delay, the twin of 1007. `A_Push_Port_That_Turns_The_Subscription_Down_Is_Asked_Again_After_Its_Retry_Delay` reaches it, but fails on Hermod itself (`KnownIssue`): the push port is asked only in the turn of the connection for queries, which a DSOTYPENI holds back for an hour |
 | `DNSPushWatcher.cs` | 1073 (`==`), 1526, 1531, 1534, 1558 (`&&`, `==`), 1559, 1562, 1570, 1574, 1575 | DANE for a discovered push server |
 | `DNSPushWatcher.cs` | 1149, 1265 | catch filters: a cancellation that did not come from the watch's own token |
 | `DNSPushWatcher.cs` | 1158 | a SUBSCRIBE that throws, reported as taken |
