@@ -754,8 +754,21 @@ server. The case loses `KnownIssue`; it never had a finding number. A new case
 guards the station with one name server: its subscription comes back when the
 delay is over, not at the next query a TTL later (white paper §6.3).
 
-Now the Server project is 315 ✅ · 0 ❌, the Client project 552 ✅ · 0 ❌, and the
-offline suite 2527 ✅ · 0 ❌ · 4 skips.
+That case went red now and then on the CI runners, and so did a second one,
+for a name server that answers SERVFAIL. The second waited too little: the
+station's hold on a server that turned a SUBSCRIBE down starts when the
+SERVFAIL arrives, and the test asked once, inside the hold. It now asks
+until the SUBSCRIBE comes. The first case had found a race in Hermod.
+Hermod's watcher could wake a millisecond before the DSO channel's delay was
+over. The attempt was then held back, and the SUBSCRIBE waited for the next
+query, a minute later. Hermod `a69263c9` wakes again when the delay is over.
+That is no RFC deviation and has no finding number; white paper §6.3 asks
+for the SUBSCRIBE "as soon as" a name server accepts. Hermod also needs
+Styx's move of CBOR into MetrologicalCBOR.NET now, so `libs/Styx` moves to
+`4d5a165f`.
+
+Now the Server project is 321 ✅ · 0 ❌, the Client project 565 ✅ · 0 ❌, and the
+offline suite 2546 ✅ · 0 ❌ · 4 skips.
 
 The suite has found 118 RFC deviations in Hermod. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
