@@ -134,23 +134,52 @@ BLOCKS = {
     # SecureTransports projects run. The full bench would have taken sixteen
     # hours, 246 survivors at four minutes each, to ask projects that cannot
     # construct the classes the mutants sit in.
+    #
+    # Measured again at 258364b4, with the files the delegated DSO session and
+    # finding 117 brought. Pass 1 asks only the judge's DSO and push classes
+    # (judge_classes): the whole Client project costs about seven minutes a
+    # mutant, and 620 mutants would have kept the machine for three days. Every
+    # survivor goes to the whole judge in pass 2, so what the other classes would
+    # have killed is still counted, one pass later.
     "dso-client": dict(root=r"DNS\Client", exclude=(), judge="Client",
                        only=("DNSStreamDSO.cs", "DSOEstablishment.cs", "DNSPushClient.cs",
-                             "DNSPushDiscovery.cs", "DNSPushWatcher.cs"),
+                             "DNSPushDiscovery.cs", "DNSPushWatcher.cs",
+                             "DNSDelegatedDSO.cs", "DNSSubscribeHold.cs"),
+                       judge_classes=("DsoClientTests", "DnsPushClientTests", "DnsPushDiscoveryTests",
+                                      "DnsPushOverADelegateClientTests", "DnsPushAtTheNameServersTests"),
                        wide_bench=("Server", "SecureTransports"),
                        wide_only=("DNS/Client/DNSStreamDSO.cs", "DNS/Client/DSOEstablishment.cs"),
-                       # The test classes the triage after pass 2 grew; a replay
-                       # asks them alone (see sweep_wide_folder.REPLAY_CLASSES).
+                       # The test classes that grew or arrived after the sweep's
+                       # suite tree (845b77d): PR 140's tests and three new classes.
+                       # A replay asks them alone (see sweep_wide_folder.REPLAY_CLASSES);
+                       # at 1cbbfbc2 it was DsoClientTests, DnsPushClientTests and
+                       # DnsPushDiscoveryTests.
                        replay_classes={
-                           "DNS/Client/DNSStreamDSO.cs":      ("DsoClientTests", "DnsPushClientTests"),
-                           "DNS/Client/DSOEstablishment.cs":  ("DsoClientTests",),
-                           "DNS/Client/DNSPushClient.cs":     ("DnsPushClientTests",),
-                           "DNS/Client/DNSPushDiscovery.cs":  ("DnsPushDiscoveryTests",),
-                           "DNS/Client/DNSPushWatcher.cs":    ("DnsPushDiscoveryTests",),
+                           "DNS/Client/DNSStreamDSO.cs":      ("DsoClientTests", "DnsPushClientTests", "DnsPushAtTheNameServersTests",
+                                                               "DnsPushServerChoiceTests", "DnsPushWithoutTheServerTests"),
+                           "DNS/Client/DSOEstablishment.cs":  ("DsoClientTests", "DnsPushAtTheNameServersTests"),
+                           "DNS/Client/DNSPushClient.cs":     ("DnsPushClientTests", "DnsPushOverADelegateClientTests", "DnsPushAtTheNameServersTests",
+                                                               "DnsPushServerChoiceTests", "DnsPushValidatingClientTests", "DnsPushWithoutTheServerTests"),
+                           "DNS/Client/DNSPushDiscovery.cs":  ("DnsPushAtTheNameServersTests", "DnsPushServerChoiceTests",
+                                                               "DnsPushValidatingClientTests", "DnsPushWithoutTheServerTests"),
+                           "DNS/Client/DNSPushWatcher.cs":    ("DnsPushAtTheNameServersTests", "DnsPushServerChoiceTests",
+                                                               "DnsPushValidatingClientTests", "DnsPushWithoutTheServerTests"),
+                           "DNS/Client/DNSDelegatedDSO.cs":   ("DnsPushOverADelegateClientTests",),
+                           "DNS/Client/DNSSubscribeHold.cs":  ("DnsPushAtTheNameServersTests", "DnsPushServerChoiceTests",
+                                                               "DnsPushWithoutTheServerTests"),
                        }),
+    # Measured again at 258364b4 with the delegated session; the push proxy and
+    # DNSPushClients wait for their tests (DNS Push for OCPP T10 and T12).
     "dso-server": dict(root=r"DNS\Server", exclude=(), judge="Server",
-                       only=("DNSStreamSession.cs", "DNSPushSession.cs"),
-                       replay_classes=("DsoServerTests", "DnsPushServerTests")),
+                       only=("DNSStreamSession.cs", "DNSPushSession.cs", "DNSDelegatedDSOSession.cs"),
+                       judge_classes=("DsoServerTests", "DnsPushServerTests", "DnsPushOverADelegateServerTests"),
+                       # DsoServerTests and DnsPushServerTests did not change since
+                       # the sweep's suite tree; these grew or arrived.
+                       replay_classes={
+                           "DNS/Server/DNSStreamSession.cs":         ("DnsPushOverADelegateServerTests", "DnsPushProxyAndLimitsTests"),
+                           "DNS/Server/DNSPushSession.cs":           ("DnsPushOverADelegateServerTests", "DnsPushProxyAndLimitsTests"),
+                           "DNS/Server/DNSDelegatedDSOSession.cs":   ("DnsPushOverADelegateServerTests",),
+                       }),
 
 }
 
@@ -237,9 +266,15 @@ def build(proj):
 KNOWN_ISSUE = ["--filter", "TestCategory!=KnownIssue"]
 
 
-def run_tests(proj, timeout=1800):
+def run_tests(proj, timeout=1800, classes=()):
 
-    result = run(["dotnet", "test", proj, "--no-build", "-v", "q", "--nologo"] + KNOWN_ISSUE,
+    # A block may name the judge's classes that pass 1 asks (judge_classes);
+    # pass 2 then asks the whole judge about every survivor.
+    expression = "TestCategory!=KnownIssue"
+    if classes:
+        expression += "&(" + "|".join("FullyQualifiedName~." + c + "." for c in classes) + ")"
+
+    result = run(["dotnet", "test", proj, "--no-build", "-v", "q", "--nologo", "--filter", expression],
                  timeout=timeout)
 
     if result.returncode == TIMED_OUT:
@@ -322,8 +357,12 @@ def main():
     if b.returncode != 0:
         sys.exit("baseline build failed:\n" + (b.stdout or "")[-2000:])
 
+    classes  = tuple(block.get("judge_classes", ()))
+    if classes:
+        print("classes %s\n" % ", ".join(classes))
+
     measured = time.time()
-    baseline = run_tests(proj)
+    baseline = run_tests(proj, classes=classes)
     seconds  = time.time() - measured
 
     if baseline is TIMEOUT:
@@ -439,7 +478,7 @@ def main():
                 counts["STALE-BINARY"] = counts.get("STALE-BINARY", 0) + 1
                 continue
 
-            counted = run_tests(proj, timeout=test_timeout)
+            counted = run_tests(proj, timeout=test_timeout, classes=classes)
 
             if counted is TIMEOUT:
                 record(rel, line_no, op, "TIMED-OUT",

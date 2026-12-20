@@ -153,6 +153,18 @@ def main():
     bench   = [block["judge"]] if replay else [b for b in BENCH if b != block["judge"] and
                                                    b in block.get("wide_bench", BENCH)]
 
+    # A pass 1 that asked only some of the judge's classes (judge_classes) has
+    # not heard the judge's whole answer: pass 2 asks it first, about every
+    # survivor, and the rest of the bench only where wide_only lets it.
+    partial = not replay and bool(block.get("judge_classes"))
+    if partial:
+        bench = [block["judge"]] + bench
+
+    def bench_for(rel):
+        if not partial or "wide_only" not in block or rel in block["wide_only"]:
+            return bench
+        return [block["judge"]]
+
     # replay_classes is either the classes for every file of the block, or a
     # map from a file to its own: the baseline asks all of them, a mutant only
     # those of its file.
@@ -185,7 +197,7 @@ def main():
         key = (p[0], int(p[1]), p[2])
         k   = int(p[5]) if len(p) >= 6 else tally.get(key, 0)
         tally[key] = tally.get(key, 0) + 1
-        if p[3] not in SETTLED and (replay or "wide_only" not in block or p[0] in block["wide_only"]):
+        if p[3] not in SETTLED and (replay or partial or "wide_only" not in block or p[0] in block["wide_only"]):
             survivors.append((p[0], int(p[1]), p[2], k))
 
     # Round-robin over the files rather than straight down the list. Pass 1
@@ -351,14 +363,14 @@ def main():
                 counts["BUILD-FAILED"] = counts.get("BUILD-FAILED", 0) + 1
                 continue
 
-            stale = [b for b in bench if os.path.getmtime(assembly(b)) <= before[b]]
+            stale = [b for b in bench_for(rel) if os.path.getmtime(assembly(b)) <= before[b]]
             if stale:
                 record(rel, line_no, op, "STALE-BINARY",
                        "not rebuilt: " + ", ".join(stale))
                 counts["STALE-BINARY"] = counts.get("STALE-BINARY", 0) + 1
                 continue
 
-            for b in bench:
+            for b in bench_for(rel):
 
                 proj = project(b)
 

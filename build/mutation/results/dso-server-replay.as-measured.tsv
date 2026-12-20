@@ -1,0 +1,78 @@
+DNS/Server/DNSDelegatedDSOSession.cs	94	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSPushSession.cs	291	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	169	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	95	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSPushSession.cs	299	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	217	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	96	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSPushSession.cs	328	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	236	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	210	logical-or-to-and	KILLED-ON-REPLAY	Server: 2 of 16 failed	0
+DNS/Server/DNSPushSession.cs	343	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	344	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	210	logical-or-to-and	KILLED-ON-REPLAY	Server: 2 of 16 failed	1
+DNS/Server/DNSPushSession.cs	397	greater-to-ge	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	358	less-to-less-or-equal	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	210	logical-or-to-and	KILLED-ON-REPLAY	Server: 2 of 16 failed	2
+DNS/Server/DNSPushSession.cs	432	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	423	less-to-less-or-equal	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	210	less-to-less-or-equal	KILLED-ON-REPLAY	Server: 1 of 16 failed	0
+DNS/Server/DNSPushSession.cs	464	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	505	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	227	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSPushSession.cs	494	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	515	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	259	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSPushSession.cs	498	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	516	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	274	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSPushSession.cs	504	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	543	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	310	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSPushSession.cs	674	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	600	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	318	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSPushSession.cs	687	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	608	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	348	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	624	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	351	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	730	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	386	true-to-false	KILLED-ON-REPLAY	Server: 1 of 16 failed	0
+DNS/Server/DNSStreamSession.cs	734	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	391	equality-to-inequality	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	736	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	394	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	752	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	406	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	769	equality-to-inequality	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	430	equality-to-inequality	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	772	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	443	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	779	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	459	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	791	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	467	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	798	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	469	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	798	equality-to-inequality	KILLED-ON-REPLAY	Server: 1 of 20 failed	0
+DNS/Server/DNSDelegatedDSOSession.cs	531	less-to-less-or-equal	KILLED-ON-REPLAY	Server: 1 of 16 failed	0
+DNS/Server/DNSStreamSession.cs	802	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	538	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	817	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	548	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	826	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	580	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	839	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	618	true-to-false	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	859	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	628	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	936	logical-or-to-and	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSDelegatedDSOSession.cs	632	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	936	logical-or-to-and	SURVIVED-ON-REPLAY		1
+DNS/Server/DNSStreamSession.cs	943	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	962	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	963	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	1009	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	1017	false-to-true	SURVIVED-ON-REPLAY		0
+DNS/Server/DNSStreamSession.cs	1019	false-to-true	SURVIVED-ON-REPLAY		0
