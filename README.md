@@ -9,7 +9,8 @@ and against real implementations: ISC BIND, Knot DNS, NLnet Labs ldns, native
 DNS-SD implementations and the public resolvers.
 
 Hermod and Styx are consumed as git submodules under `libs/`, so the suite can
-be pointed at any Hermod revision and acts as an unbiased referee.
+be pointed at any Hermod revision and acts as an unbiased referee. A third one,
+MetrologicalCBOR.NET, is there because Styx looks for it beside itself.
 
 - **[RFC coverage](#rfc-coverage)** — what is asserted, what is queued, what is
   out of scope and why
@@ -838,6 +839,17 @@ costs an instance nothing (RFC 1034 §3.7.1); and four unanswered queries for a
 pointer are not followed by a fifth (RFC 6762 §5.2). Hermod passed them all
 already. Now the Multicast project is 225 cases, 208 of them offline, and the
 offline suite 2564 ✅ · 0 ❌ · 4 skips.
+
+The nightly run against Hermod master had not tested anything since 17
+December. Styx no longer carries MetrologicalCBOR.NET as a submodule of its
+own; it expects it as a sibling, and without one the build failed before the
+first test. `libs/MetrologicalCBOR.NET` is now a submodule of this repository,
+and the nightly run moves it to master with the other two. `libs/Styx` is at
+`47306f84` and `libs/Hermod` at `e54f66fb`. In Hermod's DNS code only comments
+have changed. The offline suite stays at 2564 ✅ · 0 ❌ · 4 skips.
+
+After pulling this, an existing clone needs
+`git submodule update --init --recursive` once.
 
 The suite has found 118 RFC deviations in Hermod. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and

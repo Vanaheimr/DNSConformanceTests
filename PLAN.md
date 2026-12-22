@@ -4,8 +4,8 @@ Goal: an independent .NET 11 test solution that measures **Vanaheimr Hermod**'s 
 client and server implementation against the DNS RFCs, and validates it against
 real-world implementations (BIND, Knot, ldns, public resolvers).
 
-The suite lives *outside* the Hermod repository (Hermod and Styx are consumed as
-git submodules under `libs/`) so it can evolve independently, act as an
+The suite lives *outside* the Hermod repository (Hermod, Styx and Styx's sibling
+MetrologicalCBOR.NET are consumed as git submodules under `libs/`) so it can evolve independently, act as an
 unbiased referee, and be run against any Hermod revision.
 
 ---
@@ -645,6 +645,7 @@ DNSConformanceTests/
 │   └── CommonTestSettings.props
 ├── libs/                    ← git submodules (existing)
 │   ├── Hermod/
+│   ├── MetrologicalCBOR.NET/            ← Styx expects it beside itself
 │   └── Styx/
 ├── src/
 │   └── DNSConformance.Core/             ← shared infrastructure (NOT tests)
