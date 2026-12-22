@@ -4,6 +4,7 @@
 # 'equivalent' means the mutation is real and the program is the same either way.
 # 'superseded' means the line the verdict belongs to was replaced by a fix.
 # file	line	operator	state	round	why	occurrence
+DNS/Server/DNSPushSession.cs	291	true-to-false	killed	the-end-that-is-told		0
 DNS/Server/DNSPushSession.cs	299	greater-to-ge	equivalent		Zone.Records.Count >= 0, queueing the initial batch of a name without records as well. The batch carries no change, and PushMessages makes no PUSH of no change (541)	0
 DNS/Server/DNSPushSession.cs	328	false-to-true	equivalent		End's return false read as true for a MESSAGE ID that is no subscription. Its one caller, the session's UNSUBSCRIBE, then recounts its long-lived operations, which an UNSUBSCRIBE of nothing did not change	0
 DNS/Server/DNSDelegatedDSOSession.cs	210	logical-or-to-and	killed	the-carrier-on-the-server		0
@@ -19,6 +20,7 @@ DNS/Server/DNSPushSession.cs	674	true-to-false	equivalent		ended = false in Disp
 DNS/Server/DNSDelegatedDSOSession.cs	386	true-to-false	killed	the-carrier-on-the-server		0
 DNS/Server/DNSStreamSession.cs	734	logical-or-to-and	equivalent		push is null && pushSource is null. The constructor sets push exactly when pushSource is not null, so the two are null together or not at all	0
 DNS/Server/DNSStreamSession.cs	769	equality-to-inequality	equivalent		subscribe.Class != ANY ? IN : Class, the class of the zone lookup a SUBSCRIBE makes: IN for every class but ANY, and ANY for ANY. The store reads the class only where it picks the records, Found against NoData (InMemoryDNSZone.SelectByType), and the handler reads nothing of the answer but NotAuthoritative and Referral, which come from the zones and the delegations alone	0
+DNS/Server/DNSStreamSession.cs	798	logical-or-to-and	killed	the-type-any		0
 DNS/Server/DNSStreamSession.cs	798	equality-to-inequality	killed	the-proxy		0
 DNS/Server/DNSDelegatedDSOSession.cs	531	less-to-less-or-equal	killed	the-carrier-on-the-server		0
 DNS/Server/DNSStreamSession.cs	936	logical-or-to-and	equivalent		!IsEstablished && RetryDelaySent || Ended, which for an established session drops only the RetryDelaySent guard. SendRetryDelayAsync has one caller, EndDSOSessionsAsync, which passes the established sessions once each when the server stops	0

@@ -2012,7 +2012,9 @@ DSO_WIRE_SUPERSEDED = {}
 # DnsPushProxyAndLimitsTests (results/dso-server-replay.tsv): 7 fail, each
 # planted again by hand and the failing test named in its row. 11 are
 # equivalent, carried from 1cbbfbc2 where the line is the same; their reasons
-# keep that revision's line numbers in parentheses. Open are 15:
+# keep that revision's line numbers in parentheses. Two more were planted by
+# hand on 281ff456, where DNSStreamSession 798 is line 813: the-type-any and
+# the-end-that-is-told. Open are 13:
 #
 #   DNSDelegatedDSOSession  94, 95, 96   the Duplex's CanRead, CanSeek, CanWrite,
 #                                        which no reader of the carried session
@@ -2021,7 +2023,6 @@ DSO_WIRE_SUPERSEDED = {}
 #                                        while its end is handled
 #   DNSDelegatedDSOSession  467, 618     Closed and disposed flags, which only a
 #                                        second close or a dispose racing it sees
-#   DNSPushSession          291          Opened = true
 #   DNSPushSession          343          Ended = true, which only a dispose
 #                                        racing a zone change sees
 #   DNSPushSession          397          the early queue, which fills only while
@@ -2031,7 +2032,6 @@ DSO_WIRE_SUPERSEDED = {}
 #   DNSStreamSession        236          busy = true while a message is handled,
 #                                        with no seam
 #   DNSStreamSession        344          !Established || Busy, with no seam either
-#   DNSStreamSession        798 (||)     a SUBSCRIBE for type ANY outside the zone
 #   DNSStreamSession        936 (||)     the RetryDelaySent half of the guard
 
 DSO_SERVER_KILLED = {
@@ -2048,6 +2048,18 @@ DSO_SERVER_KILLED = {
     # subscribers of a name upstream are one query per TTL, and all get its change.
     "the-proxy": {
         "DNS/Server/DNSStreamSession.cs": {(798, 'equality-to-inequality')},
+    },
+
+    # Type_ANY_Outside_The_Zone_Is_REFUSED_And_Not_Followed_Upstream: with the
+    # mutant the proxy takes the SUBSCRIBE for every type of a name upstream.
+    "the-type-any": {
+        "DNS/Server/DNSStreamSession.cs": {(798, 'logical-or-to-and')},
+    },
+
+    # Every_Subscription_And_Its_End_Is_Told_With_The_Login_The_Name_And_The_Type:
+    # a subscription that never counts as opened ends without a word.
+    "the-end-that-is-told": {
+        "DNS/Server/DNSPushSession.cs": {(291, 'true-to-false')},
     },
 
 }

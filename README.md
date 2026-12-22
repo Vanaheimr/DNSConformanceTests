@@ -818,8 +818,15 @@ the push proxy*), and leaves nothing open there. In 7 cases on the server:
 - a linger set to zero ends no later watch;
 - a proxy that is gone takes no session with it.
 
-Hermod passed them all already. Now the Server project is 328 ✅ · 0 ❌, and the
-offline suite 2557 ✅ · 0 ❌ · 4 skips.
+Hermod passed them all already. With them the Server project is 328 ✅ · 0 ❌,
+and the offline suite 2557 ✅ · 0 ❌ · 4 skips.
+
+And 2 for sentences of the white paper that had no case: type ANY is REFUSED
+for a name outside the server's zone (section 5.2), and every subscription and
+its end is told with the login, the name and the type (section 5.4). They
+close two of the 15 gaps the mutation sweep had left on the server. Hermod
+passed both already. Now the Server project is 330 ✅ · 0 ❌, and the offline
+suite 2559 ✅ · 0 ❌ · 4 skips.
 
 The suite has found 118 RFC deviations in Hermod. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
