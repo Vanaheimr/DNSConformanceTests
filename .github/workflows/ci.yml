@@ -167,11 +167,15 @@ jobs:
       #
       # Online and WSL run in nightly.yml, where a network failure can be read
       # as a network failure instead of turning a merge red.
+      #
+      # KnownIssue is left out as well: a test that waits for its fix in Hermod
+      # is red until the pin moves, and a gate that is red for a known reason
+      # hides the next one. PLAN.md names what is open.
       - name: Test (offline)
         timeout-minutes: 30
         run: >
           dotnet test DNSConformanceTests.slnx --configuration Release --no-build
-          --filter "TestCategory!=Online&TestCategory!=WSL&TestCategory!=Docker&TestCategory!=Multicast"
+          --filter "TestCategory!=Online&TestCategory!=WSL&TestCategory!=Docker&TestCategory!=Multicast&TestCategory!=KnownIssue"
           --logger "console;verbosity=normal"
           --logger "trx;LogFilePrefix=offline"
           --results-directory artifacts

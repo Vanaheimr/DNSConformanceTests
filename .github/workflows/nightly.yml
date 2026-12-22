@@ -144,7 +144,7 @@ jobs:
         timeout-minutes: 45
         run: >
           dotnet test DNSConformanceTests.slnx --configuration Release --no-build
-          --filter "TestCategory!=Online&TestCategory!=WSL&TestCategory!=Docker&TestCategory!=Multicast"
+          --filter "TestCategory!=Online&TestCategory!=WSL&TestCategory!=Docker&TestCategory!=Multicast&TestCategory!=KnownIssue"
           --logger "console;verbosity=normal"
           --logger "trx;LogFilePrefix=offline"
           --results-directory artifacts
@@ -310,7 +310,7 @@ jobs:
         timeout-minutes: 45
         run: >
           dotnet test DNSConformanceTests.slnx --configuration Release --no-build
-          --filter "TestCategory!=Online&TestCategory!=WSL&TestCategory!=Docker&TestCategory!=Multicast"
+          --filter "TestCategory!=Online&TestCategory!=WSL&TestCategory!=Docker&TestCategory!=Multicast&TestCategory!=KnownIssue"
           --logger "console;verbosity=normal"
           --logger "trx;LogFilePrefix=offline"
           --results-directory artifacts

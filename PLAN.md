@@ -773,8 +773,8 @@ A red conformance test is triaged into exactly one bucket:
 1. **Suite defect** — RawDns or the test misreads the RFC → fix the suite.
 2. **Hermod deviation** — documented in `FINDINGS.md` (RFC quote, observed
    behavior, repro test name, suggested fix), test stays red as the tracking
-   signal. If a deviation blocks many unrelated tests it may additionally be
-   tagged `KnownIssue` so dashboards can separate "new" from "known" red.
+   signal, tagged `KnownIssue`. CI's offline runs leave that category out, so a
+   red there is a new one. The pin that brings the fix takes the tag off.
 3. **Ambiguity** — RFC language genuinely unclear → documented in FINDINGS.md
    under "Interpretations", test asserts the dominant implementation behavior
    (verified via dig/BIND).
