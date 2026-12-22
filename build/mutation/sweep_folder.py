@@ -292,6 +292,16 @@ KNOWN_ISSUE = ["--filter", "TestCategory!=KnownIssue"]
 GROUPS = {
     "Multicast": (("MulticastBrowserConformanceTests",),
                   ("MulticastSocketConformanceTests",)),
+    # 439 s and 199 s of tests, nearly all of it in the DSO and Push classes, whose
+    # cases wait for timers of the protocol: the longest group is what each costs.
+    "Client":    (("DsoClientTests",),
+                  ("DnsPushAtTheNameServersTests", "DnsPushWithoutTheServerTests", "FramedTransportQueryTests"),
+                  ("DnsPushClientTests", "DnsPushDiscoveryTests"),
+                  ("DnsPushOverADelegateClientTests", "ConnectionAttemptTests", "TimeoutReportingTests")),
+    "Server":    (("DsoServerTests",),
+                  ("DnsPushOverADelegateServerTests",),
+                  ("DnsPushServerTests",),
+                  ("DnsPushProxyAndLimitsTests",)),
 }
 
 # Classes that need the machine's real link to themselves: port 5353 and its groups
