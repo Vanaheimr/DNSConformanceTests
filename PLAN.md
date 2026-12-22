@@ -533,7 +533,7 @@ answered in §4.9, against OpenSSH.
 | 2931 | SIG(0): the §3 record shape, the §3.1 signed data for both the request and the transaction form, ARCOUNT taken before the record was appended, tampering and foreign keys and the validity window all rejected | ✅ |
 | 3110 §2, 6605 §4 | public key encodings: RSA's length-prefixed exponent then modulus — **both** forms, the one octet for 1..255 and the zero octet plus two-octet length beyond, with 255 itself pinned as the last short one; no leading zero octet in either field; ECDSA's bare curve point with no 0x04 marker | ✅ |
 
-### 4.8 Multicast DNS (`DNSConformance.Multicast.Tests`) — 220 ✅
+### 4.8 Multicast DNS (`DNSConformance.Multicast.Tests`) — 225 ✅
 
 | Focus | Status |
 |-------|:--:|
@@ -542,8 +542,8 @@ answered in §4.9, against OpenSSH.
 | RFC 6763 PTR browse answer with SRV, TXT and address additionals | ✅ |
 | RFC 6762 §16's case rule: "a" to "z" match "A" to "Z", and a letter above ASCII matches only its own octets. The browser keeps two instances apart that differ in the case of an É, a cache-flush for one leaves the other's records alone, and a responder loses its name neither to a §8.2 rival nor to a §9 response for the other. Each beside the ASCII case, which is one name (finding 93) | ✅ |
 | RFC 6762 §8.1's probing window: a response heard before the first probe is silently ignored, and from the first probe on a record of any type at the name is a conflict (finding 94) | ✅ |
-| RFC 6762 §5.2's cache maintenance: a record kept alive is asked for at 80, 85, 90 and 95 % of its lifetime, each with a random variation of 2 % (finding 95) | ✅ |
-| RFC 1034 §3.7.1's class match: a lookup of class IN is answered by records of class IN alone, from the link and from the cache, and a browser's instances are made of them alone (finding 96) | ✅ |
+| RFC 6762 §5.2's cache maintenance: a record kept alive is asked for at 80, 85, 90 and 95 % of its lifetime, each with a random variation of 2 %, and after the fourth query there is no fifth (finding 95) | ✅ |
+| RFC 1034 §3.7.1's class match: a lookup of class IN is answered by records of class IN alone, from the link and from the cache, and a browser's instances are made of them alone, and lose nothing when a record of another class expires (finding 96). An NSEC record denies for its own name and class only (RFC 6762 §6.1), and a pointer from the cache comes with RFC 6763 §12.1's records and no others | ✅ |
 | RFC 6762 over the host's own sockets (category `Multicast`): both groups heard on every interface that is up (§3), two implementations on one port (§15.1), a transport of one address family (§20), §11's on-link test for multicast and unicast, from off the link too with WSL as a second host, a response on the interface its query came in on alone (§14, §6.2), and legacy unicast over UDP (§6.7) | ✅ |
 | RFC 6762 §7.3's other host: a host's own queries, heard back over IPv4 and over IPv6, never stand in for its next one (finding 97) | ✅ |
 | Verdict comes from the independent RawDns decoder, not Hermod's mDNS parser | ✅ |

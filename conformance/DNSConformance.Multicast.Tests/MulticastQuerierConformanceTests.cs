@@ -910,6 +910,35 @@ public sealed class MulticastQuerierConformanceTests
 
 
     /// <summary>
+    /// §6.1: an NSEC record indicates "the nonexistence of other rrtypes for that name and
+    /// rrclass". One for another name, or for the queried name in class CH, denies nothing
+    /// about the name in class IN, and the lookup keeps waiting for its answer.
+    /// </summary>
+    [TestCase("another-host.local.", RawDnsClass.IN, TestName = "An NSEC of another name denies nothing about the queried one")]
+    [TestCase("querier-host.local.", RawDnsClass.CH, TestName = "An NSEC of class CH denies nothing about class IN")]
+    [Property("RFC", "6762 §6.1")]
+    public async Task An_Nsec_Denies_Only_For_Its_Own_Name_And_Class(String Name, UInt16 Class)
+    {
+
+        await using var link = await Link.Start();
+
+        var nsec      = Nsec(Name, [ RawDnsType.A, RawDnsType.NSEC ]);
+
+        var (info, _) = await Answered(link,
+                                       DNSResourceRecordTypes.AAAA,
+                                       new RawDnsWriter().
+                                           Header(0, 0x8400, 0, 1, 0, 0).
+                                           RR(nsec.Name, nsec.Type, Class, nsec.Ttl, nsec.Rdata).
+                                           ToArray(),
+                                       TimeSpan.FromMilliseconds(800));
+
+        Assert.That(info.IsTimeout, Is.True,
+                    "§6.1: an NSEC record speaks \"for that name and rrclass\", so nothing has been said about this one");
+
+    }
+
+
+    /// <summary>
     /// §6.1: "a Multicast DNS implementation MUST NOT reject or ignore an NSEC record it
     /// receives just because it finds an unexpected value in the 'Next Domain Name'
     /// field."
@@ -1075,6 +1104,53 @@ public sealed class MulticastQuerierConformanceTests
 
         Assert.That(info.AdditionalRecords.Select(record => record.Type), Is.EqualTo(new[] { DNSResourceRecordTypes.AAAA }),
                     "the AAAA record, and neither the TXT record's goodbye nor the A record answered already");
+
+    }
+
+
+    /// <summary>
+    /// A lookup for a service's pointer that the cache answers lists beside it what RFC 6763
+    /// §12.1 has a responder add: "The SRV record(s) named in the PTR rdata", "The TXT
+    /// record(s) named in the PTR rdata" and "All address records (type "A" and "AAAA")
+    /// named in the SRV rdata". Records of other types at the same names are none of them,
+    /// and neither are records of class CH: the question is of class IN, and a class
+    /// "matches just that class" (RFC 1034 §3.7.1).
+    /// </summary>
+    [Test]
+    [Property("RFC", "6763 §12.1, 1034 §3.7.1")]
+    public async Task A_Pointer_From_The_Cache_Comes_With_The_Records_It_Leads_To_And_No_Others()
+    {
+
+        const String service   = "_qtest._tcp.local.";
+        const String instance  = "Kitchen._qtest._tcp.local.";
+
+        await using var link = await Link.Start();
+
+        Byte[] Srv(Byte Port)
+            => [ 0, 0, 0, 0, 0x1F, Port, .. RawDnsWriter.NameBytes(HostName) ];
+
+        await link.Multicast(new RawDnsWriter().
+                                 Header(0, 0x8400, 0, 8, 0, 0).
+                                 RR(service,  RawDnsType.PTR, RawDnsClass.IN, 4500, RawDnsWriter.NameBytes(instance)).
+                                 RR(instance, RawDnsType.SRV, RawDnsClass.IN, 120,  Srv(0x90)).
+                                 RR(instance, RawDnsType.TXT, RawDnsClass.IN, 4500, [ 5, .. "hello"u8 ]).
+                                 RR(HostName, RawDnsType.A,   RawDnsClass.IN, 120,  RawDnsWriter.IPv4("192.0.2.7")).
+                                 RR(instance, RawDnsType.SRV, RawDnsClass.CH, 120,  Srv(0x91)).
+                                 RR(HostName, RawDnsType.A,   RawDnsClass.CH, 120,  RawDnsWriter.IPv4("192.0.2.8")).
+                                 RR(instance, RawDnsType.HINFO, RawDnsClass.IN, 120,  [ 1, .. "c"u8, 1, .. "o"u8 ]).
+                                 RR(HostName, RawDnsType.HINFO, RawDnsClass.IN, 120,  [ 1, .. "c"u8, 1, .. "o"u8 ]).
+                                 ToArray());
+
+        Assert.That(link.Client.CacheSize, Is.EqualTo(8), "all eight records are cached, so each could be listed");
+
+        var info = await link.Client.Query(DNSServiceName.Parse(service), [ DNSResourceRecordTypes.PTR ], TimeSpan.FromMilliseconds(500));
+
+        Assert.Multiple(() => {
+            Assert.That(link.Queries, Is.Empty, "the cache answers");
+            Assert.That(info.AdditionalRecords.Select(record => $"{record.Class} {record.Type}"),
+                        Is.EquivalentTo(new[] { "IN SRV", "IN TXT", "IN A" }),
+                        "RFC 6763 §12.1's records, in the class that was asked for");
+        });
 
     }
 

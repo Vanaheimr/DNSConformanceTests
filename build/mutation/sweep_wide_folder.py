@@ -33,11 +33,12 @@ import re
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from sweep_folder import (BLOCKS, SRCROOT, ROOT, project, assembly, read, write,
-                          run, TIMEOUT, TIMED_OUT, BUILD_FLAGS)
+                          run, run_groups, shard_of, TIMEOUT, TIMED_OUT, BUILD_FLAGS)
 
 # Every conformance project that needs neither Docker nor WSL. The interop lane
 # is left out on purpose: its judges live outside this machine's control, and a
@@ -117,32 +118,21 @@ REPLAY_CLASSES = ()
 LAST_OUTPUT = ""
 
 
-def run_tests(proj, timeout=1800):
-
-    expression = "TestCategory!=KnownIssue"
-
-    if REPLAY_CLASSES:
-        expression += "&(" + "|".join("FullyQualifiedName~." + c + "." for c in REPLAY_CLASSES) + ")"
-
-    result = run(["dotnet", "test", proj, "--no-build", "-v", "q", "--nologo", "--filter", expression],
-                 timeout=timeout)
-
-    if result.returncode == TIMED_OUT:
-        return TIMEOUT
+def run_tests(name, timeout=1800):
 
     global LAST_OUTPUT
-    out  = LAST_OUTPUT = result.stdout or ""
-    f, t = FAILED.search(out), TOTAL.search(out)
-    return (int(f.group(1)), int(t.group(1))) if f and t else None
+    counted, LAST_OUTPUT = run_groups(name, timeout, REPLAY_CLASSES)
+    return counted
 
 
 def main():
 
-    args    = [a for a in sys.argv[1:] if a != "--replay"]
-    replay  = len(args) < len(sys.argv) - 1
+    args    = [a for a in sys.argv[1:] if not a.startswith("--")]
+    replay  = "--replay" in sys.argv
+    shard, shards = shard_of(sys.argv)
 
     if not args or args[0] not in BLOCKS:
-        sys.exit("usage: sweep_wide_folder.py <%s> [limit] [--replay]" % "|".join(sorted(BLOCKS)))
+        sys.exit("usage: sweep_wide_folder.py <%s> [limit] [--replay] [--shard=i/n]" % "|".join(sorted(BLOCKS)))
 
     name    = args[0]
     limit   = int(args[1]) if len(args) > 1 else 0
@@ -213,7 +203,7 @@ def main():
         for rel in sorted(by_file):
             if by_file[rel]:
                 interleaved.append(by_file[rel].pop(0))
-    survivors = interleaved
+    survivors = [s_ for i, s_ in enumerate(interleaved) if i % shards == shard]
 
     def load_done(path):
         found, tally = set(), {}
@@ -250,14 +240,12 @@ def main():
 
     for b in bench:
 
-        proj     = project(b)
-
         for classes in sets:
 
             REPLAY_CLASSES = classes
 
             measured = time.time()
-            counted  = run_tests(proj)
+            counted  = run_tests(b)
             seconds  = time.time() - measured
 
             if counted is TIMEOUT or counted is None or counted[0] != 0:
@@ -370,11 +358,21 @@ def main():
                 counts["STALE-BINARY"] = counts.get("STALE-BINARY", 0) + 1
                 continue
 
-            for b in bench_for(rel):
+            # The judge first where it was not asked in full: it is the likeliest to
+            # notice. Then the others side by side; the first in the bench's order that
+            # noticed is the one named, whichever finished first.
+            asked  = bench_for(rel)
+            first  = asked[:1] if partial else []
+            others = asked[len(first):]
 
-                proj = project(b)
+            def answers():
+                for b in first:
+                    yield b, run_tests(b, timeout=caps[(b, REPLAY_CLASSES)])
+                if others:
+                    with ThreadPoolExecutor(len(others)) as pool:
+                        yield from zip(others, pool.map(lambda b: run_tests(b, timeout=caps[(b, REPLAY_CLASSES)]), others))
 
-                counted = run_tests(proj, timeout=caps[(b, REPLAY_CLASSES)])
+            for b, counted in answers():
 
                 if counted is TIMEOUT:
                     verdict = "TIMED-OUT"

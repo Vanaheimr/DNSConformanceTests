@@ -1437,6 +1437,92 @@ public sealed class MulticastBrowserConformanceTests
 
 
     /// <summary>
+    /// §5.2: "If no answer is received after four queries, the record is deleted when it
+    /// reaches 100% of its lifetime." There is no fifth. With the first query moved to half
+    /// of the lifetime the four are out by 67 %, and a third of the lifetime is left in
+    /// which a fifth would show.
+    /// </summary>
+    [Test]
+    [Property("RFC", "6762 §5.2")]
+    public async Task Four_Unanswered_Queries_Are_Not_Followed_By_A_Fifth()
+    {
+
+        var clock = new SteppedClock();
+
+        await using var link = await Link.Start(new () {
+                                                    InitialBrowseInterval      = TimeSpan.FromHours(1),
+                                                    MaxBrowseInterval          = TimeSpan.FromHours(1),
+                                                    CacheSweepInterval         = TimeSpan.FromMilliseconds(50),
+                                                    BrowseMaintenanceInterval  = TimeSpan.FromMilliseconds(50),
+                                                    RefreshFraction            = 0.5
+                                                },
+                                                clock);
+
+        var (browser, _) = await Resolved(link, Pointer(Ttl: 100), Service(Ttl: 1000), Text("path=/"), Address(Ttl: 1000));
+
+        await using var _ = browser;
+
+        var before = link.BrowseQueries.Length;
+
+        // At 90 % every query there is to send is due, one on each maintenance tick.
+        clock.Advance(TimeSpan.FromSeconds(90));
+
+        await WaitUntil(() => link.BrowseQueries.Length - before >= 4, "the four queries");
+        await Task.Delay(500);
+
+        Assert.That(link.BrowseQueries.Length - before, Is.EqualTo(4), "ten more maintenance ticks, and no fifth query");
+
+    }
+
+
+    /// <summary>
+    /// RFC 1034 §3.7.1: a class "matches just that class". A browser asks in class IN, and
+    /// the address its instance has is one of class IN. The same address in class CH is
+    /// another record, and when that one expires the instance keeps its own.
+    /// </summary>
+    [Test]
+    [Property("RFC", "1034 §3.7.1, 6762 §5.2")]
+    public async Task An_Address_Of_Another_Class_That_Expires_Costs_The_Instance_Nothing()
+    {
+
+        var clock = new SteppedClock();
+
+        await using var link = await Link.Start(QuietAndQuick(), clock);
+
+        var (browser, events) = await Resolved(link, Pointer(Ttl: 1000), Service(Ttl: 1000), Text("path=/"), Address(Ttl: 1000));
+
+        await using var _ = browser;
+
+        var expired = new System.Collections.Concurrent.ConcurrentQueue<DNSQueryClasses>();
+
+        link.Client.OnRecordExpired += (_, _, entry, _) => {
+            expired.Enqueue(entry.Record.Class);
+            return Task.CompletedTask;
+        };
+
+        await link.Multicast(new RawDnsWriter().
+                                 Header(0, 0x8400, 0, 1, 0, 0).
+                                 RR(HostName, RawDnsType.A, RawDnsClass.CH, 10, RawDnsWriter.IPv4("192.0.2.80")).
+                                 ToArray());
+
+        var before = link.Queries.Length;
+
+        clock.Advance(TimeSpan.FromSeconds(11));
+
+        await WaitUntil(() => !expired.IsEmpty, "the record of class CH to expire");
+        await Task.Delay(200);
+
+        Assert.Multiple(() => {
+            Assert.That(expired,                                      Is.EqualTo(new[] { DNSQueryClasses.CH }), "only that one expired");
+            Assert.That(browser.Instances.Single().Addresses.Count(), Is.EqualTo(1), "the instance's own address is of class IN");
+            Assert.That(events.Of("updated"),                         Is.Empty,      "so nothing about it has changed");
+            Assert.That(link.Queries.Length,                          Is.EqualTo(before), "and nothing is asked for");
+        });
+
+    }
+
+
+    /// <summary>
     /// An address that expires is the address of one host. The instances on that host
     /// lose it, and are updated and asked about again. An instance on another host is
     /// neither.

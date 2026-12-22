@@ -828,6 +828,17 @@ close two of the 15 gaps the mutation sweep had left on the server. Hermod
 passed both already. Now the Server project is 330 ✅ · 0 ❌, and the offline
 suite 2559 ✅ · 0 ❌ · 4 skips.
 
+The Multicast DNS code was then swept a third time, after findings 93 to 97
+([MUTATION.md](MUTATION.md), *The result: multicast, measured a third time*). Six
+mutants in the fixes' own code survived, and 5 cases close five of them: an NSEC
+record denies nothing about another name or another class (RFC 6762 §6.1); a
+pointer from the cache comes with the SRV, TXT and address records it leads to,
+in class IN, and no others (RFC 6763 §12.1); an address of class CH that expires
+costs an instance nothing (RFC 1034 §3.7.1); and four unanswered queries for a
+pointer are not followed by a fifth (RFC 6762 §5.2). Hermod passed them all
+already. Now the Multicast project is 225 cases, 208 of them offline, and the
+offline suite 2564 ✅ · 0 ❌ · 4 skips.
+
 The suite has found 118 RFC deviations in Hermod. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.

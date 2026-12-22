@@ -34,7 +34,7 @@ test project that exercises each:
 | `tsig` | `DNS/TSIG` | SecureTransports | 95 | measured twice, **2 open** |
 | `dnssec` | `DNS/DNSSEC` | Dnssec | 324 | measured three times, **1 open** |
 | `client` | `DNS/Client` without the four files of `streams` | Client | 516 | measured three times, **27 open** |
-| `multicast` | `DNS/Multicast` | Multicast | 632 | measured twice, **54 open** |
+| `multicast` | `DNS/Multicast` | Multicast | 648 | measured three times, **54 open** |
 | `server` | `DNS/Server` | Server | 414 | measured twice, **34 open**, 1 never measured |
 | `svcparam` | `SVCB.cs`, `HTTPS.cs` and `SVCParameterPresentation.cs` in `DNS/ResourceRecords` | ResourceRecords | 131 | a slice, measured twice, **1 open**, 3 that never finish |
 | `streams` | `DNSTCPClient.cs`, `DNSTLSClient.cs`, `DNSStreamPipeline.cs` and `DNSKeepalivePolicy.cs` in `DNS/Client` | Client | 168 | a slice, measured three times, **9 open** |
@@ -98,7 +98,9 @@ was measured a third time, at `38f6a355`, after finding 77 had given the signer
 one comparison more (*The result: DNSSEC, measured a third time*). The `multicast` row said 592 for
 the same kind of reason: 598 was right for `53f20591`, and three of the folder's
 files changed before the sweep measured `925c80d5`. It says 632 now because the
-block was measured a second time, at `0f595ac4`, after findings 78 to 85.
+block was measured a second time, at `0f595ac4`, after findings 78 to 85, and
+648 since the third, at `281ff456`, after findings 93 to 97 (*The result:
+multicast, measured a third time*).
 
 The four rows that were right — `records`, `core`, `client`, `server` — are right to
 the mutant. The `records` row said 687 for the whole folder at `973fed31`. It
@@ -177,7 +179,7 @@ neither.
 | `server` | 69 | **34** | 81 |
 | `client` | 77 | **27** | 64 |
 | `streams` | 26 | **9** | 43 |
-| `multicast` | 236 | **54** | 83 |
+| `multicast` | 103 | **54** | 83 |
 | `specialuse-client` | 18 | **4** | 15 |
 | `specialuse-server` | 37 | **24** | 68 |
 
@@ -2576,6 +2578,126 @@ whole folder, and its line numbers are that revision's. Its rounds, its findings
 and its account of the harness stand. Its *246 real gaps, and the one that
 vanished* is replaced by this chapter's *Where the 49 are*, and what it says of
 the four stream files is the `streams` slice's now.
+
+## The result: multicast, measured a third time
+
+Findings 93 to 97 were fixed after the second measurement, in the browser, the
+client, the responder and the transport: names compare by RFC 6762 §16's rule, a
+response heard before the first probe is ignored (§8.1), a pointer is asked for at
+80, 85, 90 and 95 % of its lifetime (§5.2), only records of class IN answer a
+question of class IN (RFC 1034 §3.7.1), and a host knows its own queries by every
+address it sends from. The block was swept again at **`281ff456`**, the suite's pin.
+The files of the second measurement moved to `results/multicast-0f595ac4/`
+unchanged, and its ledger stays in the history of `make_closed_folder.py`.
+
+| | `0f595ac4` | `281ff456` |
+|---|---:|---:|
+| mutants | 632 | 648 |
+| not viable (would not compile) | 112 | 113 |
+| killed by Multicast, pass 1 | 189 | 301 |
+| killed by Multicast's socket tests, pass 2 | — | 36 |
+| killed by another project | 0 | 0 |
+| survived everywhere | 331 | 198 |
+| real gaps | 236 | 103 |
+| killed by tests written since | 141 | 5 |
+| killed by the second host, carried over | — | 3 |
+| equivalent | 41 | 41 |
+| open | **54** | **54** |
+
+The 198 are 103 real gaps, the same 83 `ConfigureAwait(false)` that no test host can
+see, and 12 that are not code.
+
+### How it ran
+
+The sweep was split over four worktrees, each with every fourth mutant
+(`--shard=i/4`), and `merge_shards.py` put the parts together. It refuses a mutant
+measured twice, one never measured, and one the source does not have. Both passes
+took five hours and a quarter, and neither had a timeout or a refused row.
+
+The judge is the Multicast project, and seventeen of its tests use the host's own
+sockets. Those want the link to themselves, so pass 1 asked the other 203 (`judge_classes`), and
+pass 2 asked all 220 before it asked the seven other projects, with the socket tests
+behind a lock that holds for the whole machine.
+
+**Two kills of pass 2 were not kills.** `MulticastDNSClient.cs:390` is a
+`ConfigureAwait`, and `UDPMulticastDNSTransport.cs:636` is in a file the Client
+project does not reach; pass 2 had each killed by that project, "1 of 569 failed".
+Planted again by hand, each passed all 569 in three runs, and pass 2 run again for the
+two had both survive. `multicast-pass2.as-measured.tsv` keeps the rows as they came.
+
+Seven of pass 1's kills on new code rested on one or two failing tests. Planted again
+by hand, all seven failed the same number.
+
+### What carried over
+
+Of the 141 mutants the tests written since `0f595ac4` had killed, 134 die in this
+sweep without help, 99 in pass 1 and 35, all of them the transport's, in pass 2. Four
+are gone with their lines. Three of those stood on conditions finding 96 gave a
+class, and every mutant of the new conditions dies. The fourth was the flag that kept
+the query at 80 % from being repeated, which is a counter now.
+
+The last three are `UDPMulticastDNSTransport.cs:625`, `:636` and `:648`, and this sweep
+did not measure them. They need a source off the link, which the two tests of *Three
+from a second host* take from WSL, and both were skipped: the Windows firewall let
+nothing from WSL reach a test host it had no rule for. The ledger carries the three over
+from `d906af2d`, where each was planted and failed one of the two. The transport has
+changed since in the name of its address type and nothing else.
+
+All 41 equivalents were read again, and all stand. One stands for another reason.
+`MulticastDNSBrowser.cs:765`, `lifetime > TimeSpan.Zero` made `>=`, used to be followed
+by `remaining < 0`, which answered the mutant by itself. Finding 95's fix turned that
+comparison round: it is `elapsed >= 0` for a lifetime of zero now, which is true, and
+the mutant would send a query. What keeps it from doing so is the cache. It hands out
+only what expires after the present moment, and nothing is received later than that, so
+no pointer it hands out has a lifetime of zero. Moving the entry to its new line without
+reading it would have kept an argument that is no longer true.
+
+### Six in the fixes' code
+
+The fixes took 14 mutants away and brought 30. Seven do not compile, sixteen die in pass
+1, and one, `IsOwnAddress`'s `||` made `&&` (`UDPMulticastDNSTransport.cs:705`), in
+pass 2. Six survived. Four methods, five cases, were written for them, and each
+mutant was planted on its own at `281ff456` under the project's 225 tests, three times.
+
+**Five die**, each in the case written for it and in nothing else:
+
+| rows | test | what it asks |
+|---|---|---|
+| client `:946` | `An_Nsec_Denies_Only_For_Its_Own_Name_And_Class` (2) | RFC 6762 §6.1: an NSEC record speaks "for that name and rrclass" |
+| client `:1073`, `:1101` | `A_Pointer_From_The_Cache_Comes_With_The_Records_It_Leads_To_And_No_Others` | RFC 6763 §12.1's records beside a cached pointer, in class IN, and no others at the same names |
+| browser `:640` | `An_Address_Of_Another_Class_That_Expires_Costs_The_Instance_Nothing` | RFC 1034 §3.7.1: the same address in class CH is another record |
+| browser `:764` | `Four_Unanswered_Queries_Are_Not_Followed_By_A_Fifth` | §5.2: after four queries the record runs out |
+
+The fifth query cannot show at the client's defaults. It would be due at 100 % of the
+lifetime, where the record is gone. The test moves the first query to half of the
+lifetime, so that all four are out by 67 % and a fifth would be due at 70.
+
+**One stays open.** `:766`, `elapsed >= lifetime * …` made `>`, moves a query by one
+maintenance tick where the two are equal to the clock's last digit, and the random
+variation is drawn from a source without a seed. It takes the place of `:739`, which was
+open for the same reason and is gone.
+
+### Where the 54 are
+
+The other 53 were open at `0f595ac4`, on the same text, and the reasons given in the
+chapter below stand: *The responder's thirty-seven*, *The client's twenty-nine and the
+browser's twenty-eight*, *The message's twenty-seven and the helpers' thirty-three* and
+*The transport's sixty*.
+
+| file | open | lines |
+|---|---:|---|
+| `UDPMulticastDNSTransport.cs` | 10 | 60, 72, 206, 246, 259, 574 (three), 612, 725 |
+| `MulticastDNSResponder.cs` | 9 | 453, 456, 579, 624, 756, 888, 1305, 1366 (the first), 1544 |
+| `MulticastDNSBrowser.cs` | 9 | 138, 310, 550, 594 (the first), 752, 766, 976, 985, 1105 |
+| `InMemoryMulticastDNSNetwork.cs` | 7 | 73, 190 (two), 255, 314, 401, 402 |
+| `MulticastDNSMessage.cs` | 6 | 628, 671, 674, 726, 729, 745 |
+| `MulticastDNSClient.cs` | 5 | 88, 535, 554, 860, 1163 |
+| `HybridDNSClient.cs` | 4 | 161, 166, 180, 185 |
+| `MulticastDNSTypeBitmap.cs` | 3 | 105 (three) |
+| `MulticastDNS.cs` | 1 | 196 |
+
+The next chapter is the second measurement's, and its line numbers are `0f595ac4`'s.
+
 
 ## The result: multicast after findings 78 to 85
 
@@ -7346,6 +7468,8 @@ build/mutation/
   sweep_folder.py       the same sweep, pointed at any of the six blocks
   sweep_wide_folder.py  and its second pass, over the rest of the bench
   classify_folder.py    and its triage, pinned to the block's own revision
+  merge_shards.py       puts a sweep split over worktrees (`--shard=i/n`)
+                        together again
 
   results/records-bounds2.tsv   the sixth round re-run: every boundary it
                                 claims, mutated again and judged
