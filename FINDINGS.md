@@ -1,13 +1,14 @@
 # Conformance Findings — Hermod DNS
 
-What this suite caught. One hundred and eighteen RFC deviations in the Hermod DNS
+What this suite caught. One hundred and twenty-four RFC deviations in the Hermod DNS
 stack, each with chapter and verse, the mechanism, the fix, and the test that now
 pins it.
 
-Every one of them is fixed and every one is defended by a test — so this reads
-as a record, not a backlog. It stays because the tests do not explain
-themselves: several of them look arbitrary until you know which bug they were
-shaped to catch, and that reasoning lives here.
+All but the last six are fixed, and every one is defended by a test — so this
+reads as a record, not a backlog. Findings 119 to 124, on a server that forwards,
+are open, and their trackers are red on purpose. It stays because the tests do
+not explain themselves: several of them look arbitrary until you know which bug
+they were shaped to catch, and that reasoning lives here.
 
 One section is **current documentation rather than record**:
 [Interpretations](#interpretations), which holds the places where the RFCs are
@@ -135,6 +136,12 @@ what is queued, what is out of scope — are not here at all; they live in
 | 116 | A DSO client sent no Keepalive while one of its own went unanswered | Low | 8490 §6.5.1, §7.1 | ✅ fixed |
 | 117 | A push client sent other SUBSCRIBEs to a server inside the retry delay of a refused one | Low | 8765 §6.2.2 | ✅ fixed |
 | 118 | The records of a push session that ended answered nothing, and were not served stale | Low | 8765 §6.3.1, 8767 §4 | ✅ fixed |
+| 119 | A server never copied the DO bit into its response | Low | 3225 §3 | ⏳ **open** |
+| 120 | A forwarding server recursed for a query that did not ask for it | Medium | 1034 §4.3.1 | ⏳ **open** |
+| 121 | A forwarding server denied recursion in the answers from its own zone | Low | 1034 §4.3.1, 1035 §4.1.1 | ⏳ **open** |
+| 122 | A forwarding server answered a recursive query with a bare alias, or with a referral | **High** | 1034 §4.3.1 | ⏳ **open** |
+| 123 | A forwarding server handed signatures to a client that had not asked for them | Low | 3225 §3, 4035 §3.2.1 | ⏳ **open** |
+| 124 | A record from the cache was handed on with the TTL it had arrived with | Medium | 1035 §3.2.1, 2308 §5, §6 | ⏳ **open** |
 
 The Status column was uniform until finding 58, which is the first to land
 **open** — documented here, with its test left red as the tracking signal that
@@ -7052,6 +7059,211 @@ is new, and red without the change. Merged as
 from there on.
 
 Severity was **Low**.
+
+---
+
+## 119 — A server never copied the DO bit into its response
+
+*RFC 3225 §3:*
+
+> The DO bit of the query MUST be copied in the response.
+
+Hermod wrote the OPT record of a response with the flags `0`, whatever the
+query's said. It did so in each of the three places that build one: the
+authoritative handler, the forwarding handler, and `DNSBatchResponder` for the
+errors it answers itself. The authoritative server acts on the bit, and sends
+RRSIG and NSEC records for it; it only does not say so.
+
+**What it costs.** Little. A client that looks at the bit to learn whether the
+server understood it is told that it did not, beside the signatures it asked
+for.
+
+**How it was found.** By looking for the DNS code no mutation sweep had measured.
+`ForwardingDNSRequestHandler` and `DNSBatchResponder` were in no block, and no
+test of this suite named either. Findings 119 to 124 come from reading the first
+against RFC 1034 §4.3.1. BIND 9.20, set up as a forwarder with a zone of its own,
+was asked the same questions and does what 119 to 122 and 124 ask for; 123 was
+not asked of it.
+
+**Repro**, all red at `e54f66fb`:
+- `ServerForwardingTests.The_DO_Bit_Of_The_Query_Is_Copied_Into_The_Response`,
+  for a name in the zone, a name that is not, and one from further up. The same
+  queries without DO are the control.
+- `ServerForwardingTests.The_DO_Bit_Of_A_Query_In_A_Batch_Is_Copied_Into_Its_Answer`,
+  for a question that is answered and one that is refused.
+
+**The fix**: ⏳ open.
+
+Severity is **Low**.
+
+---
+
+## 120 — A forwarding server recursed for a query that did not ask for it
+
+*RFC 1034 §4.3.1:*
+
+> Note that the name server should never perform recursive
+> service unless asked via RD, since this interferes with trouble shooting
+> of name servers and their databases.
+
+`ForwardingDNSRequestHandler` asked the resolver further up for every query its
+own zone refused, and always with RD set. What the client had said was copied
+into the response and read nowhere else.
+
+**What it costs.** `dig +norecurse` shows what a server holds itself. Asked of
+this one, it showed what the resolver further up holds.
+
+**Repro**, red at `e54f66fb`:
+`ServerForwardingTests.A_Query_That_Does_Not_Desire_Recursion_Is_Not_Asked_Further_Up`.
+The scripted resolver is asked, and its answer comes back with RD clear. The same
+query with RD is the control.
+
+**The fix**: ⏳ open.
+
+Severity is **Medium**.
+
+---
+
+## 121 — A forwarding server denied recursion in the answers from its own zone
+
+*RFC 1034 §4.3.1:*
+
+> The recursion available, or RA bit, is set or cleared by a
+> name server in all responses.  The bit is true if the name
+> server is willing to provide recursive service for the client,
+> regardless of whether the client requested recursive service.
+
+A server with a zone of its own and a resolver further up answers from the zone
+through the authoritative handler, and hands that answer on as it is. The
+authoritative handler clears RA unless its constructor is told otherwise
+(`RecursionAvailable`), because by itself it does not recurse. So one server said
+RA in one response and not in the next. An application can set the option by
+hand; nothing says that it has to, and the forwarding handler, which knows, does
+not correct it.
+
+**What it costs.** "Clients [...] should depend upon receiving it only from
+servers which have previously sent an RA" (the same section). A client that asked
+this server for its own names first learns that it does not recurse.
+
+**Repro**, red at `e54f66fb`:
+`ServerForwardingTests.An_Answer_From_The_Own_Zone_Says_That_Recursion_Is_Available`,
+with RD and without.
+
+**The fix**: ⏳ open.
+
+Severity is **Low**.
+
+---
+
+## 122 — A forwarding server answered a recursive query with a bare alias, or with a referral
+
+*RFC 1034 §4.3.1*, of recursive mode:
+
+> in this mode the name server acts in the role of a resolver and
+> returns either an error or the answer, but never referrals.
+
+and, of what the answer is:
+
+> The answer to the query, possibly preface by one or more CNAME
+> RRs that specify aliases encountered on the way to an answer.
+
+Whatever the server's own zone did not refuse was final. An alias in the zone
+that leads out of it is not refused: the authoritative handler returns the CNAME
+and stops at the edge of the zone, which is right for an authoritative server. A
+delegation is not refused either, and comes back as NS records. The forwarding
+handler passed both on, although the client had asked for recursion and the
+resolver further up could have finished either.
+
+**What it costs.** A stub resolver "lacks the ability to use anything other than
+a direct answer to the question", as the section puts it. With
+`csms IN CNAME www.outside.example.` in the zone of a local controller, no
+station that asks it finds the address, while `www.outside.example.` asked for
+by its own name is answered.
+
+**Repro**, both red at `e54f66fb`:
+- `ServerForwardingTests.An_Alias_In_The_Own_Zone_Is_Followed_Out_Of_It`: the
+  response holds the CNAME alone, and the resolver further up is never asked.
+- `ServerForwardingTests.A_Query_That_Desires_Recursion_Gets_No_Referral`: NOERROR,
+  no answer, and the NS records of the cut.
+
+The same two queries without RD are the controls: the CNAME and the referral are
+right there.
+
+**The fix**: ⏳ open.
+
+Severity is **High**.
+
+---
+
+## 123 — A forwarding server handed signatures to a client that had not asked for them
+
+*RFC 3225 §3:*
+
+> The DO bit cleared
+> (set to zero) indicates the resolver is unprepared to handle DNSSEC
+> security RRs and those RRs MUST NOT be returned in the response
+> (unless DNSSEC security RRs are explicitly queried for).
+
+*RFC 4035 §3.2.1* says it of a recursive server: "If the DO bit in an initiating
+query is not set, the name server side MUST strip any authenticating DNSSEC RRs
+from the response".
+
+Whether Hermod's DNS client asks for signatures is its own setting
+(`DnssecOK`), and does not depend on who asked the server. With it on, the RRSIG
+records of the answer were handed to every client.
+
+**What it costs.** Larger responses, and more of them truncated, for clients
+that cannot use what they are sent.
+
+**Repro**, red at `e54f66fb`:
+`ServerForwardingTests.A_Client_That_Did_Not_Ask_For_Signatures_Gets_None(False)`.
+With DO, the control, the RRSIG is there.
+
+**The fix**: ⏳ open.
+
+Severity is **Low**.
+
+---
+
+## 124 — A record from the cache was handed on with the TTL it had arrived with
+
+*RFC 1035 §3.2.1*, of the TTL:
+
+> the time interval
+> that the resource record may be cached before the source
+> of the information should again be consulted.
+
+*RFC 2308 §6*, of a negative answer from the cache:
+
+> it MUST add the cached SOA record to the authority section
+> of the response with the TTL decremented by the amount of time it was
+> stored in the cache.
+
+and §5 says that this TTL "decrements in a similar manner to a normal cached
+answer".
+
+Hermod's DNS cache returns the records it was given. Each knows when it ends
+(`EndOfLife`), and the cache lets go of it then, so the client itself was never
+wrong. But its `TimeToLive` stays what it was on arrival, and that is what goes on
+the wire when the forwarding handler hands the record on.
+
+**What it costs.** A client that asks one second before the record ends is told
+to keep it for the whole TTL again, so an address can outlive its TTL by nearly
+as much again at each forwarder on the way. RFC 2308 §5 warns of what follows for
+a negative answer: it "could then live forever circulating between the servers
+involved".
+
+**Repro**, both red at `e54f66fb`, with a TTL of 300 seconds that is still 300 two
+and a half seconds later:
+- `ServerForwardingTests.A_Cached_Answer_Is_Handed_On_With_The_Time_It_Has_Left`
+- `ServerForwardingTests.A_Cached_Negative_Answer_Is_Handed_On_With_The_Time_It_Has_Left`
+
+Each asserts that the resolver further up was asked once, so that the second
+answer can only be the cache's.
+
+**The fix**: ⏳ open.
+
+Severity is **Medium**.
 
 ---
 

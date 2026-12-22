@@ -28,6 +28,13 @@ public sealed class HermodServerFixtureOptions
 
     public IDNSZoneStore?     Zone                { get; init; }
 
+    /// <summary>
+    /// What answers the queries, for a server that is more than its zone: it is
+    /// given the authoritative handler of <see cref="Zone"/> and returns the one
+    /// the server gets. Null for the authoritative handler itself.
+    /// </summary>
+    public Func<AuthoritativeDNSRequestHandler, IDNSRequestHandler>?  Handler  { get; init; }
+
     public X509Certificate2?  Certificate         { get; init; }
 
     /// <summary>
@@ -184,14 +191,16 @@ public sealed class HermodServerFixture : IAsyncDisposable
                            ? IPPort.Parse((UInt16) FreeSharedPort())
                            : IPPort.Zero;
 
+            var authoritative = new AuthoritativeDNSRequestHandler(
+                                    zone,
+                                    DNSCookieSecret:    Options.DNSCookieSecret,
+                                    RequireDNSCookies:  Options.RequireDNSCookies,
+                                    ServeLinkLocalNames: Options.ServeLinkLocalNames
+                                );
+
             var server = new DNSServer(
 
-                             new AuthoritativeDNSRequestHandler(
-                                 zone,
-                                 DNSCookieSecret:    Options.DNSCookieSecret,
-                                 RequireDNSCookies:  Options.RequireDNSCookies,
-                                 ServeLinkLocalNames: Options.ServeLinkLocalNames
-                             ),
+                             Options.Handler?.Invoke(authoritative) ?? authoritative,
 
                              new DNSServerOptions {
 
