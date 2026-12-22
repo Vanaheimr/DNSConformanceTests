@@ -931,236 +931,58 @@ CLIENT_SUPERSEDED = {}
 #  multicast
 # ---------------------------------------------------------------------------
 
-# Line numbers are the sweep's own: Hermod 0f595ac4, the suite's pin, judged in
-# pass 1 by the Multicast project's 97 tests, the responder's and the querier's.
-# The first sweep measured 925c80d5 under the responder tests alone, and its
-# files are in results/multicast-925c80d5/. Its ledger, 71 rows the querier
-# tests killed on replay, one equivalent and two superseded, is in this file's
-# history.
+# Line numbers are the sweep's own: Hermod 281ff456, the suite's pin, the third
+# measurement of the block. Pass 1 was judged by the Multicast project's 203 tests
+# over the in-memory link, pass 2 by all 220 of its tests, the host's sockets
+# among them, and the seven other projects. The sweeps before measured 925c80d5
+# and 0f595ac4, and their files are in results/multicast-925c80d5/ and
+# results/multicast-0f595ac4/. The ledger of the second, 141 rows killed in six
+# rounds and 41 equivalent, is in this file's history, as of 84010cd.
 #
-# None of the 71 is carried over, and none needs to be. 67 die in this sweep's
-# pass 1 on the same text, and three sat on a condition b4f1e201 rewrote, whose
-# mutants on its new line die too. The 71st, MulticastDNSMessage.cs:319, is the
-# TC default of a query, which the client no longer sends a query on; it is open
-# again (MUTATION.md, "The result: multicast after findings 78 to 85"). The two
-# superseded rows' lines are gone.
+# None of the 141 is carried over but three. 134 die in this sweep, 99 in pass 1
+# and 35, the transport's, in pass 2, and four are gone with their lines. The
+# other three need a source off the link: "a-second-host", below.
 #
-# The first round of tests is for the fifteen rows the second sweep found in
-# b4f1e201's new code, the one that moved, and the one that came back
-# (MUTATION.md, "Fourteen of fifteen, and the one finding 93 took away"). Planted
-# one at a time at c5b4ce08, the suite's pin since finding 93, under the
-# Multicast project's 117 tests: fourteen fail a test, and 965 survives, because
-# finding 93's fix took away the only input that reached it.
+# The equivalents were read again against 281ff456 rather than moved with their
+# numbers. All 41 stand, one of them for another reason than before: finding 95's
+# fix turned the comparison behind MulticastDNSBrowser.cs:765 round.
 
 MULTICAST_KILLED = {
 
-    # The edges of b4f1e201's new code, and two old defaults it left behind.
+    # What the fixes of findings 95 and 96 brought and no test looked at. RFC 1034
+    # §3.7.1, a class "matches just that class": an NSEC record of another class, or
+    # of another name, denies nothing (946); what the cache lists beside a pointer
+    # is RFC 6763 §12.1's records of class IN and nothing else at those names (1073,
+    # 1101); an address of class CH that expires costs an instance nothing (640).
+    # And RFC 6762 §5.2's four queries are not followed by a fifth (764).
     #
-    # §7.2's split into packets, through the client's public SendQueryAsync with
-    # known answers the test builds: a packet filled to the octet (678), the
-    # question counted in the first packet (671's ==), a known answer too large for
-    # any packet alone after the question (683's ==, 699), and two of them in a row
-    # (683's >). §7.1, at exactly half the TTL (183) and for a type the query does
-    # not ask for (1048), on the test's clock. §7.3, a truncated query (412) and a
-    # question that is QU or of another type, class or name (415 to 417). RFC 6763
-    # §5, an SRV record expiring that the instance does not use (648), and §6.1, a
-    # TXT record that empties or fills (933). And MulticastDNSMessage.cs:319, the
-    # TC default of a query, which only a probe still goes out on: §18.5.
-    #
-    # Each was planted on its own, and each failed one to four of the new tests
-    # and nothing else.
-    "what-the-new-code-left-at-its-edges": {
+    # Each was planted on its own at 281ff456, and each failed the case written for
+    # it and nothing else.
+    "the-class-and-the-fifth-query": {
         "DNS/Multicast/MulticastDNSClient.cs": {
-            (671, "equality-to-inequality"), (678, "le-to-less"), 683,
-            (699, "greater-to-ge"), (183, "ge-to-greater"), (1048, "logical-and-to-or"),
+            (946, "logical-and-to-or"), (1073, "logical-and-to-or"), (1101, "logical-and-to-or"),
         },
         "DNS/Multicast/MulticastDNSBrowser.cs": {
-            (412, "logical-or-to-and"), (415, "logical-and-to-or"), (416, "logical-and-to-or"),
-            (417, "logical-and-to-or"), (648, "logical-and-to-or"), (933, "logical-and-to-or"),
-        },
-        "DNS/Multicast/MulticastDNSMessage.cs": {
-            (319, "false-to-true"),
+            (640, "logical-or-to-and"), (764, "less-to-less-or-equal"),
         },
     },
 
-    # The responder, which every test in the block's first measurement was about and
-    # which still had 37 rows open. Line numbers are the sweep's; at c5b4ce08 those
-    # after 965 sit two lines further down, and those after 1510 five.
-    #
-    # §8.1: from the first probe on, a record of any type at the name is a conflict,
-    # and before it a record of another type is nothing (199, 598, 599, 1030). A
-    # publication of shared records only is not probed (573, both). §10.1: one
-    # withdrawn while probing says no goodbye (690). §8.4: an update is announced as
-    # often as the first announcement (720, 753), and a shared record taken out gets
-    # a goodbye first (746). §5.5: a unicast query from off the link is ignored
-    # (790); §18.3 and §18.11: so is one with a nonzero opcode or rcode (791). §6: an
-    # answer from a unique record set goes out at once (843), one from a shared set
-    # waits 20 to 120 ms (868), and a record may be multicast again at one second,
-    # answer and additional alike (1139, 1145). A question of class ANY is answered,
-    # and draws an NSEC for a missing type (848, 889). A negative answer to a QM
-    # question is multicast (912). §17: answers too many for one packet are split
-    # (1353's ||), and a record too large for one goes alone, with no empty packet
-    # beside it (1353's second and third >).
-    #
-    # Each was planted on its own at c5b4ce08, under the Multicast project's 138
-    # tests, and each failed one of the new ones.
-    "the-responder-asked-and-on-its-own": {
-        "DNS/Multicast/MulticastDNSResponder.cs": {
-            (199, "inequality-to-equality"), (573, "logical-and-to-or"), (598, "equality-to-inequality"),
-            (599, "true-to-false"), (690, "logical-and-to-or"), (720, "equality-to-inequality"),
-            (746, "logical-or-to-and"), (753, "less-to-less-or-equal"), (790, "logical-or-to-and"),
-            (791, "logical-or-to-and"), (843, "false-to-true"), (848, "inequality-to-equality", 1),
-            (868, "true-to-false"), (889, "inequality-to-equality", 1), (912, "false-to-true"),
-            (1030, "equality-to-inequality"), (1139, "ge-to-greater"), (1145, "ge-to-greater"),
-            (1353, "logical-or-to-and"), (1353, "greater-to-ge", 1), (1353, "greater-to-ge", 2),
-        },
-    },
-
-    # The third round, for the client's and the browser's rows: 29 of
-    # MulticastDNSClient.cs and 28 of MulticastDNSBrowser.cs, open at both
-    # measurements. The client's lines have not moved since the sweep; the
-    # browser's after 1035 sit four lines further down at cdc03cc6.
-    #
-    # The client. A lookup reports an answer as authoritative, whole and not
-    # recursive, whatever the header said (§18.4 to §18.7), from the link and from
-    # the cache (1113 to 1116, 1121). The cache answers a lookup for what it holds,
-    # through either overload, and ForceUpdate asks anyway (65, 439, 468, the three
-    # of 489, 493). A record is no answer once its TTL has run out (763), and one
-    # that expires on a sweep is reported expired once (999, 1000). §10.2 flushes
-    # what was received more than one second ago, not exactly one (904), and lists
-    # no known answer with the cache-flush bit (1050). A goodbye for a record never
-    # heard costs nothing else in its packet (914's &&), and the additional records
-    # of a lookup hold neither a goodbye nor the answer (956).
-    #
-    # The browser. A record heard again is no update (552, 958); a new address is
-    # one (952, 961). An address reaches its instance while another is unresolved
-    # (586), and one that expires changes only the instances on its host (664,
-    # 678). An instance that was never reported goes without a report (635). A
-    # record heard again for an instance known in full draws no query (574, 983),
-    # and an instance without an address or a TXT record is asked about again when
-    # its pointer is heard (981, 982, 983). The query at 80 % is not repeated on
-    # every tick (741). An instance whose pointer was cleared from the cache goes
-    # after 75 minutes, with a report and without a query (752's second ==, 760).
-    #
-    # Each was planted on its own at cdc03cc6, under the Multicast project's 166
-    # tests, and each failed one of the new ones.
-    "the-querier-and-the-browser": {
-        "DNS/Multicast/MulticastDNSClient.cs": {
-            (65, "true-to-false"), (439, "false-to-true"), (468, "false-to-true"),
-            (489, "logical-and-to-or"), (489, "inequality-to-equality"), (489, "true-to-false"),
-            (493, "logical-or-to-and"), (763, "greater-to-ge"), (904, "greater-to-ge"),
-            (914, "logical-and-to-or"), (956, "logical-and-to-or"), (999, "le-to-less"),
-            (1000, "le-to-less"), (1050, "false-to-true"), (1113, "true-to-false"),
-            (1114, "false-to-true"), (1115, "false-to-true"), (1116, "false-to-true"),
-            (1121, "true-to-false"),
-        },
-        "DNS/Multicast/MulticastDNSBrowser.cs": {
-            (552, "false-to-true"), (574, "logical-and-to-or"), (586, "logical-and-to-or"),
-            (635, "logical-and-to-or"), (664, "logical-and-to-or"), (678, "logical-and-to-or"),
-            (741, "true-to-false"), (752, "equality-to-inequality", 1), (760, "greater-to-ge"),
-            (952, "true-to-false"), (958, "false-to-true"), (961, "true-to-false"),
-            (981, "logical-or-to-and"), (982, "logical-or-to-and"), (983, "equality-to-inequality"),
-        },
-    },
-
-    # The fourth round, for the message and the files around it: 27 rows of
-    # MulticastDNSMessage.cs, 8 of MulticastDNS.cs, 7 of MulticastDNSTypeBitmap.cs,
-    # 7 of InMemoryMulticastDNSNetwork.cs, 6 of HybridDNSClient.cs and 5 of
-    # MulticastDNSRecordExtensions.cs. MulticastDNS.cs's lines after 196 sit one
-    # line further down at 3050ab75; the others have not moved.
-    #
-    # The message. TryParse refuses what RFC 1035 §4.1 cannot walk: a packet
-    # shorter than a header, a name that runs past the end or ends with the packet,
-    # a label length of 0x40, more than 128 labels, a question without type and
-    # class, a record that ends in its fixed fields or its RDATA, and a broken
-    # authority section with nothing after it (390, 425, 431, 468, 471, 522, 528,
-    # 539, 709, 712, 740, 748). A header alone is a message (387), and AA and RD
-    # are read where they are (480, 482). §18.14: compressed names are decoded
-    # (733). A question matches records of its class (88). A probe's records
-    # carry no cache-flush bit (114, §10.2), and an announcement no TC bit (351,
-    # §18.5).
-    #
-    # Around it. §3 and §12: the hybrid client sends local. and the link-local
-    # reverse domains to Multicast DNS and nothing else (MulticastDNS.cs's 200 to
-    # 205), and leaves a cached name to the cache through either overload
-    # (HybridDNSClient.cs's 122, 140). RFC 4034 §4.1.2: an NSEC bitmap has no
-    # trailing zero octet (MulticastDNSTypeBitmap.cs's 65 ==). §8.2.1: the longer
-    # list wins the tie-break (152), and rdata is compared uncompressed (42).
-    # §10.1: a unique record taken out with its whole RRSet gets a goodbye (86,
-    # 87).
-    #
-    # Each was planted on its own at 3050ab75, under the Multicast project's 200
-    # tests, and each failed one of the new ones.
-    "the-message-and-what-surrounds-it": {
-        "DNS/Multicast/MulticastDNSMessage.cs": {
-            (88, "equality-to-inequality"), (114, "false-to-true"), (351, "false-to-true"),
-            (387, "less-to-less-or-equal"), (390, "false-to-true"), (425, "false-to-true"),
-            (431, "false-to-true"), (468, "logical-or-to-and"), (471, "false-to-true"),
-            (480, "inequality-to-equality"), (482, "inequality-to-equality"), (522, "false-to-true"),
-            (528, "false-to-true"), (539, "false-to-true"), (709, "ge-to-greater"),
-            (712, "false-to-true"), (733, "true-to-false"), (740, "false-to-true"),
-            (748, "false-to-true"),
-        },
-        "DNS/Multicast/MulticastDNS.cs": {
-            (200, "logical-or-to-and"), (200, "equality-to-inequality"), (201, "logical-or-to-and"),
-            (202, "logical-or-to-and"), (203, "logical-or-to-and"), (204, "logical-or-to-and"),
-            (205, "logical-or-to-and"),
-        },
-        "DNS/Multicast/MulticastDNSTypeBitmap.cs": {
-            (65, "equality-to-inequality"),
-        },
-        "DNS/Multicast/HybridDNSClient.cs": {
-            (122, "false-to-true"), (140, "false-to-true"),
-        },
-        "DNS/Multicast/MulticastDNSRecordExtensions.cs": {
-            (42, "false-to-true"), (86, "logical-and-to-or"), (87, "logical-and-to-or"),
-            (152, "less-to-less-or-equal"),
-        },
-    },
-
-    # The fifth round is for the sixty rows of UDPMulticastDNSTransport.cs, which no
-    # test reached: every other multicast test runs over the in-memory link. The
-    # tests are a class of their own, MulticastSocketConformanceTests, over the
-    # host's sockets on a port of their own, in the Multicast category.
-    #
-    # Starting at all: no interface found (199), IsRunning asked before a start
-    # (136), the interface list read wrongly (539, 545, 548, 563, 665). §3: a
-    # transport at its defaults hears 224.0.0.251 (40) and FF02::FB (45, 258, 287,
-    # 566) on every interface that is up, and every datagram it reads (467). §15
-    # and §15.1: two transports bind one port (215, 218, 262) and hear each
-    # other's multicasts (66), sent without naming an interface (399). §20: a
-    # transport of one family starts (304) and sends (421, both). §6.7: a legacy
-    # query is answered by unicast from the socket of its family (384). §14 and
-    # §6.2: a response goes out on the interface the query came in on alone (400,
-    # 401, 402 with !=), and a transport named to one interface takes that one
-    # (549). §11: a multicast is on the link whatever its source (609), and a
-    # unicast is when its source shares a prefix with the receiving interface:
-    # 127.0.0.1, 127.1.0.1 and ::1 on the loopback interface (614, 635, 643's >=,
-    # 646, 647, 650, 651).
-    #
-    # Each was planted on its own at a12603df, under the fourteen cases of that
-    # class (the in-memory tests never build the transport, and the sweep had all
-    # sixty survive them), and each failed one of them.
-    # Three of the transport's thirteen needed a source off the link, which one host
+    # Three of the transport's rows need a source off the link, which one host
     # cannot send from. The WSL virtual machine is a second host behind a switch of its
     # own, and its root writes any source address into a packet through a raw socket.
     # From 198.51.100.7, on no subnet of any interface: a multicast is on the link
     # regardless of its source (625 sends it through the subnet check), and a unicast
     # is not (636 says yes to the other family's subnets, 648 to a differing octet).
-    # Each was planted on its own at d906af2d under the socket class's seventeen
-    # cases, and each failed one of the two new ones.
+    #
+    # These three are carried over, not measured here. The two tests were skipped in
+    # this sweep, because the Windows firewall let nothing from WSL reach a test host
+    # it had no rule for. Each mutant was planted on its own at d906af2d under the
+    # socket class's seventeen cases, and each failed one of the two. The transport
+    # has changed since in the name of its address type alone, and the tests have
+    # changed in that and in how the sender is started.
     "a-second-host": {
         "DNS/Multicast/UDPMulticastDNSTransport.cs": {
             625, 636, 648,
-        },
-    },
-
-    "the-transport-on-the-hosts-sockets": {
-        "DNS/Multicast/UDPMulticastDNSTransport.cs": {
-            40, 45, 66, 136, 199, 215, 218, 258, 262, 287, 304, 384, 399,
-            (400, "equality-to-inequality"), (401, "equality-to-inequality"), 402,
-            (421, "logical-and-to-or"), 467, 539, 545, 548, 549, 563, 566, 609, 614,
-            635, (643, "greater-to-ge"), 646, 647, 650, 651, 665,
         },
     },
 
@@ -1191,55 +1013,55 @@ MULTICAST_EQUIVALENT = {
 
     "DNS/Multicast/MulticastDNSClient.cs": {
 
-        (170, "greater-to-ge"): "ExpiresAt > Now ? ExpiresAt - Now : TimeSpan.Zero in "
+        (172, "greater-to-ge"): "ExpiresAt > Now ? ExpiresAt - Now : TimeSpan.Zero in "
             "RemainingTimeToLive, with >=. They differ where ExpiresAt equals Now, and the "
             "mutant's ExpiresAt - Now is then TimeSpan.Zero, the original's answer",
 
-        (182, "greater-to-ge"): "remaining > TimeSpan.Zero in IsKnownAnswerAt, with >=. "
+        (184, "greater-to-ge"): "remaining > TimeSpan.Zero in IsKnownAnswerAt, with >=. "
             "RemainingTimeToLive is never negative, so the mutant's conjunct is always true. "
             "The original's is true for every entry that gets here: each caller reads the "
             "clock and then takes its entries from CachedRecords, which reads it again and "
             "keeps only those with ExpiresAt after that second reading. That is the client's "
-            "KnownAnswers at 1042 and the browser's QueryNowAsync and ObserveQuery, which "
-            "read it at 367 and 421. An entry with no time left at the first reading would "
+            "KnownAnswers at 1053 and the browser's QueryNowAsync and ObserveQuery, which "
+            "read it at 386 and 440. An entry with no time left at the first reading would "
             "need a clock that ran backward between two readings of one synchronous call",
 
-        532: "remaining < interval ? remaining : interval, with <=. The two differ only where "
+        538: "remaining < interval ? remaining : interval, with <=. The two differ only where "
              "remaining and interval are equal, and then both pick the same TimeSpan; the "
-             "comparison at 560 sees the same wait. The line it replaced, 490 at 925c80d5, "
+             "comparison at 566 sees the same wait. The line it replaced, 490 at 925c80d5, "
              "was the same and was left open there",
 
-        (546, "greater-to-ge"): "grace > Options.ResponseGracePeriod before a lookup's grace "
+        (552, "greater-to-ge"): "grace > Options.ResponseGracePeriod before a lookup's grace "
             "period, with >=. They differ where the two are equal, and the mutant then sets "
             "grace to the value it already has",
 
-        (628, "le-to-less"): "question.ExpiresAt <= now as SendQueryAsync prunes the recent "
+        (634, "le-to-less"): "question.ExpiresAt <= now as SendQueryAsync prunes the recent "
             "unicast questions, with <. The mutant keeps a question that expires at that very "
             "moment. Nothing reads the list but IsExpectedUnicastResponse, which prunes it "
             "again with <= at its own reading of the clock, no earlier than this one, before "
-            "it looks; the catch at 641 removes only the call's own registrations",
+            "it looks; the catch at 647 removes only the call's own registrations",
 
-        (671, "true-to-false"): "the `true` SizeOf hands Query as Truncated, while it measures "
+        (677, "true-to-false"): "the `true` SizeOf hands Query as Truncated, while it measures "
             "how long a packet would be. Serialize turns Truncated into one bit of the header's "
             "third octet (MulticastDNSMessage.cs:596) and into nothing else: the header is "
             "twelve octets either way, and the sections are written alike. The packets that "
-            "go out are built at 702, with a TC bit of their own",
+            "go out are built at 708, with a TC bit of their own",
 
-        (691, "greater-to-ge"): "SizeOf(current) > Options.MaxQuerySize, with >=. A known answer "
+        (697, "greater-to-ge"): "SizeOf(current) > Options.MaxQuerySize, with >=. A known answer "
             "that fills a packet to the octet is closed into a group of its own at once, where "
             "the original keeps it as the open group. Nothing can join it: every record adds "
-            "octets, so the next one overflows that group at 678, and the original closes it "
-            "there, as it was; if none follows, 699 closes it. The groups come out the same. "
+            "octets, so the next one overflows that group at 684, and the original closes it "
+            "there, as it was; if none follows, 705 closes it. The groups come out the same. "
             "The method run over abstract sizes, every list of up to five known answers drawn "
             "from nine sizes under three limits and three question sizes, 597,870 cases, gave "
-            "no difference here. It gave one for each of the five survivors on 671 to 699 that "
-            "stay open: 671's ==, 678, both of 683 and 699",
+            "no difference here. It gave one for each of the five other mutants on 677 to 705: "
+            "677's ==, 684, both of 689 and 705",
 
-        (905, "greater-to-ge"): "entry.ExpiresAt > now + 1 s in §10.2's flush, with >=. They "
+        (911, "greater-to-ge"): "entry.ExpiresAt > now + 1 s in §10.2's flush, with >=. They "
             "differ where an entry expires exactly one second from now, and the mutant then "
             "sets its expiry to that same time",
 
-        (914, "greater-to-ge"): "existing.ExpiresAt > now + GoodbyeDelay in §10.1's goodbye, "
+        (920, "greater-to-ge"): "existing.ExpiresAt > now + GoodbyeDelay in §10.1's goodbye, "
             "with >=. They differ where the record expires exactly then, and the mutant sets "
             "that same time",
 
@@ -1248,57 +1070,58 @@ MULTICAST_EQUIVALENT = {
     "DNS/Multicast/MulticastDNSBrowser.cs": {
 
         (94, "logical-and-to-or"): "HostName is not null && Port.HasValue in IsResolved, with "
-            "||. Both are set in one place, Apply's SRV case at 921 and 922, and always "
+            "||. Both are set in one place, Apply's SRV case at 951 and 952, and always "
             "together; nothing unsets either. So they are null together or set together, "
             "and && and || agree",
 
-        (490, "greater-to-ge"): "interval > MaxBrowseInterval as the browse interval doubles, "
+        (509, "greater-to-ge"): "interval > MaxBrowseInterval as the browse interval doubles, "
             "with >=. They differ where the two are equal, and the mutant then sets the "
             "interval to the value it has",
 
-        (570, "logical-and-to-or", 1): "changed && SRV && HostName is not null before the "
+        (594, "logical-and-to-or", 1): "changed && SRV && HostName is not null before the "
             "cached addresses of the instance's host are applied, with the second && made ||: "
             "(changed && SRV) || HostName is not null. The mutant applies them also when an "
             "unchanged SRV record or a TXT record arrives for an instance with a host, and "
             "discards what Apply returns, as the original does. Every cached address of the "
             "host is among the instance's by then: an address that arrives is applied to every "
-            "instance on its host (586), a host is given its cached addresses the moment an SRV "
-            "record names it (571, 650, and ApplyCached at 837), and an address leaves the "
-            "instance only as it leaves the cache (664, 678). Apply adds nothing",
+            "instance on its host (610), a host is given its cached addresses the moment an SRV "
+            "record names it (595, 674, and ApplyCached at 867), and an address leaves the "
+            "instance only as it leaves the cache (688, 702). Apply adds nothing",
 
-        (738, "greater-to-ge"): "lifetime > TimeSpan.Zero before the query at 80 %, with >=. "
-            "They differ where the lifetime is zero, and the conjunct after it is then "
-            "remaining < 0 * (1 - RefreshFraction), which no RemainingTimeToLive satisfies: "
-            "it is never negative",
+        (765, "greater-to-ge"): "lifetime > TimeSpan.Zero before §5.2's queries at 80 to 95 %, "
+            "with >=. They differ where the lifetime is zero, and the comparison after it is "
+            "then true: nothing has elapsed of nothing. But no entry of lifetime zero gets "
+            "there. The pointers come from CachedRecords, which keeps an entry only if it "
+            "expires after its own reading of the clock, and it was received no later than "
+            "that. A record of TTL zero is a goodbye and is not cached at all. At 0f595ac4 "
+            "the comparison was remaining < 0 and answered the mutant itself (738 there)",
 
-        442: "maxDelay > minDelay ? minDelay + a random share of the difference : minDelay, "
+        461: "maxDelay > minDelay ? minDelay + a random share of the difference : minDelay, "
              "with >=. They differ where the two are equal, and the share is then of a zero "
              "difference, FromTicks((Int64) (x * 0)): minDelay either way. The draw the mutant "
              "adds comes from Random.Shared, which is not seeded, so nothing that draws after "
              "it can tell",
 
-        446: "if (delay > TimeSpan.Zero) around the first query's delay, with >=. They differ "
+        465: "if (delay > TimeSpan.Zero) around the first query's delay, with >=. They differ "
              "at a delay of zero, which the mutant awaits. Task.Delay(TimeSpan, TimeProvider, "
              "CancellationToken) answers a cancelled token with a cancelled task and a delay "
              "of zero with a completed one, and creates no timer for either. The first ends "
              "the loop at the catch's return, where the original ends it at the while's test "
              "of the same token. The second goes on at once, as the original does",
 
-        (965, "false-to-true"): "Apply's return false for a record none of its cases match, "
+        (995, "false-to-true"): "Apply's return false for a record none of its cases match, "
             "with true, since finding 93's fix (c5b4ce08). Every caller that reads the result "
             "hands Apply records chosen by the comparison its case then makes again: an SRV or "
-            "TXT record by the instance key at 559, the preferred SRV record from the cache by "
-            "the instance's name at 565 and 648, an address by SameName at 587. The key and "
+            "TXT record by the instance key at 583, the preferred SRV record from the cache by "
+            "the instance's name at 589 and 672, an address by SameName at 611. The key and "
             "SameName fold as DNSServiceName.Equals does now, so each record meets its case. "
-            "The callers that hand it anything else, ApplyCached at 832 and 835 and the address "
-            "loops at 571 and 848, discard the result. At 0f595ac4 the key folded É to é, and "
+            "The callers that hand it anything else, ApplyCached at 862 and 865 and the address "
+            "loops at 595 and 877, discard the result. At 0f595ac4 the key folded É to é, and "
             "two instance names that differ in its case reached the line; the planted mutant "
             "survives the Multicast project's 117 tests at c5b4ce08",
 
     },
 
-    # Line numbers are the sweep's, as above; at c5b4ce08 those after 965 sit two
-    # lines further down, and those after 1510 five.
     "DNS/Multicast/MulticastDNSResponder.cs": {
 
         (750, "greater-to-ge"): "if (goodbyeRecords.Length > 0) before an update's goodbye, with "
@@ -1308,25 +1131,25 @@ MULTICAST_EQUIVALENT = {
             "empty lists answer with no. Nothing awaits on the way, so no cancellation can tell "
             "either",
 
-        (986, "less-to-less-or-equal"): "ours.CompareLexicographically(theirs) < 0 in §8.2's tie-break, "
+        (988, "less-to-less-or-equal"): "ours.CompareLexicographically(theirs) < 0 in §8.2's tie-break, "
             "with <=. They differ where the two sets compare equal: as many records, and pairwise "
             "the same class, type and rdata. Both sets are of one name, the group's, so each of "
             "theirs is then identical to one of ours, and the check just above it has already "
             "gone on to the next name for exactly that case",
 
-        (1164, "greater-to-ge"): "Record.TimeToLive > ttlOverride.Value, the legacy unicast cap "
+        (1177, "greater-to-ge"): "Record.TimeToLive > ttlOverride.Value, the legacy unicast cap "
             "of §6.7, with >=. They differ where a record's TTL equals the cap, ten seconds, and "
             "then the override the mutant sets is the TTL the record has. The wire carries the "
             "same ten either way",
 
-        1377: "packetAnswers.Count > 0 || packetAdditionals.Count > 0, Split's last yield, with "
+        1390: "packetAnswers.Count > 0 || packetAdditionals.Count > 0, Split's last yield, with "
               ">= in either place. The mutant yields where both lists are empty, and they are "
               "empty there only when Split was handed two empty lists. No caller hands it any: "
               "PublishAsync and UpdateAsync refuse a publication without records, the query path "
               "returns before it when it has no answers and again when the rate limit leaves "
               "none, and an update's goodbye is sent only when it has records (750)",
 
-        1503: "if (Max <= Min) return Min in RandomDelay, with <. They differ where the two are "
+        1516: "if (Max <= Min) return Min in RandomDelay, with <. They differ where the two are "
               "equal, and the mutant then returns Min plus a random share of a zero difference: "
               "Min either way. The draw comes from Random.Shared, which is not seeded",
 

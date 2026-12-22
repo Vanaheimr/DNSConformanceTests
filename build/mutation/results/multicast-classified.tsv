@@ -1,0 +1,202 @@
+# Every mutant of the 'multicast' block that survived every project,
+# classified against Hermod 281ff456 — the revision the sweep measured.
+# Line numbers move; this file does not.
+# file	line	operator	kind	source	occurrence
+DNS/Multicast/MulticastDNSResponder.cs	453	less-to-less-or-equal	boundary	if (this.Options.ProbeCount < 1)	0
+DNS/Multicast/MulticastDNSResponder.cs	456	less-to-less-or-equal	boundary	if (this.Options.AnnouncementCount < 1)	0
+DNS/Multicast/MulticastDNSResponder.cs	481	false-to-true	host-only	await Transport.StartAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	503	false-to-true	host-only	await WithdrawAsync(publication, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	514	false-to-true	host-only	await cts.CancelAsync().ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	522	false-to-true	host-only	await Task.WhenAll(pending).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	534	true-to-false	noise-region	#region PublishAsync(Records, Probe = true, CancellationToken = default)	0
+DNS/Multicast/MulticastDNSResponder.cs	576	false-to-true	host-only	await SetStateAsync(publication, MulticastDNSPublicationState.Probing, linked.Token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	579	greater-to-ge	boundary	if (initialDelay > TimeSpan.Zero)	0
+DNS/Multicast/MulticastDNSResponder.cs	580	false-to-true	host-only	await Task.Delay(initialDelay, TimeProvider, linked.Token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	601	false-to-true	host-only	await SendAsync(probe, null, null, linked.Token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	603	false-to-true	host-only	await Task.Delay(Options.ProbeInterval, TimeProvider, linked.Token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	616	false-to-true	host-only	await SetStateAsync(publication, MulticastDNSPublicationState.Announcing, linked.Token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	624	greater-to-ge	boundary	if (i > 0)	0
+DNS/Multicast/MulticastDNSResponder.cs	625	false-to-true	host-only	await Task.Delay(Options.AnnouncementInterval, TimeProvider, linked.Token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	630	false-to-true	host-only	await AnnounceAsync(publication.Records, linked.Token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	635	false-to-true	host-only	await SetStateAsync(publication, MulticastDNSPublicationState.Published, linked.Token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	687	false-to-true	host-only	await RaiseStateChangedAsync(Publication, oldState, MulticastDNSPublicationState.Withdrawn, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	693	false-to-true	host-only	await SendGoodbyeAsync(Publication.Records, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	750	greater-to-ge	boundary	if (goodbyeRecords.Length > 0)	0
+DNS/Multicast/MulticastDNSResponder.cs	751	false-to-true	host-only	await SendGoodbyeAsync(goodbyeRecords, linked.Token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	756	greater-to-ge	boundary	if (i > 0)	0
+DNS/Multicast/MulticastDNSResponder.cs	757	false-to-true	host-only	await Task.Delay(Options.AnnouncementInterval, TimeProvider, linked.Token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	762	false-to-true	host-only	await AnnounceAsync(Publication.Records, linked.Token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	798	false-to-true	host-only	await HandleQueryAsync(message, Datagram, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	800	false-to-true	host-only	await HandleResponseAsync(message, Datagram, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	816	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	833	false-to-true	host-only	await HandleProbeAsync(Query, Datagram, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	888	logical-or-to-and	branch	question.Type == DNSResourceRecordTypes.NSEC ||	0
+DNS/Multicast/MulticastDNSResponder.cs	936	false-to-true	host-only	await Task.Delay(delay, TimeProvider, token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	938	false-to-true	host-only	await SendResponseAsync(answers, additionals, unicast, legacy, answeringProbe, Query, Datagram, token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	946	false-to-true	host-only	await SendResponseAsync(answers, additionals, unicast, legacy, answeringProbe, Query, Datagram, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	988	less-to-less-or-equal	boundary	if (ours.CompareLexicographically(theirs) < 0)	0
+DNS/Multicast/MulticastDNSResponder.cs	994	false-to-true	host-only	await SetConflictAsync(publication, own, conflicting, Datagram.RemoteSocket, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	1066	false-to-true	host-only	await SetConflictAsync(publication, own, conflicting, Datagram.RemoteSocket, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	1087	false-to-true	host-only	await SetConflictAsync(publication, ours[0], conflicting, Datagram.RemoteSocket, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	1177	greater-to-ge	boundary	TimeToLiveOverride:  ttlOverride.HasValue && Record.TimeToLive > ttlOverride.Value	0
+DNS/Multicast/MulticastDNSResponder.cs	1196	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	1225	false-to-true	host-only	await SendAsync(announcement, null, null, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	1250	false-to-true	host-only	await SendAsync(goodbye, null, null, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	1269	false-to-true	host-only	await Transport.SendAsync(Message.Serialize(), Destination, InterfaceIndex, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	1275	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	1305	logical-and-to-or	branch	=> ActiveRecords.Where(record => Types.Contains(record.Type) &&	0
+DNS/Multicast/MulticastDNSResponder.cs	1366	greater-to-ge	boundary	if (size + recordSize > maxSize && (packetAnswers.Count > 0 || packetAdditionals.Count > 0))	0
+DNS/Multicast/MulticastDNSResponder.cs	1390	greater-to-ge	boundary	if (packetAnswers.Count > 0 || packetAdditionals.Count > 0)	0
+DNS/Multicast/MulticastDNSResponder.cs	1390	greater-to-ge	boundary	if (packetAnswers.Count > 0 || packetAdditionals.Count > 0)	1
+DNS/Multicast/MulticastDNSResponder.cs	1417	false-to-true	host-only	await RaiseStateChangedAsync(Publication, oldState, NewState, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	1448	false-to-true	host-only	await RaiseStateChangedAsync(Publication, oldState, MulticastDNSPublicationState.Conflict, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	1453	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	1486	false-to-true	host-only	await Work(token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSResponder.cs	1516	le-to-less	boundary	if (Max <= Min)	0
+DNS/Multicast/MulticastDNSResponder.cs	1544	true-to-false	branch	isDisposed = true;	0
+DNS/Multicast/MulticastDNSResponder.cs	1546	false-to-true	host-only	await StopAsync().ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSClient.cs	88	false-to-true	branch	public Boolean   IncludeLinkLocalIPv6       { get; init; } = false;	0
+DNS/Multicast/MulticastDNSClient.cs	172	greater-to-ge	boundary	=> ExpiresAt > Now ? ExpiresAt - Now : TimeSpan.Zero;	0
+DNS/Multicast/MulticastDNSClient.cs	184	greater-to-ge	boundary	return remaining > TimeSpan.Zero &&	0
+DNS/Multicast/MulticastDNSClient.cs	390	false-to-true	host-only	await Transport.StartAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSClient.cs	416	false-to-true	host-only	await browser.StopAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSClient.cs	427	false-to-true	host-only	await cts.CancelAsync().ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSClient.cs	435	false-to-true	noise-region	#region Query(DomainName,     ResourceRecordTypes, Timeout = null, RecursionDesired = null, ForceUpdate = false, ...)	0
+DNS/Multicast/MulticastDNSClient.cs	456	false-to-true	noise-region	#region Query(DNSServiceName, ResourceRecordTypes, Timeout = null, RecursionDesired = null, ForceUpdate = false, ...)	0
+DNS/Multicast/MulticastDNSClient.cs	529	false-to-true	host-only	await SendQueryAsync(questions, KnownAnswers(DNSServiceName, types), linked.Token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSClient.cs	535	le-to-less	boundary	if (remaining <= TimeSpan.Zero)	0
+DNS/Multicast/MulticastDNSClient.cs	538	less-to-less-or-equal	boundary	var wait = remaining < interval ? remaining : interval;	0
+DNS/Multicast/MulticastDNSClient.cs	542	false-to-true	host-only	var       completed = await Task.WhenAny(query.Signal.Task, delayTask).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSClient.cs	547	false-to-true	host-only	await delayCTS.CancelAsync().ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSClient.cs	552	greater-to-ge	boundary	if (grace > Options.ResponseGracePeriod)	0
+DNS/Multicast/MulticastDNSClient.cs	554	greater-to-ge	boundary	if (grace > TimeSpan.Zero)	0
+DNS/Multicast/MulticastDNSClient.cs	555	false-to-true	host-only	await Task.Delay(grace, TimeProvider, linked.Token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSClient.cs	569	false-to-true	host-only	await SendQueryAsync(retransmitted, KnownAnswers(DNSServiceName, types), linked.Token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSClient.cs	634	le-to-less	boundary	recentUnicastQuestions.RemoveAll(question => question.ExpiresAt <= now);	0
+DNS/Multicast/MulticastDNSClient.cs	641	false-to-true	host-only	await Transport.SendAsync(packet, null, null, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSClient.cs	677	true-to-false	branch	=> MulticastDNSMessage.Query(groups.Count == 0 ? Questions : [], Answers, null, true).Serialize().Length;	0
+DNS/Multicast/MulticastDNSClient.cs	697	greater-to-ge	boundary	if (SizeOf(current) > Options.MaxQuerySize)	0
+DNS/Multicast/MulticastDNSClient.cs	738	false-to-true	host-only	await browser.StartAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSClient.cs	843	false-to-true	host-only	await HandleResponseAsync(message, Datagram, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSClient.cs	860	le-to-less	boundary	recentUnicastQuestions.RemoveAll(question => question.ExpiresAt <= now);	0
+DNS/Multicast/MulticastDNSClient.cs	911	greater-to-ge	boundary	entry.ExpiresAt > now + TimeSpan.FromSeconds(1)))	0
+DNS/Multicast/MulticastDNSClient.cs	920	greater-to-ge	boundary	if (existing is not null && existing.ExpiresAt > now + Options.GoodbyeDelay)	0
+DNS/Multicast/MulticastDNSClient.cs	946	logical-and-to-or	branch	Where (nsec => IsOfClassIN(nsec) && query.Name.Equals(nsec.DomainName)).	0
+DNS/Multicast/MulticastDNSClient.cs	977	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSClient.cs	984	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSClient.cs	1028	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSClient.cs	1073	logical-and-to-or	branch	foreach (var entry in CachedRecords(ptr.Target).Where(entry => IsOfClassIN(entry.Record) &&	0
+DNS/Multicast/MulticastDNSClient.cs	1101	logical-and-to-or	branch	Where (entry => IsOfClassIN(entry.Record) &&	0
+DNS/Multicast/MulticastDNSClient.cs	1163	true-to-false	branch	isDisposed = true;	0
+DNS/Multicast/MulticastDNSClient.cs	1165	false-to-true	host-only	await StopAsync().ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSBrowser.cs	94	logical-and-to-or	branch	=> HostName is not null && Port.HasValue;	0
+DNS/Multicast/MulticastDNSBrowser.cs	138	greater-to-ge	boundary	Addresses.Count > 0  ? $" [{String.Join(", ", Addresses)}]" : ""	0
+DNS/Multicast/MulticastDNSBrowser.cs	310	true-to-false	branch	instance.Announced = true;	0
+DNS/Multicast/MulticastDNSBrowser.cs	322	false-to-true	host-only	await QueryInstanceAsync(instance, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSBrowser.cs	357	false-to-true	host-only	await cts.CancelAsync().ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSBrowser.cs	363	false-to-true	host-only	await queryLoop.ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSBrowser.cs	461	greater-to-ge	boundary	var delay     = maxDelay > minDelay	0
+DNS/Multicast/MulticastDNSBrowser.cs	465	greater-to-ge	boundary	if (delay > TimeSpan.Zero)	0
+DNS/Multicast/MulticastDNSBrowser.cs	469	false-to-true	host-only	await Task.Delay(delay, Client.TimeProvider, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSBrowser.cs	486	false-to-true	host-only	await QueryNowAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSBrowser.cs	500	false-to-true	host-only	await Task.Delay(interval, Client.TimeProvider, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSBrowser.cs	509	greater-to-ge	boundary	if (interval > Client.Options.MaxBrowseInterval)	0
+DNS/Multicast/MulticastDNSBrowser.cs	550	le-to-less	boundary	if (Client.Options.GoodbyeDelay <= TimeSpan.Zero &&	0
+DNS/Multicast/MulticastDNSBrowser.cs	594	logical-and-to-or	branch	if (changed && Record.Record is SRV && detailInstance.HostName is not null)	0
+DNS/Multicast/MulticastDNSBrowser.cs	594	logical-and-to-or	branch	if (changed && Record.Record is SRV && detailInstance.HostName is not null)	1
+DNS/Multicast/MulticastDNSBrowser.cs	624	false-to-true	host-only	await QueryInstanceAsync(instance, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSBrowser.cs	626	false-to-true	host-only	await RaiseAsync(added, updated, removed, Timestamp, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSBrowser.cs	640	logical-or-to-and	branch	if (!IsRunning || Entry.Record.Class != DNSQueryClasses.IN)	0
+DNS/Multicast/MulticastDNSBrowser.cs	718	false-to-true	host-only	await QueryInstanceAsync(instance, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSBrowser.cs	720	false-to-true	host-only	await RaiseAsync([], updated, removed, Timestamp, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSBrowser.cs	752	greater-to-ge	boundary	if (now - instance.LastSeen > MulticastDNS.SharedRecordTimeToLive)	0
+DNS/Multicast/MulticastDNSBrowser.cs	764	less-to-less-or-equal	boundary	if (instance.RefreshesSent < RefreshQueries &&	0
+DNS/Multicast/MulticastDNSBrowser.cs	765	greater-to-ge	boundary	lifetime > TimeSpan.Zero &&	0
+DNS/Multicast/MulticastDNSBrowser.cs	766	ge-to-greater	boundary	elapsed >= lifetime * (Client.Options.RefreshFraction +	0
+DNS/Multicast/MulticastDNSBrowser.cs	793	false-to-true	host-only	await QueryNowAsync(cts.Token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSBrowser.cs	796	false-to-true	host-only	await QueryInstanceAsync(instance, cts.Token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSBrowser.cs	800	false-to-true	host-only	await RaiseAsync([], [], expired.Where(instance => instance.Announced).ToList(), now, cts.Token).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSBrowser.cs	839	false-to-true	host-only	await Client.SendQueryAsync(questions, null, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSBrowser.cs	976	logical-and-to-or	branch	case A a when Instance.HostName is not null && SameName(a.DomainName.FullName, Instance.HostName.FullName):	0
+DNS/Multicast/MulticastDNSBrowser.cs	985	logical-and-to-or	branch	case AAAA aaaa when Instance.HostName is not null && SameName(aaaa.DomainName.FullName, Instance.HostName.FullName):	0
+DNS/Multicast/MulticastDNSBrowser.cs	995	false-to-true	rejection	return false;	0
+DNS/Multicast/MulticastDNSBrowser.cs	1050	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSBrowser.cs	1056	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSBrowser.cs	1062	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSBrowser.cs	1105	true-to-false	branch	isDisposed = true;	0
+DNS/Multicast/MulticastDNSBrowser.cs	1107	false-to-true	host-only	await StopAsync().ConfigureAwait(false);	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	60	false-to-true	branch	public Boolean               IncludeLoopbackInterface    { get; init; } = false;	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	72	false-to-true	branch	public Boolean               IncludeLinkLocalIPv6        { get; init; } = false;	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	206	logical-or-to-and	branch	Where(address => Options.IncludeLinkLocalIPv6 || !address.IsIPv6LinkLocal).	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	222	true-to-false	branch	socket4.SetSocketOption(SocketOptionLevel.IP,     SocketOptionName.PacketInformation,   true);	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	246	equality-to-inequality	branch	if (joined == 0)	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	259	false-to-true	branch	DualMode            = false	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	266	true-to-false	branch	socket6.SetSocketOption(SocketOptionLevel.IPv6,   SocketOptionName.PacketInformation,   true);	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	271	logical-and-to-or	branch	foreach (var info in interfaces.Where(info => info.IPv6Addresses.Count > 0 && info.IPv6Index.HasValue))	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	271	greater-to-ge	boundary	foreach (var info in interfaces.Where(info => info.IPv6Addresses.Count > 0 && info.IPv6Index.HasValue))	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	339	false-to-true	host-only	await cts.CancelAsync().ConfigureAwait(false);	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	346	false-to-true	host-only	await Task.WhenAll(receiveLoops).ConfigureAwait(false);	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	375	false-to-true	host-only	await sendLock.WaitAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	392	false-to-true	host-only	await socket.SendToAsync(Payload, SocketFlags.None, endPoint, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	400	logical-or-to-and	branch	info.Index     == InterfaceIndex.Value ||	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	401	logical-or-to-and	branch	info.IPv4Index == InterfaceIndex.Value ||	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	412	false-to-true	host-only	await socket4.SendToAsync(Payload, SocketFlags.None, new IPEndPoint(MulticastDNS.IPv4Group, port), CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	421	greater-to-ge	boundary	if (socket6 is not null && info.IPv6Addresses.Count > 0 && info.IPv6Index.HasValue)	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	429	false-to-true	host-only	CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	465	false-to-true	host-only	var result     = await Socket.ReceiveMessageFromAsync(buffer, SocketFlags.None, AnyEndPoint, CancellationToken).ConfigureAwait(false);	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	494	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	574	logical-and-to-or	branch	if (ipv4Addresses.Count == 0 && ipv6Addresses.Count == 0)	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	574	equality-to-inequality	branch	if (ipv4Addresses.Count == 0 && ipv6Addresses.Count == 0)	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	574	equality-to-inequality	branch	if (ipv4Addresses.Count == 0 && ipv6Addresses.Count == 0)	1
+DNS/Multicast/UDPMulticastDNSTransport.cs	580	greater-to-ge	boundary	if (ipv4Addresses.Count > 0)	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	583	greater-to-ge	boundary	if (ipv6Addresses.Count > 0)	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	612	equality-to-inequality	branch	info => (Source.AddressFamily == AddressFamily.InterNetwork	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	625	equality-to-inequality	branch	Address.AddressFamily == AddressFamily.InterNetwork	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	636	false-to-true	rejection	return false;	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	643	logical-or-to-and	branch	if (PrefixLength < 0 || PrefixLength > leftBytes.Length * 8)	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	643	less-to-less-or-equal	boundary	if (PrefixLength < 0 || PrefixLength > leftBytes.Length * 8)	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	644	false-to-true	rejection	return false;	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	648	false-to-true	rejection	return false;	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	725	true-to-false	branch	isDisposed = true;	0
+DNS/Multicast/UDPMulticastDNSTransport.cs	727	false-to-true	host-only	await StopAsync().ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSMessage.cs	39	false-to-true	branch	Boolean      UnicastResponseRequested   = false)	0
+DNS/Multicast/MulticastDNSMessage.cs	305	false-to-true	noise-region	#region (static) Query   (Questions, KnownAnswers = null, Authorities = null, Truncated = false, TransactionId = 0)	0
+DNS/Multicast/MulticastDNSMessage.cs	336	false-to-true	noise-region	#region (static) Response(Answers, Additionals = null, Questions = null, Truncated = false, TransactionId = 0)	0
+DNS/Multicast/MulticastDNSMessage.cs	380	true-to-false	noise-attribute	[NotNullWhen(true)]  out MulticastDNSMessage?  Message,	0
+DNS/Multicast/MulticastDNSMessage.cs	381	false-to-true	noise-attribute	[NotNullWhen(false)] out String?               ErrorResponse)	0
+DNS/Multicast/MulticastDNSMessage.cs	412	false-to-true	branch	using var stream      = new MemoryStream(buffer, false);	0
+DNS/Multicast/MulticastDNSMessage.cs	506	false-to-true	noise-attribute	[NotNullWhen(false)] out String?  ErrorResponse)	0
+DNS/Multicast/MulticastDNSMessage.cs	615	false-to-true	branch	question.Name.Serialize(stream, (Int32) stream.Position, false, null);	0
+DNS/Multicast/MulticastDNSMessage.cs	628	false-to-true	branch	record.Record.Serialize(stream, UseCompression: false, CompressionOffsets: []);	0
+DNS/Multicast/MulticastDNSMessage.cs	671	inequality-to-equality	branch	TransactionId != 0 ? $" #{TransactionId}" : "",	0
+DNS/Multicast/MulticastDNSMessage.cs	674	greater-to-ge	boundary	Warnings.Count > 0 ? $", {Warnings.Count} warning(s)" : ""	0
+DNS/Multicast/MulticastDNSMessage.cs	726	ge-to-greater	boundary	if (offset + 1 >= Packet.Length)	0
+DNS/Multicast/MulticastDNSMessage.cs	729	false-to-true	rejection	return false;	0
+DNS/Multicast/MulticastDNSMessage.cs	745	greater-to-ge	boundary	if (++labels > 128)	0
+DNS/Multicast/InMemoryMulticastDNSNetwork.cs	73	true-to-false	branch	public Boolean       DeliverToSender     { get; set; } = true;	0
+DNS/Multicast/InMemoryMulticastDNSNetwork.cs	176	false-to-true	host-only	await handler(timestamp, Sender, Payload, Destination).ConfigureAwait(false);	0
+DNS/Multicast/InMemoryMulticastDNSNetwork.cs	190	logical-and-to-or	branch	else if (transport == Sender && !DeliverToSender)	0
+DNS/Multicast/InMemoryMulticastDNSNetwork.cs	190	equality-to-inequality	branch	else if (transport == Sender && !DeliverToSender)	0
+DNS/Multicast/InMemoryMulticastDNSNetwork.cs	208	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Multicast/InMemoryMulticastDNSNetwork.cs	255	logical-and-to-or	branch	=> isRunning && !isDisposed;	0
+DNS/Multicast/InMemoryMulticastDNSNetwork.cs	314	false-to-true	branch	isRunning = false;	0
+DNS/Multicast/InMemoryMulticastDNSNetwork.cs	401	true-to-false	branch	isDisposed  = true;	0
+DNS/Multicast/InMemoryMulticastDNSNetwork.cs	402	false-to-true	branch	isRunning   = false;	0
+DNS/Multicast/HybridDNSClient.cs	96	false-to-true	noise-default	Boolean                      OwnsClients       = false,	0
+DNS/Multicast/HybridDNSClient.cs	113	false-to-true	noise-region	#region Query(DomainName,     ResourceRecordTypes, Timeout = null, RecursionDesired = null, ForceUpdate = false, ...)	0
+DNS/Multicast/HybridDNSClient.cs	131	false-to-true	noise-region	#region Query(DNSServiceName, ResourceRecordTypes, Timeout = null, RecursionDesired = null, ForceUpdate = false, ...)	0
+DNS/Multicast/HybridDNSClient.cs	161	true-to-false	branch	isDisposed = true;	0
+DNS/Multicast/HybridDNSClient.cs	166	logical-or-to-and	branch	if (OwnsClients || madeUnicastClient)	0
+DNS/Multicast/HybridDNSClient.cs	180	true-to-false	branch	isDisposed = true;	0
+DNS/Multicast/HybridDNSClient.cs	183	false-to-true	host-only	await MulticastClient.DisposeAsync().ConfigureAwait(false);	0
+DNS/Multicast/HybridDNSClient.cs	185	logical-or-to-and	branch	if (OwnsClients || madeUnicastClient)	0
+DNS/Multicast/HybridDNSClient.cs	186	false-to-true	host-only	await UnicastClient.  DisposeAsync().ConfigureAwait(false);	0
+DNS/Multicast/MulticastDNSTypeBitmap.cs	65	greater-to-ge	boundary	while (length > 0 && bitmap[length - 1] == 0)	0
+DNS/Multicast/MulticastDNSTypeBitmap.cs	97	le-to-less	boundary	while (offset + 2 <= TypeBitMaps.Length)	0
+DNS/Multicast/MulticastDNSTypeBitmap.cs	105	logical-or-to-and	branch	if (length == 0 || length > 32 || offset + length > TypeBitMaps.Length)	0
+DNS/Multicast/MulticastDNSTypeBitmap.cs	105	logical-or-to-and	branch	if (length == 0 || length > 32 || offset + length > TypeBitMaps.Length)	1
+DNS/Multicast/MulticastDNSTypeBitmap.cs	105	greater-to-ge	boundary	if (length == 0 || length > 32 || offset + length > TypeBitMaps.Length)	0
+DNS/Multicast/MulticastDNSTypeBitmap.cs	110	less-to-less-or-equal	boundary	for (var bit = 0; bit < 8; bit++)	0
+DNS/Multicast/MulticastDNSRecordExtensions.cs	67	le-to-less	boundary	return offset <= wire.Length	0
+DNS/Multicast/MulticastDNS.cs	196	false-to-true	rejection	return false;	0
+DNS/Multicast/IMulticastDNSTransport.cs	35	false-to-true	noise-default	Boolean               SourceIsOnLocalLink   = false)	0
