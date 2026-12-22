@@ -24,13 +24,16 @@ Results are appended as they happen, so a partial run is a readable one and a
 rerun skips what is already recorded.
 """
 
+import contextlib
 import io
 import os
 import re
 import signal
 import subprocess
 import sys
+import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -64,7 +67,13 @@ BLOCKS = {
                       exclude=("ResourceRecords", "Client", "Server", "Multicast", "DNSSEC", "TSIG", "DSO"),
                       judge="ResourceRecords"),
 
-    "multicast": dict(root=r"DNS\Multicast", exclude=(), judge="Multicast"),
+    # Pass 1 asks every class but the socket tests, which need the machine's link to
+    # themselves; pass 2 asks the whole judge first, them included.
+    "multicast": dict(root=r"DNS\Multicast", exclude=(), judge="Multicast",
+                      judge_classes=("MulticastBrowserConformanceTests", "MulticastConflictConformanceTests",
+                                     "MulticastMessageConformanceTests", "MulticastQuerierConformanceTests",
+                                     "MulticastResponderConformanceTests", "MulticastServiceDiscoveryConformanceTests",
+                                     "MulticastWireConformanceTests")),
     "dnssec":    dict(root=r"DNS\DNSSEC",    exclude=(), judge="Dnssec"),
     "tsig":      dict(root=r"DNS\TSIG",      exclude=(), judge="SecureTransports"),
     # The client block without the four files of the streams slice below. They
@@ -276,23 +285,115 @@ def build(proj):
 KNOWN_ISSUE = ["--filter", "TestCategory!=KnownIssue"]
 
 
-def run_tests(proj, timeout=1800, classes=()):
+# Projects whose tests mostly wait, and the groups of classes they are run in, side
+# by side, each in a process of its own. What no group names runs in one more, so
+# every test still runs exactly once: the counts are added up and compared with the
+# baseline's like those of a single run.
+GROUPS = {
+    "Multicast": (("MulticastBrowserConformanceTests",),
+                  ("MulticastSocketConformanceTests",)),
+}
+
+# Classes that need the machine's real link to themselves: port 5353 and its groups
+# are one for every process, and two sweeps' socket tests would hear each other.
+EXCLUSIVE = ("MulticastSocketConformanceTests",)
+
+
+@contextlib.contextmanager
+def machine_wide(name):
+    """Held by one process of this machine at a time, across worktrees. The system
+    lets go of it when its holder dies."""
+
+    with open(os.path.join(tempfile.gettempdir(), "dnsconformance-%s.lock" % name), "a+b") as f:
+
+        if os.name != "nt":
+            import fcntl
+            fcntl.flock(f, fcntl.LOCK_EX)
+            yield
+            return
+
+        import msvcrt
+        while True:
+            try:
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                break
+            except OSError:
+                time.sleep(0.5)
+        try:
+            yield
+        finally:
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+def expressions(name, classes=()):
+    """The filters a project is run with, and whether each needs the link alone."""
+
+    base = "TestCategory!=KnownIssue"
+    if classes:
+        base += "&(" + "|".join("FullyQualifiedName~." + c + "." for c in classes) + ")"
+
+    groups = [g for g in GROUPS.get(name, ()) if not classes or set(g) & set(classes)]
+    named  = [c for g in groups for c in g]
+    out    = [(base + "&(" + "|".join("FullyQualifiedName~." + c + "." for c in g) + ")",
+               any(c in EXCLUSIVE for c in g)) for g in groups]
+
+    if not classes or set(classes) - set(named):
+        out.append((base + "".join("&FullyQualifiedName!~." + c + "." for c in named), False))
+
+    return out
+
+
+def run_groups(name, timeout=1800, classes=()):
+    """(failed, total) over all of a project's groups, TIMEOUT or None, and what
+    they printed."""
+
+    def one(part):
+        expression, alone = part
+        with (machine_wide("link") if alone else contextlib.nullcontext()):
+            return run(["dotnet", "test", project(name), "--no-build", "-v", "q", "--nologo",
+                        "--filter", expression], timeout=timeout)
+
+    parts = expressions(name, classes)
+
+    with ThreadPoolExecutor(len(parts)) as pool:
+        results = list(pool.map(one, parts))
+
+    printed = "\n".join(r.stdout or "" for r in results)
+
+    if any(r.returncode == TIMED_OUT for r in results):
+        return TIMEOUT, printed
+
+    failed = total = 0
+    for r in results:
+        f, t = FAILED.search(r.stdout or ""), TOTAL.search(r.stdout or "")
+        if not (f and t):
+            return None, printed
+        failed += int(f.group(1))
+        total  += int(t.group(1))
+
+    return (failed, total), printed
+
+
+def run_tests(name, timeout=1800, classes=()):
 
     # A block may name the judge's classes that pass 1 asks (judge_classes);
     # pass 2 then asks the whole judge about every survivor.
-    expression = "TestCategory!=KnownIssue"
-    if classes:
-        expression += "&(" + "|".join("FullyQualifiedName~." + c + "." for c in classes) + ")"
+    return run_groups(name, timeout, classes)[0]
 
-    result = run(["dotnet", "test", proj, "--no-build", "-v", "q", "--nologo", "--filter", expression],
-                 timeout=timeout)
 
-    if result.returncode == TIMED_OUT:
-        return TIMEOUT
+def shard_of(argv):
+    """`--shard=2/4`: the second of four parts of a sweep, each in a worktree of its
+    own. merge_shards.py puts their results together."""
 
-    out  = result.stdout or ""
-    f, t = FAILED.search(out), TOTAL.search(out)
-    return (int(f.group(1)), int(t.group(1))) if f and t else None
+    for a in argv:
+        if a.startswith("--shard="):
+            i, n = (int(x) for x in a[len("--shard="):].split("/"))
+            if not 1 <= i <= n:
+                sys.exit("no such shard: " + a)
+            return i - 1, n
+    return 0, 1
 
 
 def read(path):
@@ -345,10 +446,12 @@ def mutants_in(block):
 def main():
 
     if len(sys.argv) < 2 or sys.argv[1] not in BLOCKS:
-        sys.exit("usage: sweep_folder.py <%s> [limit]" % "|".join(sorted(BLOCKS)))
+        sys.exit("usage: sweep_folder.py <%s> [limit] [--shard=i/n]" % "|".join(sorted(BLOCKS)))
 
     name    = sys.argv[1]
-    limit   = int(sys.argv[2]) if len(sys.argv) > 2 else 0
+    numbers = [a for a in sys.argv[2:] if not a.startswith("--")]
+    limit   = int(numbers[0]) if numbers else 0
+    shard, shards = shard_of(sys.argv)
     block   = BLOCKS[name]
     proj    = project(block["judge"])
     dll     = assembly(block["judge"])
@@ -372,7 +475,7 @@ def main():
         print("classes %s\n" % ", ".join(classes))
 
     measured = time.time()
-    baseline = run_tests(proj, classes=classes)
+    baseline = run_tests(block["judge"], classes=classes)
     seconds  = time.time() - measured
 
     if baseline is TIMEOUT:
@@ -410,6 +513,8 @@ def main():
     done = load_done(results)
 
     print("%d mutants, %d already recorded\n" % (len(mutants), len(done)), flush=True)
+    if shards > 1:
+        print("shard %d of %d\n" % (shard + 1, shards), flush=True)
 
     # A line can carry the same operator more than once, so (file, line,
     # operator) names several mutants and not one. The occurrence index is what
@@ -437,7 +542,7 @@ def main():
         nth[0]            = occurrences.get(key, 0)
         occurrences[key]  = nth[0] + 1
 
-        if key + (str(nth[0]),) in done:
+        if n % shards != shard or key + (str(nth[0]),) in done:
             continue
 
         if limit and ran >= limit:
@@ -488,7 +593,7 @@ def main():
                 counts["STALE-BINARY"] = counts.get("STALE-BINARY", 0) + 1
                 continue
 
-            counted = run_tests(proj, timeout=test_timeout, classes=classes)
+            counted = run_tests(block["judge"], timeout=test_timeout, classes=classes)
 
             if counted is TIMEOUT:
                 record(rel, line_no, op, "TIMED-OUT",
