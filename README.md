@@ -850,17 +850,19 @@ git submodule update --init --recursive
 dotnet build DNSConformanceTests.slnx
 ```
 
-Everything that needs no external network, multicast, WSL or Docker:
+Everything that needs no external network, multicast, WSL or Docker, and is not
+waiting for a fix in Hermod. This is what the gate runs:
 
 ```bash
-dotnet test DNSConformanceTests.slnx --filter "TestCategory!=Online&TestCategory!=WSL&TestCategory!=Docker&TestCategory!=Multicast"
+dotnet test DNSConformanceTests.slnx --filter "TestCategory!=Online&TestCategory!=WSL&TestCategory!=Docker&TestCategory!=Multicast&TestCategory!=KnownIssue"
 ```
 
-If a future run turns up a new deviation, tag it `KnownIssue` and exclude the
-category to keep a green gate while it is open:
+If a future run turns up a new deviation, tag its test `KnownIssue`. The gate and
+the nightly's offline runs leave the category out, so they stay green while it is
+open. What is open, and red for that reason:
 
 ```bash
-dotnet test DNSConformanceTests.slnx --filter "TestCategory!=KnownIssue"
+dotnet test DNSConformanceTests.slnx --filter "TestCategory=KnownIssue"
 ```
 
 Tests requiring prerequisites `Assert.Ignore` with an actionable message rather
@@ -877,7 +879,7 @@ than failing, so a bare checkout is always green-or-skipped.
 | `Multicast` | a multicast-capable interface; the interop project also a native `dns-sd` command | `--filter "TestCategory=Multicast"` |
 | `DnssdProxy` | Apple's mDNSResponder built from its sources (below); these tests carry `WSL` as well | `--filter "TestCategory=DnssdProxy"` |
 | `Slow` | > ~5 s runtime | exclude to keep the inner loop fast |
-| `KnownIssue` | — | marks a confirmed deviation ([FINDINGS.md](FINDINGS.md)) |
+| `KnownIssue` | — | marks a confirmed deviation ([FINDINGS.md](FINDINGS.md)); left out of CI's offline runs, `--filter "TestCategory=KnownIssue"` |
 
 ### Continuous integration
 
@@ -1299,7 +1301,7 @@ When a test goes red, triage it into one of three buckets:
 1. **Suite defect** — RawDns or the test misreads the RFC. Fix the suite.
 2. **Hermod deviation** — record it in [FINDINGS.md](FINDINGS.md) with chapter
    and verse, tag the test `[Category(TestCategories.KnownIssue)]`, and leave it
-   red as the tracking signal.
+   red as the tracking signal. CI's offline runs leave the category out.
 3. **Ambiguity** — the RFC genuinely permits both readings. Assert the dominant
    implementation behavior (check with dig/BIND) and note it under
    "Interpretations" in FINDINGS.md.
