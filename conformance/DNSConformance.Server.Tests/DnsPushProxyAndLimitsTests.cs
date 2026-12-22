@@ -308,6 +308,67 @@ public class DnsPushProxyAndLimitsTests
 
     }
 
+    [Test]
+    public async Task Every_Subscription_And_Its_End_Is_Told_With_The_Login_The_Name_And_The_Type()
+    {
+
+        // Section 5.4, "What the node logs": "Every subscription and its end, with
+        // the identity, the name and type". The server tells the node of both.
+        await using var server = await Start(MaxSubscriptions: 2);
+
+        var answered = new ConcurrentQueue<(String? Login, String Name, DNSResourceRecordTypes Type, DNSResponseCodes Answer)>();
+        var ended    = new ConcurrentQueue<(String? Login, String Name, DNSResourceRecordTypes Type, DNSPushSubscriptionEndReasons Reason)>();
+
+        server.Fixture.Server.OnDNSPushSubscribe += (_, _, subscription, responseCode, _, _) => {
+            answered.Enqueue((subscription.ClientIdentity, subscription.Name.FullName.TrimEnd('.') + ".", subscription.Type, responseCode));
+            return Task.CompletedTask;
+        };
+
+        server.Fixture.Server.OnDNSPushSubscriptionEnded += (_, _, subscription, reason, _) => {
+            ended.Enqueue((subscription.ClientIdentity, subscription.Name.FullName.TrimEnd('.') + ".", subscription.Type, reason));
+            return Task.CompletedTask;
+        };
+
+        static async Task Until(Func<Boolean> Condition)
+        {
+            for (var i = 0; i < 100 && !Condition(); i++)
+                await Task.Delay(50);
+        }
+
+        await using (var station = await LoginStream.OpenAsync(server.Fixture.Server, "cs001"))
+        {
+
+            Assert.That((await Subscribe(station.Connection, 0x5401, ZoneFixtures.MultiName, RawDnsType.A)).  RCode, Is.EqualTo(NOERROR));
+            Assert.That((await Subscribe(station.Connection, 0x5402, ZoneFixtures.TxtName,   RawDnsType.TXT)).RCode, Is.EqualTo(NOERROR));
+            Assert.That((await Subscribe(station.Connection, 0x5403, ZoneFixtures.AName,     RawDnsType.A)).  RCode, Is.EqualTo(REFUSED), "beyond the limit");
+
+            Assert.That(await station.Connection.SendAsync(RawDsoMessage.Unidirectional(RawDsoTlv.Unsubscribe(0x5401))), Is.True);
+
+            await Until(() => !ended.IsEmpty);
+
+            Assert.That(ended, Is.EqualTo(new[] { ("cs001", ZoneFixtures.MultiName, DNSResourceRecordTypes.A, DNSPushSubscriptionEndReasons.Unsubscribed) }),
+                        "the UNSUBSCRIBE, and nothing yet of the other");
+
+        }
+
+        await Until(() => ended.Count > 1);
+
+        Assert.Multiple(() => {
+
+            Assert.That(ended.Skip(1), Is.EqualTo(new[] { ("cs001", ZoneFixtures.TxtName, DNSResourceRecordTypes.TXT, DNSPushSubscriptionEndReasons.SessionEnded) }),
+                        "the end of its session, and no end of the one that was refused");
+
+            Assert.That(answered,      Is.EquivalentTo(new[] {
+                                           ("cs001", ZoneFixtures.MultiName, DNSResourceRecordTypes.A,   DNSResponseCodes.NoError),
+                                           ("cs001", ZoneFixtures.TxtName,   DNSResourceRecordTypes.TXT, DNSResponseCodes.NoError),
+                                           ("cs001", ZoneFixtures.AName,     DNSResourceRecordTypes.A,   DNSResponseCodes.Refused)
+                                       }),
+                        "every SUBSCRIBE and its answer");
+
+        });
+
+    }
+
     #endregion
 
 
@@ -525,6 +586,29 @@ public class DnsPushProxyAndLimitsTests
         Assert.That(added.Select(change => Convert.ToHexString(change.RData)), Is.EqualTo(new[] { Hex(Address) }), Because);
 
         return added[0].Ttl;
+
+    }
+
+    [Test]
+    public async Task Type_ANY_Outside_The_Zone_Is_REFUSED_And_Not_Followed_Upstream()
+    {
+
+        // Section 5.2: "Type ANY is refused for names outside the node's own zone:
+        // it would make the proxy follow every type of a name upstream."
+        await using var controller = await PollingController.StartAsync(Ttl: 300);
+        await using var station    = await ConnectTls(controller.Server);
+
+        AssertRefusedWithRetryDelay(await Subscribe(station, 0x6011, Printer, RawDnsType.ANY), "type ANY of a name upstream");
+
+        Assert.That(controller.Proxy.Names, Is.Zero, "and the proxy watches nothing for it");
+
+        // It is the type, not the name: its A record is the proxy's to push, and
+        // type ANY of a name in the zone is the zone's (RFC 8765 section 6.2).
+        Assert.That((await Subscribe(station, 0x6012, Printer, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+        await AssertPushed(station, "192.0.2.80", "the record upstream");
+
+        Assert.That((await Subscribe(station, 0x6013, ZoneFixtures.AName, RawDnsType.ANY)).RCode, Is.EqualTo(NOERROR),
+                    "type ANY in the server's own zone");
 
     }
 

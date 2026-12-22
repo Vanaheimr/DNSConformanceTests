@@ -42,7 +42,7 @@ test project that exercises each:
 | `specialuse-client` | `SpecialUseNames.cs`, `NameResolution.cs` and `DNSClient.cs` in `DNS/Client` | Client | 229 | a slice, measured once on .NET 11, **4 open** |
 | `specialuse-server` | `SpecialUseZones.cs`, `AuthoritativeDNSRequestHandler.cs`, `InMemoryDNSZone.cs`, `IDNSZoneStore.cs` and `DNSServer.cs` in `DNS/Server` | Server | 276 | a slice, measured once on .NET 11, **24 open**, 22 of them the `server` block's, 1 never measured |
 | `dso-wire` | `DNS/DSO` | Server | 102 | a slice, measured once, **closed** |
-| `dso-server` | `DNSStreamSession.cs`, `DNSPushSession.cs` and `DNSDelegatedDSOSession.cs` in `DNS/Server` | Server | 170 | a slice, measured twice, **15 open** |
+| `dso-server` | `DNSStreamSession.cs`, `DNSPushSession.cs` and `DNSDelegatedDSOSession.cs` in `DNS/Server` | Server | 170 | a slice, measured twice, **13 open** |
 | `dso-client` | `DNSStreamDSO.cs`, `DSOEstablishment.cs`, `DNSPushClient.cs`, `DNSPushDiscovery.cs`, `DNSPushWatcher.cs`, `DNSDelegatedDSO.cs` and `DNSSubscribeHold.cs` in `DNS/Client` | Client | 620 | a slice, measured twice, **47 open**, 2 that never finish |
 | `push-proxy` | `DNSPushProxy.cs` and `DNSPushClients.cs` in `DNS/Server` | Server | 41 | a slice, measured once, **closed** |
 
@@ -931,8 +931,9 @@ at `258364b4`, with the new files in them. `dso-wire` was not:
 | killed by the tests written since, on replay | 7 | 19 |
 | killed by the cases of the carrier's ends, planted by hand | | 6 |
 | killed by the cases of the push port, planted by hand | | 1 |
+| killed by the cases of white paper §5.2 and §5.4, planted by hand | 2 | |
 | equivalent | 11 | 61 |
-| open | **15** | **47** |
+| open | **13** | **47** |
 
 Pass 1 asked only the judge's DSO and DNS Push classes (`judge_classes` in
 `sweep_folder.py`). The whole Client project takes an hour per mutant, and
@@ -985,19 +986,27 @@ case, 1120 ran into a 20-minute limit as well. 931 kept the test host running
 for two days, until it was stopped. Neither is counted as a gap, and neither
 as killed.
 
-**`dso-server` leaves 15 open:**
+**`dso-server` leaves 13 open.** It left 15. Two of them had a sentence of the
+white paper behind them and no case, and now have one in
+`DnsPushProxyAndLimitsTests`:
+
+- `Type_ANY_Outside_The_Zone_Is_REFUSED_And_Not_Followed_Upstream` (§5.2) kills
+  `DNSStreamSession.cs:798` (`||`);
+- `Every_Subscription_And_Its_End_Is_Told_With_The_Login_The_Name_And_The_Type`
+  (§5.4) kills `DNSPushSession.cs:291`.
+
+Each was planted by hand on Hermod `281ff456`, where line 798 is line 813, and
+fails the one case named 3 of 3 times.
 
 | file | lines | what |
 |---|---|---|
 | `DNSDelegatedDSOSession.cs` | 94, 95, 96 | the carried stream's `CanRead`, `CanSeek` and `CanWrite`, which nothing that reads the session is known to ask; not yet shown |
 | `DNSDelegatedDSOSession.cs` | 391, 430 | `current == Served`, a session replaced while its end is handled |
 | `DNSDelegatedDSOSession.cs` | 467, 618 | `Closed` and `disposed`, which only a second close, or a dispose racing it, sees |
-| `DNSPushSession.cs` | 291 | `Opened = true` |
 | `DNSPushSession.cs` | 343 | `Ended = true`, which only a dispose racing a zone change sees (318 before) |
 | `DNSPushSession.cs` | 397 | the early queue, which fills only while a write is blocked (352 before) |
 | `DNSStreamSession.cs` | 217 | `TCPReadTimeout > 0`, an option no RFC gives a meaning (204 before) |
 | `DNSStreamSession.cs` | 236, 344 | `busy` and `!Established \|\| Busy`, with no seam (223 and 331 before) |
-| `DNSStreamSession.cs` | 798 (`\|\|`) | a SUBSCRIBE for type ANY outside the zone |
 | `DNSStreamSession.cs` | 936 (`\|\|`) | the `RetryDelaySent` half of the guard (844 before) |
 
 **`dso-client` leaves 47 open.** It left 56, eight of them in
