@@ -2124,6 +2124,59 @@ DSO_SERVER_EQUIVALENT = {
 DSO_SERVER_SUPERSEDED = {}
 
 
+# ---------------------------------------------------------------- push-proxy
+#
+# DNSPushProxy.cs and DNSPushClients.cs in DNS/Server, with the Server project
+# as judge, measured at a69263c9. Pass 1 asked DnsPushProxyAndLimitsTests, with
+# the five cases written for the slice before it ran.
+#
+# 41 mutants, 11 not viable. 15 die in pass 1. Pass 2 asks the whole Server
+# project about the 15 survivors and kills none. Ten are host-only. Three of the
+# five real gaps are killed by two cases written for them, each planted by hand
+# on 281ff456, whose DNSPushProxy.cs is a69263c9's: 3 of 3 runs fail with the
+# mutant and 3 of 3 pass without. Two are equivalent. Open is none.
+
+PUSH_PROXY_KILLED = {
+
+    # A_Station_That_Comes_While_The_Last_Watch_Is_Ending_Is_Pushed_The_Records:
+    # the end of one watch takes the entry of the next one with it, and the third
+    # watch collides with the second.
+    "the-watch-that-is-ending": {
+        "DNS/Server/DNSPushProxy.cs": {(661, 'logical-and-to-or'), (661, 'equality-to-inequality')},
+    },
+
+    # A_Linger_Set_To_Zero_Ends_No_Later_Watch_When_The_Old_One_Is_Over: a watch
+    # ended at once is ended again when its old linger is over, and takes the entry
+    # of the watch that followed it.
+    "the-linger-that-changed": {
+        "DNS/Server/DNSPushProxy.cs": {(622, 'logical-and-to-or')},
+    },
+
+}
+
+PUSH_PROXY_EQUIVALENT = {
+
+    "DNS/Server/DNSPushClients.cs": {
+
+        (175, 'le-to-less'): "The last subscription of a login leaves a count of 0 in the "
+                             "table instead of no entry. TryReserve and CountOf read a "
+                             "missing entry as 0, so both answer the same.",
+
+    },
+
+    "DNS/Server/DNSPushProxy.cs": {
+
+        (557, 'greater-to-ge'): "A linger of zero goes through LingerAsync, whose "
+                                "Task.Delay(TimeSpan.Zero) is complete when it returns, and "
+                                "ends the watch by the same End, a task later.",
+
+    },
+
+}
+
+PUSH_PROXY_SUPERSEDED = {}
+
+
 # ---------------------------------------------------------------- dso-client
 #
 # DNSStreamDSO.cs, DSOEstablishment.cs, DNSPushClient.cs, DNSPushDiscovery.cs,
@@ -2151,7 +2204,9 @@ DSO_SERVER_SUPERSEDED = {}
 # revision's line numbers in parentheses. Open were 56. Since then the cases of
 # the carrier's ends (DnsPushOverADelegateClientTests) kill six of them, each
 # planted by hand and failing one named test, and two of the eight DNSDelegatedDSO
-# candidates turned out equivalent. Open are 48:
+# candidates turned out equivalent. DNSPushWatcher 1034 is killed by the two cases
+# of the push port, once Hermod 281ff456 asks the push port by holds of its own.
+# Open are 47:
 #
 #   DNSStreamDSO   508, 715       a write that throws after its message was built
 #   DNSStreamDSO   595, 601, 702, 708, 1491, 1698, 1704, 1816, 1822
@@ -2171,13 +2226,6 @@ DSO_SERVER_SUPERSEDED = {}
 #   DNSDelegatedDSO 566, 625, 755 what is dropped or ended on dispose
 #   DNSDelegatedDSO 719 (|| x2)   MESSAGE IDs, which differ only once 65,535 have
 #                                 wrapped onto one still in use
-#   DNSPushWatcher 1034 (&&)      the push port held back by a Retry Delay, the
-#                                 twin of 1007. A_Push_Port_That_Turns_The_
-#                                 Subscription_Down_Is_Asked_Again_After_Its_
-#                                 Retry_Delay reaches it, but is red on Hermod
-#                                 itself (KnownIssue): the push port is asked only
-#                                 in the turn of the connection for queries, which
-#                                 a DSOTYPENI holds back for an hour
 #   DNSPushWatcher 1073 (==), 1526, 1531, 1534, 1558 (&&, ==), 1559, 1562, 1570,
 #                  1574, 1575     DANE for a discovered push server
 #   DNSPushWatcher 1149, 1265     catch filters: a cancellation not of the
@@ -2217,6 +2265,15 @@ DSO_CLIENT_KILLED = {
     # A_Carrier_That_Knows_No_SubscribeDNS_Is_A_Server_Without_DSO).
     "the-carriers-ends": {
         "DNS/Client/DNSDelegatedDSO.cs": {(275, 'false-to-true'), (300, 'true-to-false'), (542, 'false-to-true'), (548, 'equality-to-inequality'), (549, 'equality-to-inequality'), (654, 'inequality-to-equality')},
+    },
+
+    # The push port's own holds (DnsPushAtTheNameServersTests): a Retry Delay that ends
+    # the session there, and a SERVFAIL with one, hold the push port, and the SUBSCRIBE
+    # comes again there when the delay is over (A_Retry_Delay_On_The_Push_Port_Is_Waited_
+    # Out_There and A_Push_Port_That_Turns_The_Subscription_Down_Is_Asked_Again_After_Its_
+    # Retry_Delay, measured on Hermod 281ff456; 258364b4 reached the guard by no case).
+    "the-push-ports-holds": {
+        "DNS/Client/DNSPushWatcher.cs": {(1034, 'logical-and-to-or')},
     },
 
     # The inactivity timer of a client's DSO session (DsoClientTests, #140): it runs from
@@ -2501,6 +2558,7 @@ LEDGERS = {
     "specialuse-server": (SPECIALUSE_SERVER_KILLED, SPECIALUSE_SERVER_EQUIVALENT, SPECIALUSE_SERVER_SUPERSEDED),
     "dso-wire": (DSO_WIRE_KILLED, DSO_WIRE_EQUIVALENT, DSO_WIRE_SUPERSEDED),
     "dso-server": (DSO_SERVER_KILLED, DSO_SERVER_EQUIVALENT, DSO_SERVER_SUPERSEDED),
+    "push-proxy": (PUSH_PROXY_KILLED, PUSH_PROXY_EQUIVALENT, PUSH_PROXY_SUPERSEDED),
     "dso-client": (DSO_CLIENT_KILLED, DSO_CLIENT_EQUIVALENT, DSO_CLIENT_SUPERSEDED),
 }
 

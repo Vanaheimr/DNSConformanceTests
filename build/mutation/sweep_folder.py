@@ -168,8 +168,8 @@ BLOCKS = {
                            "DNS/Client/DNSSubscribeHold.cs":  ("DnsPushAtTheNameServersTests", "DnsPushServerChoiceTests",
                                                                "DnsPushWithoutTheServerTests"),
                        }),
-    # Measured again at 258364b4 with the delegated session; the push proxy and
-    # DNSPushClients wait for their tests (DNS Push for OCPP T10 and T12).
+    # Measured again at 258364b4 with the delegated session. The push proxy and
+    # DNSPushClients had no tests then, and have a slice of their own below.
     "dso-server": dict(root=r"DNS\Server", exclude=(), judge="Server",
                        only=("DNSStreamSession.cs", "DNSPushSession.cs", "DNSDelegatedDSOSession.cs"),
                        judge_classes=("DsoServerTests", "DnsPushServerTests", "DnsPushOverADelegateServerTests"),
@@ -180,6 +180,16 @@ BLOCKS = {
                            "DNS/Server/DNSPushSession.cs":           ("DnsPushOverADelegateServerTests", "DnsPushProxyAndLimitsTests"),
                            "DNS/Server/DNSDelegatedDSOSession.cs":   ("DnsPushOverADelegateServerTests",),
                        }),
+    # The push proxy and the count of a client's subscriptions (DNS Push for OCPP,
+    # sections 5.2 and 5.3, T10 and T12), measured first at a69263c9. One class of
+    # the suite builds a DNSPushProxy or sets a limit, and it is the one asked.
+    # Every server that takes a SUBSCRIBE counts it in DNSPushClients, so pass 2
+    # asks the whole Server project; no other project's tests run a push server
+    # with a proxy or a limit.
+    "push-proxy": dict(root=r"DNS\Server", exclude=(), judge="Server",
+                       only=("DNSPushProxy.cs", "DNSPushClients.cs"),
+                       judge_classes=("DnsPushProxyAndLimitsTests",),
+                       wide_bench=()),
 
 }
 

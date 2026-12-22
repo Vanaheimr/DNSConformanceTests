@@ -43,9 +43,10 @@ test project that exercises each:
 | `specialuse-server` | `SpecialUseZones.cs`, `AuthoritativeDNSRequestHandler.cs`, `InMemoryDNSZone.cs`, `IDNSZoneStore.cs` and `DNSServer.cs` in `DNS/Server` | Server | 276 | a slice, measured once on .NET 11, **24 open**, 22 of them the `server` block's, 1 never measured |
 | `dso-wire` | `DNS/DSO` | Server | 102 | a slice, measured once, **closed** |
 | `dso-server` | `DNSStreamSession.cs`, `DNSPushSession.cs` and `DNSDelegatedDSOSession.cs` in `DNS/Server` | Server | 170 | a slice, measured twice, **15 open** |
-| `dso-client` | `DNSStreamDSO.cs`, `DSOEstablishment.cs`, `DNSPushClient.cs`, `DNSPushDiscovery.cs`, `DNSPushWatcher.cs`, `DNSDelegatedDSO.cs` and `DNSSubscribeHold.cs` in `DNS/Client` | Client | 620 | a slice, measured twice, **48 open**, 2 that never finish |
+| `dso-client` | `DNSStreamDSO.cs`, `DSOEstablishment.cs`, `DNSPushClient.cs`, `DNSPushDiscovery.cs`, `DNSPushWatcher.cs`, `DNSDelegatedDSO.cs` and `DNSSubscribeHold.cs` in `DNS/Client` | Client | 620 | a slice, measured twice, **47 open**, 2 that never finish |
+| `push-proxy` | `DNSPushProxy.cs` and `DNSPushClients.cs` in `DNS/Server` | Server | 41 | a slice, measured once, **closed** |
 
-The last eight rows are not blocks. They are the files a fix rewrote after its
+The last nine rows are not blocks. They are the files a fix rewrote after its
 block had been measured, swept again at the fix's revision with the block's
 judge, and given ledgers of their own: findings 88 and 89 rewrote the SvcParam
 presentation, and finding 87 the TCP and TLS clients' queries. Findings 90 to
@@ -58,8 +59,10 @@ names to the client and the server after both blocks had been measured, and the
 two `specialuse` slices measured the eight files at `3ec1d3ae`, the first sweep
 on .NET 11. DNS Stateful Operations and DNS Push Notifications came after
 every block had been measured, and the three `dso` slices measured them at
-`1cbbfbc2`, `dso-server` and `dso-client` again at `258364b4`. The counts in the table are each slice's
-latest measurement. See *The result: DSO and DNS Push*, *The result: the
+`1cbbfbc2`, `dso-server` and `dso-client` again at `258364b4`, and the push proxy
+as `push-proxy` at `a69263c9`. The counts in the table are each slice's
+latest measurement. See *The result: the push proxy*, *The result: DSO and DNS
+Push*, *The result: the
 special-use names of findings 101 to
 109*, *The result: the presentation readers of findings 98 to
 100*, *The result: the stream clients after #219*, *The result: both slices
@@ -927,8 +930,9 @@ at `258364b4`, with the new files in them. `dso-wire` was not:
 | real gaps | **33** | **134** |
 | killed by the tests written since, on replay | 7 | 19 |
 | killed by the cases of the carrier's ends, planted by hand | | 6 |
+| killed by the cases of the push port, planted by hand | | 1 |
 | equivalent | 11 | 61 |
-| open | **15** | **48** |
+| open | **15** | **47** |
 
 Pass 1 asked only the judge's DSO and DNS Push classes (`judge_classes` in
 `sweep_folder.py`). The whole Client project takes an hour per mutant, and
@@ -996,7 +1000,7 @@ as killed.
 | `DNSStreamSession.cs` | 798 (`\|\|`) | a SUBSCRIBE for type ANY outside the zone |
 | `DNSStreamSession.cs` | 936 (`\|\|`) | the `RetryDelaySent` half of the guard (844 before) |
 
-**`dso-client` leaves 48 open.** It left 56, eight of them in
+**`dso-client` leaves 47 open.** It left 56, eight of them in
 `DNSDelegatedDSO.cs` at the carrier's ends. Three new cases of
 `DnsPushOverADelegateClientTests` were written for them:
 
@@ -1015,7 +1019,18 @@ fixture passes without it. The other two are equivalent:
 - **674.** The requests of a batch that failed see `Sent` false first, and
   take themselves out of the waiting list.
 
-Most of the 48 are the races the table above already had, at their new
+`DNSPushWatcher.cs:1034` is killed as well: the push port held back by a
+Retry Delay, the twin of 1007. No case reached it at `258364b4`.
+
+- `A_Retry_Delay_On_The_Push_Port_Is_Waited_Out_There` and
+  `A_Push_Port_That_Turns_The_Subscription_Down_Is_Asked_Again_After_Its_Retry_Delay`
+  fail with it 3 of 3 times.
+- The second case found that the push port was asked only in the turn of
+  the connection for queries, which a DSOTYPENI holds back for an hour.
+- Hermod `281ff456` asks the push port by holds of its own, and the mutant
+  was planted on it.
+
+Most of the 47 are the races the table above already had, at their new
 lines. The new ones are in the carried session and in DANE:
 
 | file | lines | what |
@@ -1029,7 +1044,6 @@ lines. The new ones are in the carried session and in DANE:
 | `DNSDelegatedDSO.cs` | 460, 487, 488 | an end between a waiter's result and the lock |
 | `DNSDelegatedDSO.cs` | 566, 625, 755 | what is dropped or ended on dispose |
 | `DNSDelegatedDSO.cs` | 719 (`\|\|`, twice) | MESSAGE IDs, which differ only once 65,535 of them have wrapped onto one still in use |
-| `DNSPushWatcher.cs` | 1034 (`&&`) | the push port held back by a Retry Delay, the twin of 1007. `A_Push_Port_That_Turns_The_Subscription_Down_Is_Asked_Again_After_Its_Retry_Delay` reaches it, but fails on Hermod itself (`KnownIssue`): the push port is asked only in the turn of the connection for queries, which a DSOTYPENI holds back for an hour |
 | `DNSPushWatcher.cs` | 1073 (`==`), 1526, 1531, 1534, 1558 (`&&`, `==`), 1559, 1562, 1570, 1574, 1575 | DANE for a discovered push server |
 | `DNSPushWatcher.cs` | 1149, 1265 | catch filters: a cancellation that did not come from the watch's own token |
 | `DNSPushWatcher.cs` | 1158 | a SUBSCRIBE that throws, reported as taken |
@@ -1041,6 +1055,54 @@ one-tick boundaries in the hold, the carried session and the watcher. Two of
 them take a guard behind another that decides first. `End` at a disconnect
 sends nothing, because the carried session is no longer connected. Each is in
 `make_closed_folder.py` with its reason.
+
+## The result: the push proxy
+
+`DNSPushProxy.cs` watches a name upstream once for all its subscribers (white
+paper §5.3), and `DNSPushClients.cs` counts a client's subscriptions (§5.2).
+The suite had one case for the proxy, T10's hundred stations, and three for the
+limit. A reading of §5.3 asked for five more, and they were written before the
+sweep ran:
+
+- a later station is pushed what is left of the TTL;
+- while the upstream is unreachable, nothing is pushed;
+- a station back within the linger is pushed on past it;
+- past the linger the upstream is asked no more, and the next station starts
+  anew;
+- a proxy that is gone takes no session with it.
+
+| | `push-proxy` |
+|---|---:|
+| mutants | 41 |
+| not viable | 11 |
+| killed by the judge's class, pass 1 | 15 |
+| killed by the whole Server project, pass 2 | 0 |
+| survived everywhere | 15 |
+| host-only (`ConfigureAwait`) | 10 |
+| real gaps | **5** |
+| killed by two more cases, planted by hand | 3 |
+| equivalent | 2 |
+| open | **0** |
+
+It was measured at `a69263c9`, in three worktrees side by side, a third of the
+mutants each. The result files are the three parts put together.
+
+The three gaps were in the two guards `current == Upstream`. Both keep the end
+of one watch from taking the entry of the next one for the same name:
+
+- **661.** Two watches end at the same time when stations come and go while the
+  upstream is silent. The next station then has to wait for the second one.
+  With the guard gone its watch collides with that one, and it is never pushed
+  anything. The first version of the case missed both mutants. It counted the
+  queries upstream to see the second watch begin, and an unanswered query is
+  sent again. It now looks at the watches.
+- **622.** It looked equivalent: a watch seems to end only once. But a linger set
+  to zero while a name still lingers ends its watch at once, and the old linger
+  ends it again.
+
+Each was planted on `281ff456`, whose `DNSPushProxy.cs` is the one measured.
+The named case fails with it 3 of 3 times and passes without it 3 of 3 times.
+Hermod had none of these wrong.
 
 ## The result: the special-use names of findings 101 to 109
 
