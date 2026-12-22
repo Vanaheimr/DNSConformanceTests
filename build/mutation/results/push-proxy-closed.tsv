@@ -1,0 +1,11 @@
+# Gaps of the 'push-proxy' block that are no longer gaps, keyed to the same
+# revision as the verdicts.
+# 'killed' means a mutation taken from this sweep's output now fails a test.
+# 'equivalent' means the mutation is real and the program is the same either way.
+# 'superseded' means the line the verdict belongs to was replaced by a fix.
+# file	line	operator	state	round	why	occurrence
+DNS/Server/DNSPushProxy.cs	557	greater-to-ge	equivalent		A linger of zero goes through LingerAsync, whose Task.Delay(TimeSpan.Zero) is complete when it returns, and ends the watch by the same End, a task later.	0
+DNS/Server/DNSPushProxy.cs	622	logical-and-to-or	killed	the-linger-that-changed		0
+DNS/Server/DNSPushProxy.cs	661	logical-and-to-or	killed	the-watch-that-is-ending		0
+DNS/Server/DNSPushProxy.cs	661	equality-to-inequality	killed	the-watch-that-is-ending		0
+DNS/Server/DNSPushClients.cs	175	le-to-less	equivalent		The last subscription of a login leaves a count of 0 in the table instead of no entry. TryReserve and CountOf read a missing entry as 0, so both answer the same.	0

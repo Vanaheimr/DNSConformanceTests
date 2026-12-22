@@ -2124,6 +2124,59 @@ DSO_SERVER_EQUIVALENT = {
 DSO_SERVER_SUPERSEDED = {}
 
 
+# ---------------------------------------------------------------- push-proxy
+#
+# DNSPushProxy.cs and DNSPushClients.cs in DNS/Server, with the Server project
+# as judge, measured at a69263c9. Pass 1 asked DnsPushProxyAndLimitsTests, with
+# the five cases written for the slice before it ran.
+#
+# 41 mutants, 11 not viable. 15 die in pass 1. Pass 2 asks the whole Server
+# project about the 15 survivors and kills none. Ten are host-only. Three of the
+# five real gaps are killed by two cases written for them, each planted by hand
+# on 281ff456, whose DNSPushProxy.cs is a69263c9's: 3 of 3 runs fail with the
+# mutant and 3 of 3 pass without. Two are equivalent. Open is none.
+
+PUSH_PROXY_KILLED = {
+
+    # A_Station_That_Comes_While_The_Last_Watch_Is_Ending_Is_Pushed_The_Records:
+    # the end of one watch takes the entry of the next one with it, and the third
+    # watch collides with the second.
+    "the-watch-that-is-ending": {
+        "DNS/Server/DNSPushProxy.cs": {(661, 'logical-and-to-or'), (661, 'equality-to-inequality')},
+    },
+
+    # A_Linger_Set_To_Zero_Ends_No_Later_Watch_When_The_Old_One_Is_Over: a watch
+    # ended at once is ended again when its old linger is over, and takes the entry
+    # of the watch that followed it.
+    "the-linger-that-changed": {
+        "DNS/Server/DNSPushProxy.cs": {(622, 'logical-and-to-or')},
+    },
+
+}
+
+PUSH_PROXY_EQUIVALENT = {
+
+    "DNS/Server/DNSPushClients.cs": {
+
+        (175, 'le-to-less'): "The last subscription of a login leaves a count of 0 in the "
+                             "table instead of no entry. TryReserve and CountOf read a "
+                             "missing entry as 0, so both answer the same.",
+
+    },
+
+    "DNS/Server/DNSPushProxy.cs": {
+
+        (557, 'greater-to-ge'): "A linger of zero goes through LingerAsync, whose "
+                                "Task.Delay(TimeSpan.Zero) is complete when it returns, and "
+                                "ends the watch by the same End, a task later.",
+
+    },
+
+}
+
+PUSH_PROXY_SUPERSEDED = {}
+
+
 # ---------------------------------------------------------------- dso-client
 #
 # DNSStreamDSO.cs, DSOEstablishment.cs, DNSPushClient.cs, DNSPushDiscovery.cs,
@@ -2505,6 +2558,7 @@ LEDGERS = {
     "specialuse-server": (SPECIALUSE_SERVER_KILLED, SPECIALUSE_SERVER_EQUIVALENT, SPECIALUSE_SERVER_SUPERSEDED),
     "dso-wire": (DSO_WIRE_KILLED, DSO_WIRE_EQUIVALENT, DSO_WIRE_SUPERSEDED),
     "dso-server": (DSO_SERVER_KILLED, DSO_SERVER_EQUIVALENT, DSO_SERVER_SUPERSEDED),
+    "push-proxy": (PUSH_PROXY_KILLED, PUSH_PROXY_EQUIVALENT, PUSH_PROXY_SUPERSEDED),
     "dso-client": (DSO_CLIENT_KILLED, DSO_CLIENT_EQUIVALENT, DSO_CLIENT_SUPERSEDED),
 }
 

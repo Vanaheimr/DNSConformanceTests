@@ -1,0 +1,19 @@
+# Every mutant of the 'push-proxy' block that survived every project,
+# classified against Hermod a69263c9 — the revision the sweep measured.
+# Line numbers move; this file does not.
+# file	line	operator	kind	source	occurrence
+DNS/Server/DNSPushProxy.cs	434	false-to-true	host-only	await Previous.ConfigureAwait(false);	0
+DNS/Server/DNSPushProxy.cs	446	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Server/DNSPushProxy.cs	532	false-to-true	host-only	await Handler(Timestamp, this, Name, Type, Changes, Subscribers).ConfigureAwait(false);	0
+DNS/Server/DNSPushProxy.cs	557	greater-to-ge	boundary	if (!disposed && linger > TimeSpan.Zero)	0
+DNS/Server/DNSPushProxy.cs	591	false-to-true	host-only	await Task.Delay(Delay, CancellationToken).ConfigureAwait(false);	0
+DNS/Server/DNSPushProxy.cs	622	logical-and-to-or	branch	if (upstreams.TryGetValue(Upstream.Key, out var current) && current == Upstream)	0
+DNS/Server/DNSPushProxy.cs	644	false-to-true	host-only	await Upstream.Started.ConfigureAwait(false);	0
+DNS/Server/DNSPushProxy.cs	648	false-to-true	host-only	await watch.DisposeAsync().ConfigureAwait(false);	0
+DNS/Server/DNSPushProxy.cs	661	logical-and-to-or	branch	if (ending.TryGetValue(Upstream.Key, out var current) && current == Upstream)	0
+DNS/Server/DNSPushProxy.cs	661	equality-to-inequality	branch	if (ending.TryGetValue(Upstream.Key, out var current) && current == Upstream)	0
+DNS/Server/DNSPushProxy.cs	712	false-to-true	host-only	await lifetime.CancelAsync().ConfigureAwait(false);	0
+DNS/Server/DNSPushProxy.cs	720	false-to-true	host-only	await upstream.Started.ConfigureAwait(false);	0
+DNS/Server/DNSPushProxy.cs	723	false-to-true	host-only	await upstream.Ended.ConfigureAwait(false);	0
+DNS/Server/DNSPushProxy.cs	726	false-to-true	host-only	await watch.DisposeAsync().ConfigureAwait(false);	0
+DNS/Server/DNSPushClients.cs	175	le-to-less	boundary	if (count <= 1)	0

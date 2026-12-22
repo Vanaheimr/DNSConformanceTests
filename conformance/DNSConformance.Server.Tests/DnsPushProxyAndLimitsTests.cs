@@ -318,7 +318,8 @@ public class DnsPushProxyAndLimitsTests
     /// <summary>
     /// An upstream resolver that knows one A record of <see cref="Printer"/>
     /// with a short TTL, whose address the test may change, and that counts the
-    /// questions for it. It knows no DSO: it is asked over UDP.
+    /// questions for it, those it leaves unanswered while it is silent included.
+    /// It knows no DSO: it is asked over UDP.
     /// </summary>
     private sealed class Upstream : IAsyncDisposable
     {
@@ -326,6 +327,7 @@ public class DnsPushProxyAndLimitsTests
         private readonly ScriptedUdpServer server;
 
         public volatile String                         Address = "192.0.2.80";
+        public volatile Boolean                        Silent;
         public readonly UInt32                         Ttl;
         public readonly ConcurrentQueue<TimeSpan>      Asked   = new();
         public readonly Stopwatch                      Clock   = Stopwatch.StartNew();
@@ -347,6 +349,9 @@ public class DnsPushProxyAndLimitsTests
                 return RawDnsResponder.Rcode(Request, 3);
 
             Asked.Enqueue(Clock.Elapsed);
+
+            if (Silent)
+                return null;
 
             return RawDnsResponder.Answer(Request, (Printer, RawDnsType.A, Ttl, RawDnsWriter.IPv4(Address)));
 
@@ -453,6 +458,299 @@ public class DnsPushProxyAndLimitsTests
             foreach (var station in stations)
                 await station.DisposeAsync();
         }
+
+    }
+
+    /// <summary>
+    /// A Local Controller whose upstream is asked over UDP and does not push.
+    /// </summary>
+    private sealed class PollingController : IAsyncDisposable
+    {
+
+        private readonly DNSClient       client;
+        private readonly DNSPushWatcher  watcher;
+
+        public Upstream      Upstream  { get; }
+        public DNSPushProxy  Proxy     { get; }
+        public PushServer    Server    { get; private set; } = null!;
+
+        private PollingController(UInt32 Ttl, TimeSpan? Linger)
+        {
+
+            Upstream  = new Upstream(Ttl);
+
+            client    = new DNSClient(IPv4Address.Localhost,
+                                      IPPort.Parse((UInt16) Upstream.Port),
+                                      QueryTimeout:   TimeSpan.FromSeconds(1),
+                                      UseQueryCache:  false);
+
+            watcher   = new DNSPushWatcher(client) {
+                            Services                = [],
+                            SubscribeAtNameServers  = false,
+                            QueryTimeout            = TimeSpan.FromSeconds(1),
+                            RetryDelay              = TimeSpan.FromSeconds(1)
+                        };
+
+            Proxy     = new DNSPushProxy(watcher, Linger);
+
+        }
+
+        public static async Task<PollingController> StartAsync(UInt32 Ttl, TimeSpan? Linger = null)
+        {
+            var controller = new PollingController(Ttl, Linger);
+            controller.Server = await DnsPushProxyAndLimitsTests.Start(Proxy: controller.Proxy);
+            return controller;
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await Server.  DisposeAsync();
+            await Proxy.   DisposeAsync();
+            await watcher. DisposeAsync();
+            client.        Dispose();
+            await Upstream.DisposeAsync();
+        }
+
+    }
+
+    /// <summary>
+    /// The next PUSH adds the given address of the printer; its TTL.
+    /// </summary>
+    private static async Task<UInt32> AssertPushed(RawStreamConnection Station, String Address, String Because)
+    {
+
+        var changes = await NextPush(Station, TimeSpan.FromSeconds(10));
+        var added   = changes?.Where(change => change.IsAdd).ToArray() ?? [];
+
+        Assert.That(added.Select(change => Convert.ToHexString(change.RData)), Is.EqualTo(new[] { Hex(Address) }), Because);
+
+        return added[0].Ttl;
+
+    }
+
+    [Test]
+    public async Task A_Later_Station_Is_Pushed_What_Is_Left_Of_The_TTL()
+    {
+
+        // Section 5.3: "The TTL pushed is the TTL the Local Controller received,
+        // counted down, so that a station whose session ends keeps the records
+        // exactly as long as it may."
+        await using var controller = await PollingController.StartAsync(Ttl: 300);
+        await using var early      = await ConnectTls(controller.Server);
+        await using var late       = await ConnectTls(controller.Server);
+
+        var sinceBefore = Stopwatch.StartNew();
+
+        Assert.That((await Subscribe(early, 0x6101, Printer, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+        Assert.That(await AssertPushed(early, "192.0.2.80", "the record upstream"), Is.EqualTo(300), "the first station: as received");
+
+        await Task.Delay(TimeSpan.FromSeconds(2.2));
+
+        Assert.That((await Subscribe(late, 0x6102, Printer, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+
+        var ttl = await AssertPushed(late, "192.0.2.80", "what the proxy has");
+
+        Assert.Multiple(() => {
+            Assert.That(ttl,                             Is.LessThanOrEqualTo(298),                                                       "counted down by the 2.2 s since");
+            Assert.That(ttl,                             Is.GreaterThanOrEqualTo(299 - Math.Ceiling(sinceBefore.Elapsed.TotalSeconds)),    "and by no more than has passed");
+            Assert.That(controller.Upstream.Asked.Count, Is.EqualTo(1),                                                                   "one query for both");
+        });
+
+    }
+
+    [Test]
+    public async Task While_The_Upstream_Is_Unreachable_Nothing_Is_Pushed()
+    {
+
+        // Section 5.3: "When the upstream is unreachable, the Local Controller
+        // pushes nothing: no news is no change."
+        await using var controller = await PollingController.StartAsync(Ttl: 1);
+        await using var station    = await ConnectTls(controller.Server);
+
+        Assert.That((await Subscribe(station, 0x6201, Printer, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+        await AssertPushed(station, "192.0.2.80", "the record upstream");
+
+        controller.Upstream.Silent = true;
+        var before = controller.Upstream.Asked.Count;
+
+        // Asked again three seconds after its last answer, and from then on a second
+        // after every timeout: a record of one second that aged would be gone by then.
+        Assert.That(await NextPush(station, TimeSpan.FromSeconds(10)), Is.Null, "no news is no change, not even past the TTL");
+        Assert.That(controller.Upstream.Asked.Count - before, Is.GreaterThanOrEqualTo(2), "the upstream was asked, and did not answer");
+
+        controller.Upstream.Address = "192.0.2.81";
+        controller.Upstream.Silent  = false;
+
+        await AssertPushed(station, "192.0.2.81", "once it answers again, its change is pushed");
+
+    }
+
+    [Test]
+    public async Task A_Station_Back_Within_The_Linger_Is_Pushed_On_Past_It()
+    {
+
+        await using var controller = await PollingController.StartAsync(Ttl: 1, Linger: TimeSpan.FromSeconds(2));
+        await using var station    = await ConnectTls(controller.Server);
+
+        Assert.That((await Subscribe(station, 0x6301, Printer, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+        await AssertPushed(station, "192.0.2.80", "the record upstream");
+
+        // RFC 8765 section 6.4: the only subscriber of the name is gone.
+        Assert.That(await station.SendAsync(RawDsoMessage.Unidirectional(RawDsoTlv.Unsubscribe(0x6301))), Is.True);
+
+        Assert.That((await Subscribe(station, 0x6302, Printer, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+        await AssertPushed(station, "192.0.2.80", "back at once: what the proxy has");
+
+        Assert.That(await NextPush(station, TimeSpan.FromSeconds(3)), Is.Null, "nothing changes while the linger passes");
+
+        controller.Upstream.Address = "192.0.2.81";
+
+        await AssertPushed(station, "192.0.2.81", "the linger ends no watch that has a subscriber again");
+
+    }
+
+    [Test]
+    public async Task Past_The_Linger_The_Upstream_Is_Asked_No_More_And_The_Next_Station_Starts_Anew()
+    {
+
+        await using var controller = await PollingController.StartAsync(Ttl: 1, Linger: TimeSpan.FromSeconds(1));
+        await using var station    = await ConnectTls(controller.Server);
+
+        Assert.That((await Subscribe(station, 0x6401, Printer, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+        await AssertPushed(station, "192.0.2.80", "the record upstream");
+
+        Assert.That(await station.SendAsync(RawDsoMessage.Unidirectional(RawDsoTlv.Unsubscribe(0x6401))), Is.True);
+
+        await Task.Delay(TimeSpan.FromSeconds(2));
+
+        var asked = controller.Upstream.Asked.Count;
+
+        // Two polls of a record of one second.
+        await Task.Delay(TimeSpan.FromSeconds(7));
+
+        Assert.That(controller.Upstream.Asked.Count, Is.EqualTo(asked), "nobody subscribes to the name: nobody asks for it");
+
+        controller.Upstream.Address = "192.0.2.81";
+
+        Assert.That((await Subscribe(station, 0x6402, Printer, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+        await AssertPushed(station, "192.0.2.81", "asked for anew, not what was kept");
+
+    }
+
+    /// <summary>
+    /// The watch upstream, once it is another one than the given; null when none came in time.
+    /// </summary>
+    private static async Task<DNSPushWatch?> NextWatch(DNSPushWatcher Watcher, DNSPushWatch? Last)
+    {
+
+        var until = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+
+        while (DateTime.UtcNow < until)
+        {
+
+            if (Watcher.Watches.SingleOrDefault() is DNSPushWatch watch && !ReferenceEquals(watch, Last))
+                return watch;
+
+            await Task.Delay(20);
+
+        }
+
+        return null;
+
+    }
+
+    [Test]
+    public async Task A_Station_That_Comes_While_The_Last_Watch_Is_Ending_Is_Pushed_The_Records()
+    {
+
+        // One watch upstream per name and type: the next one waits until the last
+        // one has ended. While the upstream is silent, a watch ends only once its
+        // query has timed out, so that two of them are ending at the same time:
+        // the second station's is still to begin when it leaves.
+        await using var controller = await PollingController.StartAsync(Ttl: 300, Linger: TimeSpan.Zero);
+        await using var station    = await ConnectTls(controller.Server);
+
+        controller.Upstream.Silent = true;
+
+        Assert.That((await Subscribe(station, 0x6601, Printer, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+
+        var first  = await NextWatch(controller.Proxy.Watcher, null);
+
+        Assert.That(await station.SendAsync(RawDsoMessage.Unidirectional(RawDsoTlv.Unsubscribe(0x6601))), Is.True);
+        Assert.That((await Subscribe(station, 0x6602, Printer, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+        Assert.That(await station.SendAsync(RawDsoMessage.Unidirectional(RawDsoTlv.Unsubscribe(0x6602))), Is.True);
+
+        // Not by counting queries: an unanswered one is sent again.
+        var second = await NextWatch(controller.Proxy.Watcher, first);
+
+        Assert.That(second, Is.Not.Null, "the second watch begins once the first one has ended, although nobody waits for it any more");
+
+        controller.Upstream.Silent = false;
+
+        Assert.That((await Subscribe(station, 0x6603, Printer, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+        await AssertPushed(station, "192.0.2.80", "the third watch waits for the second, and brings the record");
+
+    }
+
+    [Test]
+    public async Task A_Linger_Set_To_Zero_Ends_No_Later_Watch_When_The_Old_One_Is_Over()
+    {
+
+        await using var controller = await PollingController.StartAsync(Ttl: 300, Linger: TimeSpan.FromSeconds(2));
+        await using var station    = await ConnectTls(controller.Server);
+        await using var other      = await ConnectTls(controller.Server);
+
+        async Task SubscribeAndLeave(UInt16 MessageId)
+        {
+            Assert.That((await Subscribe(station, MessageId, Printer, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+            await AssertPushed(station, "192.0.2.80", "the record upstream");
+            Assert.That(await station.SendAsync(RawDsoMessage.Unidirectional(RawDsoTlv.Unsubscribe(MessageId))), Is.True);
+        }
+
+        // The first time the name lingers for two seconds, the second time not at
+        // all: its watch has ended before the two seconds are over.
+        await SubscribeAndLeave(0x6701);
+        await Task.Delay(TimeSpan.FromMilliseconds(200));
+
+        controller.Proxy.Linger = TimeSpan.Zero;
+
+        await SubscribeAndLeave(0x6702);
+
+        Assert.That((await Subscribe(station, 0x6703, Printer, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+        await AssertPushed(station, "192.0.2.80", "a new watch brings the record again");
+
+        Assert.That(controller.Upstream.Asked.Count, Is.EqualTo(2), "the second watch upstream, and the one there is");
+
+        await Task.Delay(TimeSpan.FromSeconds(2.5));
+
+        Assert.That((await Subscribe(other, 0x6704, Printer, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+        await AssertPushed(other, "192.0.2.80", "one watch for all: the other station has what the proxy has");
+
+        Assert.That(controller.Upstream.Asked.Count, Is.EqualTo(2), "and nothing was asked for it");
+
+    }
+
+    [Test]
+    public async Task A_Proxy_That_Is_Gone_Takes_No_Session_With_It()
+    {
+
+        // Not the order its owner should choose - the server first -, but the
+        // session holds subscriptions to the zone as well.
+        await using var controller = await PollingController.StartAsync(Ttl: 300);
+        await using var station    = await ConnectTls(controller.Server);
+
+        Assert.That((await Subscribe(station, 0x6501, Printer, RawDnsType.A)).RCode, Is.EqualTo(NOERROR));
+        await AssertPushed(station, "192.0.2.80", "the record upstream");
+
+        await controller.Proxy.DisposeAsync();
+
+        // Gone already: nothing more to do, and nothing to throw.
+        await controller.Proxy.DisposeAsync();
+
+        Assert.That(await station.SendAsync(RawDsoMessage.Unidirectional(RawDsoTlv.Unsubscribe(0x6501))), Is.True);
+
+        Assert.That((await Subscribe(station, 0x6502, ZoneFixtures.AName, RawDnsType.A)).RCode, Is.EqualTo(NOERROR),
+                    "the session goes on, with the zone's own names");
 
     }
 

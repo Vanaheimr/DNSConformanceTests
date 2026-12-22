@@ -1,0 +1,15 @@
+DNS/Server/DNSPushProxy.cs	434	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSPushProxy.cs	446	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSPushProxy.cs	532	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSPushProxy.cs	557	greater-to-ge	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSPushProxy.cs	591	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSPushProxy.cs	622	logical-and-to-or	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSPushProxy.cs	644	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSPushProxy.cs	648	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSPushProxy.cs	661	logical-and-to-or	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSPushProxy.cs	661	equality-to-inequality	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSPushProxy.cs	712	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSPushProxy.cs	720	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSPushProxy.cs	723	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSPushProxy.cs	726	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSPushClients.cs	175	le-to-less	SURVIVED-EVERYWHERE		0

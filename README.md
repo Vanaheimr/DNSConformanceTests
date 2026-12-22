@@ -802,8 +802,24 @@ loses `KnownIssue`.
 `DNSPushWatcher.cs:1034` is now killed by both cases of the push port, and
 `dso-client` leaves 47 open.
 
-Now the Server project is 321 ✅ · 0 ❌, the Client project 569 ✅ · 0 ❌, and the
+With it the Server project is 321 ✅ · 0 ❌, the Client project 569 ✅ · 0 ❌, and the
 offline suite 2550 ✅ · 0 ❌ · 4 skips.
+
+Then the push proxy (section 5.3 of the white paper), which had T10 alone. The
+mutation sweep measured it and the limit per client (MUTATION.md, *The result:
+the push proxy*), and leaves nothing open there. In 7 cases on the server:
+- a later station is pushed the TTL counted down, as long as it may keep the
+  record;
+- while the upstream is unreachable, nothing is pushed, and its change once it
+  answers again;
+- a station back within the linger is pushed on past it;
+- past the linger the upstream is asked no more;
+- a station that comes while the last watch is ending waits for its end;
+- a linger set to zero ends no later watch;
+- a proxy that is gone takes no session with it.
+
+Hermod passed them all already. Now the Server project is 328 ✅ · 0 ❌, and the
+offline suite 2557 ✅ · 0 ❌ · 4 skips.
 
 The suite has found 118 RFC deviations in Hermod. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
