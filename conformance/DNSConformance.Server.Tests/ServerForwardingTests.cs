@@ -163,7 +163,6 @@ public class ServerForwardingTests
     /// and their databases."
     /// </summary>
     [Test]
-    [Category(TestCategories.KnownIssue)]
     public async Task A_Query_That_Does_Not_Desire_Recursion_Is_Not_Asked_Further_Up()
     {
 
@@ -193,8 +192,8 @@ public class ServerForwardingTests
     /// recursive service for the client, regardless of whether the client
     /// requested recursive service."
     /// </summary>
-    [TestCase(true, Category = TestCategories.KnownIssue)]
-    [TestCase(false, Category = TestCategories.KnownIssue)]
+    [TestCase(true)]
+    [TestCase(false)]
     public async Task An_Answer_From_The_Own_Zone_Says_That_Recursion_Is_Available(Boolean RecursionDesired)
     {
 
@@ -224,7 +223,6 @@ public class ServerForwardingTests
     /// way to an answer." A CNAME alone is none of them.
     /// </summary>
     [Test]
-    [Category(TestCategories.KnownIssue)]
     public async Task An_Alias_In_The_Own_Zone_Is_Followed_Out_Of_It()
     {
 
@@ -277,7 +275,6 @@ public class ServerForwardingTests
     /// either an error or the answer, but never referrals."
     /// </summary>
     [Test]
-    [Category(TestCategories.KnownIssue)]
     public async Task A_Query_That_Desires_Recursion_Gets_No_Referral()
     {
 
@@ -335,7 +332,7 @@ public class ServerForwardingTests
     /// regardless of the status of the DO bit on the initiating resolver
     /// request"), so it is this server that has to take them out.
     /// </summary>
-    [TestCase(false, Category = TestCategories.KnownIssue)]
+    [TestCase(false)]
     [TestCase(true)]
     [Property("RFC", "3225 §3")]
     public async Task A_Client_That_Did_Not_Ask_For_Signatures_Gets_None(Boolean DnssecOk)
@@ -369,7 +366,6 @@ public class ServerForwardingTests
     /// </summary>
     [Test]
     [Property("RFC", "1035 §3.2.1")]
-    [Category(TestCategories.KnownIssue)]
     public async Task A_Cached_Answer_Is_Handed_On_With_The_Time_It_Has_Left()
     {
 
@@ -404,7 +400,6 @@ public class ServerForwardingTests
     /// </summary>
     [Test]
     [Property("RFC", "2308 §6")]
-    [Category(TestCategories.KnownIssue)]
     public async Task A_Cached_Negative_Answer_Is_Handed_On_With_The_Time_It_Has_Left()
     {
 
@@ -436,9 +431,9 @@ public class ServerForwardingTests
     /// RFC 3225 §3: "The DO bit of the query MUST be copied in the response." From
     /// the own zone, from further up, and in an error alike.
     /// </summary>
-    [TestCase("host."    + Origin, true, Category = TestCategories.KnownIssue)]
-    [TestCase("missing." + Origin, true, Category = TestCategories.KnownIssue)]
-    [TestCase(Outside,             true, Category = TestCategories.KnownIssue)]
+    [TestCase("host."    + Origin, true)]
+    [TestCase("missing." + Origin, true)]
+    [TestCase(Outside,             true)]
     [TestCase("host."    + Origin, false)]
     [TestCase(Outside,             false)]
     [Property("RFC", "3225 §3")]
@@ -465,8 +460,8 @@ public class ServerForwardingTests
     /// by a <see cref="DNSBatchResponder"/>: from the zone, and where the question
     /// was refused before anybody was asked.
     /// </summary>
-    [TestCase(true,  true, Category = TestCategories.KnownIssue)]
-    [TestCase(false, true, Category = TestCategories.KnownIssue)]
+    [TestCase(true,  true)]
+    [TestCase(false, true)]
     [TestCase(true,  false)]
     [TestCase(false, false)]
     [Property("RFC", "3225 §3")]

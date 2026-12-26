@@ -4,11 +4,10 @@ What this suite caught. One hundred and twenty-four RFC deviations in the Hermod
 stack, each with chapter and verse, the mechanism, the fix, and the test that now
 pins it.
 
-All but the last six are fixed, and every one is defended by a test — so this
-reads as a record, not a backlog. Findings 119 to 124, on a server that forwards,
-are open, and their trackers are red on purpose. It stays because the tests do
-not explain themselves: several of them look arbitrary until you know which bug
-they were shaped to catch, and that reasoning lives here.
+Every one of them is fixed and every one is defended by a test — so this reads
+as a record, not a backlog. It stays because the tests do not explain
+themselves: several of them look arbitrary until you know which bug they were
+shaped to catch, and that reasoning lives here.
 
 One section is **current documentation rather than record**:
 [Interpretations](#interpretations), which holds the places where the RFCs are
@@ -136,12 +135,12 @@ what is queued, what is out of scope — are not here at all; they live in
 | 116 | A DSO client sent no Keepalive while one of its own went unanswered | Low | 8490 §6.5.1, §7.1 | ✅ fixed |
 | 117 | A push client sent other SUBSCRIBEs to a server inside the retry delay of a refused one | Low | 8765 §6.2.2 | ✅ fixed |
 | 118 | The records of a push session that ended answered nothing, and were not served stale | Low | 8765 §6.3.1, 8767 §4 | ✅ fixed |
-| 119 | A server never copied the DO bit into its response | Low | 3225 §3 | ⏳ **open** |
-| 120 | A forwarding server recursed for a query that did not ask for it | Medium | 1034 §4.3.1 | ⏳ **open** |
-| 121 | A forwarding server denied recursion in the answers from its own zone | Low | 1034 §4.3.1, 1035 §4.1.1 | ⏳ **open** |
-| 122 | A forwarding server answered a recursive query with a bare alias, or with a referral | **High** | 1034 §4.3.1 | ⏳ **open** |
-| 123 | A forwarding server handed signatures to a client that had not asked for them | Low | 3225 §3, 4035 §3.2.1 | ⏳ **open** |
-| 124 | A record from the cache was handed on with the TTL it had arrived with | Medium | 1035 §3.2.1, 2308 §5, §6 | ⏳ **open** |
+| 119 | A server never copied the DO bit into its response | Low | 3225 §3 | ✅ fixed |
+| 120 | A forwarding server recursed for a query that did not ask for it | Medium | 1034 §4.3.1 | ✅ fixed |
+| 121 | A forwarding server denied recursion in the answers from its own zone | Low | 1034 §4.3.1, 1035 §4.1.1 | ✅ fixed |
+| 122 | A forwarding server answered a recursive query with a bare alias, or with a referral | **High** | 1034 §4.3.1 | ✅ fixed |
+| 123 | A forwarding server handed signatures to a client that had not asked for them | Low | 3225 §3, 4035 §3.2.1 | ✅ fixed |
+| 124 | A record from the cache was handed on with the TTL it had arrived with | Medium | 1035 §3.2.1, 2308 §5, §6 | ✅ fixed |
 
 The Status column was uniform until finding 58, which is the first to land
 **open** — documented here, with its test left red as the tracking signal that
@@ -7085,16 +7084,20 @@ against RFC 1034 §4.3.1. BIND 9.20, set up as a forwarder with a zone of its ow
 was asked the same questions and does what 119 to 122 and 124 ask for; 123 was
 not asked of it.
 
-**Repro**, all red at `e54f66fb`:
+**Repro**, all red at `e54f66fb` and passing from `b63844fa` on:
 - `ServerForwardingTests.The_DO_Bit_Of_The_Query_Is_Copied_Into_The_Response`,
   for a name in the zone, a name that is not, and one from further up. The same
   queries without DO are the control.
 - `ServerForwardingTests.The_DO_Bit_Of_A_Query_In_A_Batch_Is_Copied_Into_Its_Answer`,
   for a question that is answered and one that is refused.
 
-**The fix**: ⏳ open.
+**The fix**: the OPT record of a request says what flags its response carries: the DO
+bit as it came, every other one zero (RFC 6891 §6.1.4). All three places ask it.
+Merged as
+[`b63844fa`](https://github.com/Vanaheimr/Hermod/commit/b63844fa), on Hermod master
+from there on.
 
-Severity is **Low**.
+Severity was **Low**.
 
 ---
 
@@ -7113,14 +7116,19 @@ into the response and read nowhere else.
 **What it costs.** `dig +norecurse` shows what a server holds itself. Asked of
 this one, it showed what the resolver further up holds.
 
-**Repro**, red at `e54f66fb`:
+**Repro**, red at `e54f66fb` and passing from `b63844fa` on:
 `ServerForwardingTests.A_Query_That_Does_Not_Desire_Recursion_Is_Not_Asked_Further_Up`.
 The scripted resolver is asked, and its answer comes back with RD clear. The same
 query with RD is the control.
 
-**The fix**: ⏳ open.
+**The fix**: without RD only the local zones are asked. What they do not hold is
+REFUSED, with the extended error "Not Authoritative" that RFC 8914 §4.21 has for
+"a resolver that receives a query with the RD bit clear". A client that relied on
+an answer without setting RD no longer gets one. In
+[`b63844fa`](https://github.com/Vanaheimr/Hermod/commit/b63844fa), on Hermod master
+from there on.
 
-Severity is **Medium**.
+Severity was **Medium**.
 
 ---
 
@@ -7145,13 +7153,16 @@ not correct it.
 servers which have previously sent an RA" (the same section). A client that asked
 this server for its own names first learns that it does not recurse.
 
-**Repro**, red at `e54f66fb`:
+**Repro**, red at `e54f66fb` and passing from `b63844fa` on:
 `ServerForwardingTests.An_Answer_From_The_Own_Zone_Says_That_Recursion_Is_Available`,
 with RD and without.
 
-**The fix**: ⏳ open.
+**The fix**: the forwarding handler sets RA in what it hands on from its local handler,
+whatever that one says. In
+[`b63844fa`](https://github.com/Vanaheimr/Hermod/commit/b63844fa), on Hermod master
+from there on.
 
-Severity is **Low**.
+Severity was **Low**.
 
 ---
 
@@ -7180,7 +7191,7 @@ a direct answer to the question", as the section puts it. With
 station that asks it finds the address, while `www.outside.example.` asked for
 by its own name is answered.
 
-**Repro**, both red at `e54f66fb`:
+**Repro**, both red at `e54f66fb` and passing from `b63844fa` on:
 - `ServerForwardingTests.An_Alias_In_The_Own_Zone_Is_Followed_Out_Of_It`: the
   response holds the CNAME alone, and the resolver further up is never asked.
 - `ServerForwardingTests.A_Query_That_Desires_Recursion_Gets_No_Referral`: NOERROR,
@@ -7189,9 +7200,17 @@ by its own name is answered.
 The same two queries without RD are the controls: the CNAME and the referral are
 right there.
 
-**The fix**: ⏳ open.
+**The fix**: with RD, the name an alias leads to is asked for in turn, first in the local
+zones and then further up, and the answer follows the CNAME records. A name of
+the own zone is never asked for further up: an alias to one that is missing is
+NXDOMAIN, with the CNAME and the zone's SOA. A referral is not handed back; the
+name is asked for further up. Hermod's
+`Follows_An_Alias_Of_Its_Own_Zone` and `A_Delegated_Name_Is_Asked_For_Further_Up`
+pin those, and `Aliases_In_A_Circle_Come_To_An_End` that a loop does. In
+[`b63844fa`](https://github.com/Vanaheimr/Hermod/commit/b63844fa), on Hermod master
+from there on.
 
-Severity is **High**.
+Severity was **High**.
 
 ---
 
@@ -7215,13 +7234,16 @@ records of the answer were handed to every client.
 **What it costs.** Larger responses, and more of them truncated, for clients
 that cannot use what they are sent.
 
-**Repro**, red at `e54f66fb`:
+**Repro**, red at `e54f66fb` and passing from `b63844fa` on:
 `ServerForwardingTests.A_Client_That_Did_Not_Ask_For_Signatures_Gets_None(False)`.
 With DO, the control, the RRSIG is there.
 
-**The fix**: ⏳ open.
+**The fix**: without DO, the DNSSEC records are taken out before the answer is handed on,
+unless the client asked for them by their type, or by ANY. In
+[`b63844fa`](https://github.com/Vanaheimr/Hermod/commit/b63844fa), on Hermod master
+from there on.
 
-Severity is **Low**.
+Severity was **Low**.
 
 ---
 
@@ -7253,17 +7275,21 @@ as much again at each forwarder on the way. RFC 2308 §5 warns of what follows f
 a negative answer: it "could then live forever circulating between the servers
 involved".
 
-**Repro**, both red at `e54f66fb`, with a TTL of 300 seconds that is still 300 two
-and a half seconds later:
+**Repro**, both red at `e54f66fb` and passing from `b63844fa` on, with a TTL of
+300 seconds that is still 300 two and a half seconds later:
 - `ServerForwardingTests.A_Cached_Answer_Is_Handed_On_With_The_Time_It_Has_Left`
 - `ServerForwardingTests.A_Cached_Negative_Answer_Is_Handed_On_With_The_Time_It_Has_Left`
 
 Each asserts that the resolver further up was asked once, so that the second
 answer can only be the cache's.
 
-**The fix**: ⏳ open.
+**The fix**: the forwarding handler hands a record on with what is left until its
+`EndOfLife`. The SOA record of a negative answer has no more than its MINIMUM
+field, which is as long as the lack of a record may be cached (RFC 2308 §5). In
+[`b63844fa`](https://github.com/Vanaheimr/Hermod/commit/b63844fa), on Hermod master
+from there on.
 
-Severity is **Medium**.
+Severity was **Medium**.
 
 ---
 

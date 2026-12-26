@@ -853,21 +853,21 @@ After pulling this, an existing clone needs
 
 Hermod's DNS server can also forward: it answers its own zone and asks a
 resolver further up for the rest. No test of this suite had asked that code
-anything, and no mutation sweep had measured it. 21 cases do now, 8 of them pass,
-and 13 are red. They are findings 119 to 124:
-- the DO bit of a query is not copied into the response (RFC 3225 §3);
-- a query without RD is asked further up all the same (RFC 1034 §4.3.1);
-- answers from the own zone say that recursion is not available;
-- an alias that leads out of the zone, and a delegation, are handed back as they
+anything, and no mutation sweep had measured it. 21 cases do now. 13 of them were
+red, and they were findings 119 to 124:
+- the DO bit of a query was not copied into the response (RFC 3225 §3);
+- a query without RD was asked further up all the same (RFC 1034 §4.3.1);
+- answers from the own zone said that recursion is not available;
+- an alias that leads out of the zone, and a delegation, were handed back as they
   are to a client that asked for recursion;
-- signatures reach a client that did not ask for them;
-- a record from the cache is handed on with its full TTL.
+- signatures reached a client that did not ask for them;
+- a record from the cache was handed on with its full TTL.
 
-The 13 are marked `KnownIssue`, which CI's offline runs leave out. The Server
-project is 338 ✅ · 13 ❌, and the offline suite as CI runs it 2572 ✅ · 0 ❌ ·
-4 skips.
+Hermod `b63844fa` fixes all six, and the trackers lose `KnownIssue`. A client
+that asks without RD for a name outside the zone now gets REFUSED. The Server
+project is 351 ✅ · 0 ❌, and the offline suite 2585 ✅ · 0 ❌ · 4 skips.
 
-The suite has found 124 RFC deviations in Hermod. All but the last six are fixed.
+The suite has found 124 RFC deviations in Hermod. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.
 
