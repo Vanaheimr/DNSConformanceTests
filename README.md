@@ -865,9 +865,16 @@ red, and they were findings 119 to 124:
 
 Hermod `b63844fa` fixes all six, and the trackers lose `KnownIssue`. A client
 that asks without RD for a name outside the zone now gets REFUSED. The Server
-project is 351 ✅ · 0 ❌, and the offline suite 2585 ✅ · 0 ❌ · 4 skips.
+project was 351 ✅ · 0 ❌ then, and the offline suite 2585 ✅ · 0 ❌ · 4 skips.
 
-The suite has found 124 RFC deviations in Hermod. All are fixed.
+A mutation sweep over the same code, the first, left 34 of 69 mutants alive. 36
+new cases answer that, 21 of them for `DNSBatchResponder`, which had one test.
+Three are red, and they are finding 125: a server that forwards left the DNS
+Cookie out of the answers it had from further up (RFC 7873 §5.2.3). They are
+marked `KnownIssue`, which CI's offline runs leave out. The Server project is
+384 ✅ · 3 ❌, and the offline suite as CI runs it 2618 ✅ · 0 ❌ · 4 skips.
+
+The suite has found 125 RFC deviations in Hermod. All but the last are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.
 

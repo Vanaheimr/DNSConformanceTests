@@ -1,11 +1,12 @@
 # Conformance Findings — Hermod DNS
 
-What this suite caught. One hundred and twenty-four RFC deviations in the Hermod DNS
+What this suite caught. One hundred and twenty-five RFC deviations in the Hermod DNS
 stack, each with chapter and verse, the mechanism, the fix, and the test that now
 pins it.
 
-Every one of them is fixed and every one is defended by a test — so this reads
-as a record, not a backlog. It stays because the tests do not explain
+All but the last are fixed, and every one is defended by a test — so this reads
+as a record, not a backlog. Finding 125 is open, and its trackers are red on
+purpose. It stays because the tests do not explain
 themselves: several of them look arbitrary until you know which bug they were
 shaped to catch, and that reasoning lives here.
 
@@ -141,6 +142,7 @@ what is queued, what is out of scope — are not here at all; they live in
 | 122 | A forwarding server answered a recursive query with a bare alias, or with a referral | **High** | 1034 §4.3.1 | ✅ fixed |
 | 123 | A forwarding server handed signatures to a client that had not asked for them | Low | 3225 §3, 4035 §3.2.1 | ✅ fixed |
 | 124 | A record from the cache was handed on with the TTL it had arrived with | Medium | 1035 §3.2.1, 2308 §5, §6 | ✅ fixed |
+| 125 | A forwarding server left the DNS Cookie out of the answers it had from further up | Medium | 7873 §5.2.3, §5.2.5 | ⏳ **open** |
 
 The Status column was uniform until finding 58, which is the first to land
 **open** — documented here, with its test left red as the tracking signal that
@@ -7290,6 +7292,52 @@ field, which is as long as the lack of a record may be cached (RFC 2308 §5). In
 from there on.
 
 Severity was **Medium**.
+
+---
+
+## 125 — A forwarding server left the DNS Cookie out of the answers it had from further up
+
+*RFC 7873 §5.2.3*, of a server with DNS Cookies enabled that answers a query with
+a client cookie:
+
+> it SHALL generate
+> its own COOKIE option containing both the Client Cookie copied from
+> the request and a Server Cookie it has generated, and it will add
+> this COOKIE option to the response's OPT record.
+
+§5.2.5 says the same of a query that brings a valid server cookie.
+
+Hermod's cookies are the business of the `AuthoritativeDNSRequestHandler`, which
+has the secret. A `ForwardingDNSRequestHandler` with such a handler for its own
+zone builds the OPT record of a forwarded answer itself, and took over the local
+handler's options only where an alias of the zone had led further. The answers for
+every other name came without: those from further up, those below a delegation, and
+the refusal of a query without RD.
+
+**What it costs.** The client got a cookie for the names of the zone and none for
+the others, from one address. *RFC 7873 §5.3* tells it what to do then:
+
+> If the client is expecting the response to
+> contain a COOKIE option and it is missing, the response MUST be
+> discarded.
+
+A client that follows this, and has learned from the first answer that the server
+does cookies, gets no foreign name resolved any more. Only a server with a cookie
+secret is concerned, and that is off by default.
+
+It is older than the fix of findings 119 to 124: before that, no answer from
+further up had a cookie, and since then only those behind an alias of the zone
+have. The mutation sweep over that fix led here. A mutant that always took over the local handler's options survived, and
+the reason it was no worse than the original was that it was better.
+
+**Repro**, three cases red at `b63844fa`:
+- `ServerForwardingTests.A_Query_With_A_Cookie_Is_Answered_With_One`, for a name
+  from further up, for one below a cut, and for a foreign one without RD. The
+  names of the zone, and the alias, are its controls.
+
+**The fix**: ⏳ open.
+
+Severity is **Medium**.
 
 ---
 
