@@ -47,8 +47,9 @@ test project that exercises each:
 | `push-proxy` | `DNSPushProxy.cs` and `DNSPushClients.cs` in `DNS/Server` | Server | 41 | a slice, measured once, **closed** |
 | `forwarding` | `ForwardingDNSRequestHandler.cs` and `DNSBatchResponder.cs` in `DNS/Server` | Server | 81 | a slice, measured twice, **1 open** |
 | `ssh-client` | `DNSSSHClient.cs` in `DNS/Client` | Client | 109 | a slice, measured once, **3 open** |
+| `delegated-client` | `DNSDelegatedClient.cs` in `DNS/Client` | Client | 45 | a slice, measured once, **closed** |
 
-The last eleven rows are not blocks. They are the files a fix rewrote after its
+The last twelve rows are not blocks. They are the files a fix rewrote after its
 block had been measured, swept again at the fix's revision with the block's
 judge, and given ledgers of their own: findings 88 and 89 rewrote the SvcParam
 presentation, and finding 87 the TCP and TLS clients' queries. Findings 90 to
@@ -64,9 +65,10 @@ every block had been measured, and the three `dso` slices measured them at
 `1cbbfbc2`, `dso-server` and `dso-client` again at `258364b4`, and the push proxy
 as `push-proxy` at `a69263c9`. The server that forwards and DNS over SSH are
 as new: `forwarding` was measured at `b63844fa` and again at `e5a50491`,
-`ssh-client` at `b63844fa`. The counts in the table are each slice's
-latest measurement. See *The result: a server that forwards, and DNS over
-SSH*, *The result: the push proxy*, *The result: DSO and DNS
+`ssh-client` at `b63844fa`, and the client that asks through another protocol as
+`delegated-client` at `4cd6bd84`. The counts in the table are each slice's
+latest measurement. See *The result: DNS through another protocol*, *The result:
+a server that forwards, and DNS over SSH*, *The result: the push proxy*, *The result: DSO and DNS
 Push*, *The result: the
 special-use names of findings 101 to
 109*, *The result: the presentation readers of findings 98 to
@@ -1119,6 +1121,45 @@ of one watch from taking the entry of the next one for the same name:
 Each was planted on `281ff456`, whose `DNSPushProxy.cs` is the one measured.
 The named case fails with it 3 of 3 times and passes without it 3 of 3 times.
 Hermod had none of these wrong.
+
+## The result: DNS through another protocol
+
+`DNSDelegatedClient.cs` asks a name server through another protocol, in batches, as
+DNS over OCPP does. It had not been swept, and the suite had no test for it. 28
+cases came first, written from the white paper, and they found finding 127 before
+any mutant was planted. The sweep then asked what they had left out.
+
+| | `delegated-client`, `4cd6bd84` |
+|---|---:|
+| mutants | 45 |
+| not viable | 16 |
+| killed by the judge's class, pass 1 | 12 |
+| no verdict in pass 1 | 2 |
+| killed by the whole project, pass 2 | 3 |
+| survived everywhere | 14 |
+| host-only (`ConfigureAwait`) | 5 |
+| `#region` names | 2 |
+| real gaps | **7** |
+| equivalent | 7 |
+| open | **0** |
+
+- **440**, the one gap. When the sender of the batches fails, it fails what waits and
+  notes that no sender is at work, so that the next query starts one. The mutant
+  notes the opposite, and no query is ever sent again. The way to make the sender
+  fail outside of a batch is a context whose `Equals` throws, which is code of the
+  caller. `A_Sender_That_Failed_Fails_What_Waits_And_The_Next_Query_Has_One_Of_Its_Own`
+  was written after pass 1 and is the one test that catches it in pass 2. Planted by
+  hand, it fails 3 of 3 times, and passes without it 3 of 3 times. Hermod had it
+  right.
+- **363 and 401**, the two without a verdict. With either no batch is ever sent, and
+  the class waited out its deadlines for longer than pass 1 gives it. Pass 2 gives
+  more, and counts 26 failures for each.
+
+Three of the seven equivalents are ones the other clients have at the same place:
+the two `ForceUpdate` defaults and `UseCompression`. A fourth is their empty list of
+EDNS options. The other three are a delay of zero that is waited for, a second that
+is set to a second, and which of two catches takes an exception when both do the
+same. Pass 2 ran in three worktrees side by side.
 
 ## The result: a server that forwards, and DNS over SSH
 

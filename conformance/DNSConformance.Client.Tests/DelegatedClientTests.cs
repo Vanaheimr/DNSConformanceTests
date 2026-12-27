@@ -6,7 +6,6 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
-using DNSConformance.Core;
 using DNSConformance.Core.RawDns;
 using DNSConformance.Core.Scripted;
 
@@ -627,7 +626,7 @@ public class DelegatedClientTests
     /// Finding 127: a set of which only a part arrived is not cached as the set. Through a delegate.
     /// </summary>
     [TestCase(false)]
-    [TestCase(true, Category = TestCategories.KnownIssue)]
+    [TestCase(true)]
     [Property("RFC",   "1035 §7.4, 2181 §9")]
     [Property("Paper", "DNS over OCPP §3.2")]
     public async Task A_Truncated_Answer_Through_A_Delegate_Is_Not_Cached(Boolean Truncated)
@@ -651,7 +650,7 @@ public class DelegatedClientTests
     /// Finding 127 over TCP, with nothing of the delegate in it.
     /// </summary>
     [TestCase(false)]
-    [TestCase(true, Category = TestCategories.KnownIssue)]
+    [TestCase(true)]
     [Property("RFC", "1035 §7.4, 2181 §9")]
     public async Task A_Truncated_Answer_Over_Tcp_Is_Not_Cached(Boolean Truncated)
     {
@@ -711,6 +710,59 @@ public class DelegatedClientTests
             Assert.That(AddressesOf(answered),    Is.EqualTo(new[] { "192.0.2.3" }));
             Assert.That(client.LastError,         Is.Null, "the last batch was answered");
             Assert.That(carrier.Batches,          Has.Count.EqualTo(2));
+
+        });
+
+    }
+
+
+    /// <summary>
+    /// A context that cannot be compared: the caller's own code, called by the sender.
+    /// </summary>
+    private sealed class Incomparable
+    {
+        public override Boolean Equals(Object? Other) => throw new InvalidOperationException("not comparable");
+        public override Int32   GetHashCode()         => 0;
+    }
+
+
+    /// <summary>
+    /// What fails outside of any batch fails what waits, and no more than that.
+    /// </summary>
+    [Test]
+    public async Task A_Sender_That_Failed_Fails_What_Waits_And_The_Next_Query_Has_One_Of_Its_Own()
+    {
+
+        // Whose queries may share a batch is asked of the contexts, and theirs
+        // is code of the caller. Where it throws, no batch is made at all.
+        var carrier = new Carrier(AnswerWithAddress);
+
+        await using var client = new DNSDelegatedClient("lc1", carrier.Send, BatchDelay: Gathering);
+
+        async Task<DNSInfo> ForSomebodyIncomparable(Int32 Host)
+        {
+            DNSDelegatedClient.BatchContext = new Incomparable();
+            return await AskFor(client, Host);
+        }
+
+        var clock    = Stopwatch.StartNew();
+        var failed   = await Task.WhenAll(ForSomebodyIncomparable(1), ForSomebodyIncomparable(2));
+        var waited   = clock.Elapsed;
+
+        Assert.That(carrier.Batches, Is.Empty, "the control: the sender failed before it had a batch");
+
+        var answered = await AskFor(client, 3);
+
+        Assert.Multiple(() => {
+
+            foreach (var answer in failed)
+            {
+                Assert.That(answer.IsValid,    Is.False);
+                Assert.That(answer.IsTimeout,  Is.False);
+            }
+
+            Assert.That(waited,                 Is.LessThan(TimeSpan.FromSeconds(3)), "they are told at once, and not by their deadlines");
+            Assert.That(AddressesOf(answered),  Is.EqualTo(new[] { "192.0.2.3" }));
 
         });
 

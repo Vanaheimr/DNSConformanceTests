@@ -889,12 +889,17 @@ forwards, and DNS over SSH*).
 
 `DNSDelegatedClient`, which asks a name server through another protocol in batches
 as DNS over OCPP does, had no test here. It has 28 cases now, the test vectors of the
-white paper among them. Two are red, and they are finding 127: a truncated answer is
-cached as if it were the whole set (RFC 1035 §7.4). They are marked `KnownIssue`. The
-Client project is 605 ✅ · 2 ❌, and the offline suite as CI runs it 2661 ✅ · 0 ❌ ·
-4 skips.
+white paper among them. Two were red, and they were finding 127: a truncated answer
+was cached as if it were the whole set (RFC 1035 §7.4). Hermod `80173a87` fixes it, and
+they lose `KnownIssue`. The Client project is 607 ✅ · 0 ❌, and the offline suite
+2663 ✅ · 0 ❌ · 4 skips.
 
-The suite has found 127 RFC deviations in Hermod. All but the last are fixed.
+Its first mutation sweep left one gap, and one more case closes it: a sender of
+batches that failed fails what waits, and the next query is sent all the same.
+Hermod had it right. The Client project is 608 ✅ · 0 ❌, and the offline suite 2664 ✅ ·
+0 ❌ · 4 skips (MUTATION.md, *The result: DNS through another protocol*).
+
+The suite has found 127 RFC deviations in Hermod. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.
 

@@ -1,0 +1,18 @@
+# Every mutant of the 'delegated-client' block that survived every project,
+# classified against Hermod 4cd6bd84 — the revision the sweep measured.
+# Line numbers move; this file does not.
+# file	line	operator	kind	source	occurrence
+DNS/Client/DNSDelegatedClient.cs	257	false-to-true	noise-region	#region Query (DomainName,     ResourceRecordTypes, Timeout = null, RecursionDesired = null, ForceUpdate = false, ...)	0
+DNS/Client/DNSDelegatedClient.cs	263	false-to-true	branch	Boolean?                             ForceUpdate         = false,	0
+DNS/Client/DNSDelegatedClient.cs	277	false-to-true	noise-region	#region Query (DNSServiceName, ResourceRecordTypes, Timeout = null, RecursionDesired = null, ForceUpdate = false, ...)	0
+DNS/Client/DNSDelegatedClient.cs	283	false-to-true	branch	Boolean?                             ForceUpdate         = false,	0
+DNS/Client/DNSDelegatedClient.cs	308	greater-to-ge	boundary	EDNSOptions.Count > 0 ? EDNSOptions : null,	0
+DNS/Client/DNSDelegatedClient.cs	332	false-to-true	host-only	ConfigureAwait(false);	0
+DNS/Client/DNSDelegatedClient.cs	386	greater-to-ge	boundary	if (BatchDelay > TimeSpan.Zero)	0
+DNS/Client/DNSDelegatedClient.cs	387	false-to-true	host-only	await Task.Delay(BatchDelay, lifetime.Token).ConfigureAwait(false);	0
+DNS/Client/DNSDelegatedClient.cs	420	false-to-true	host-only	await SendAsync(batch).ConfigureAwait(false);	0
+DNS/Client/DNSDelegatedClient.cs	425	logical-or-to-and	branch	catch (Exception e) when (e is OperationCanceledException || disposed)	0
+DNS/Client/DNSDelegatedClient.cs	462	less-to-less-or-equal	boundary	if (timeout < TimeSpan.FromSeconds(1))	0
+DNS/Client/DNSDelegatedClient.cs	482	false-to-true	host-only	).WaitAsync(waiting.Token).ConfigureAwait(false);	0
+DNS/Client/DNSDelegatedClient.cs	583	false-to-true	branch	message.Serialize(stream, false, []);	0
+DNS/Client/DNSDelegatedClient.cs	646	false-to-true	host-only	await lifetime.CancelAsync().ConfigureAwait(false);	0

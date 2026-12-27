@@ -1,0 +1,17 @@
+DNS/Client/DNSDelegatedClient.cs	257	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSDelegatedClient.cs	263	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSDelegatedClient.cs	277	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSDelegatedClient.cs	283	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSDelegatedClient.cs	308	greater-to-ge	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSDelegatedClient.cs	332	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSDelegatedClient.cs	363	true-to-false	KILLED-ELSEWHERE	Client: 26 of 606 failed	0
+DNS/Client/DNSDelegatedClient.cs	386	greater-to-ge	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSDelegatedClient.cs	387	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSDelegatedClient.cs	401	equality-to-inequality	KILLED-ELSEWHERE	Client: 26 of 606 failed	0
+DNS/Client/DNSDelegatedClient.cs	420	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSDelegatedClient.cs	425	logical-or-to-and	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSDelegatedClient.cs	440	false-to-true	KILLED-ELSEWHERE	Client: 1 of 606 failed	0
+DNS/Client/DNSDelegatedClient.cs	462	less-to-less-or-equal	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSDelegatedClient.cs	482	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSDelegatedClient.cs	583	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSDelegatedClient.cs	646	false-to-true	SURVIVED-EVERYWHERE		0
