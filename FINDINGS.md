@@ -4,9 +4,8 @@ What this suite caught. One hundred and twenty-five RFC deviations in the Hermod
 stack, each with chapter and verse, the mechanism, the fix, and the test that now
 pins it.
 
-All but the last are fixed, and every one is defended by a test — so this reads
-as a record, not a backlog. Finding 125 is open, and its trackers are red on
-purpose. It stays because the tests do not explain
+Every one of them is fixed and every one is defended by a test — so this reads
+as a record, not a backlog. It stays because the tests do not explain
 themselves: several of them look arbitrary until you know which bug they were
 shaped to catch, and that reasoning lives here.
 
@@ -142,7 +141,7 @@ what is queued, what is out of scope — are not here at all; they live in
 | 122 | A forwarding server answered a recursive query with a bare alias, or with a referral | **High** | 1034 §4.3.1 | ✅ fixed |
 | 123 | A forwarding server handed signatures to a client that had not asked for them | Low | 3225 §3, 4035 §3.2.1 | ✅ fixed |
 | 124 | A record from the cache was handed on with the TTL it had arrived with | Medium | 1035 §3.2.1, 2308 §5, §6 | ✅ fixed |
-| 125 | A forwarding server left the DNS Cookie out of the answers it had from further up | Medium | 7873 §5.2.3, §5.2.5 | ⏳ **open** |
+| 125 | A forwarding server left the DNS Cookie out of the answers it had from further up | Medium | 7873 §5.2.3, §5.2.5 | ✅ fixed |
 
 The Status column was uniform until finding 58, which is the first to land
 **open** — documented here, with its test left red as the tracking signal that
@@ -7330,14 +7329,21 @@ further up had a cookie, and since then only those behind an alias of the zone
 have. The mutation sweep over that fix led here. A mutant that always took over the local handler's options survived, and
 the reason it was no worse than the original was that it was better.
 
-**Repro**, three cases red at `b63844fa`:
+**Repro**, three cases red at `b63844fa` and passing from `e5a50491` on:
 - `ServerForwardingTests.A_Query_With_A_Cookie_Is_Answered_With_One`, for a name
   from further up, for one below a cut, and for a foreign one without RD. The
   names of the zone, and the alias, are its controls.
 
-**The fix**: ⏳ open.
+**The fix**: every answer of the forwarding handler begins with what the local
+handler said, and takes over the options of its OPT record, but for an extended
+error: that is about the local answer, a refusal mostly, and not about the one
+that came from further up. Without a local handler there is no cookie secret, and
+no cookie. In
+[`e5a50491`](https://github.com/Vanaheimr/Hermod/commit/e5a50491), on Hermod master
+from there on. Hermod's `Hands_Back_The_Cookie_Of_The_Local_Handler` asks the same
+of a SERVFAIL.
 
-Severity is **Medium**.
+Severity was **Medium**.
 
 ---
 
