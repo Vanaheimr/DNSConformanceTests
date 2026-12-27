@@ -1,11 +1,12 @@
 # Conformance Findings — Hermod DNS
 
-What this suite caught. One hundred and twenty-six RFC deviations in the Hermod DNS
+What this suite caught. One hundred and twenty-seven RFC deviations in the Hermod DNS
 stack, each with chapter and verse, the mechanism, the fix, and the test that now
 pins it.
 
-Every one of them is fixed and every one is defended by a test — so this reads
-as a record, not a backlog. It stays because the tests do not explain
+All but the last are fixed, and every one is defended by a test — so this reads
+as a record, not a backlog. Finding 127 is open, and its two trackers are red on
+purpose. It stays because the tests do not explain
 themselves: several of them look arbitrary until you know which bug they were
 shaped to catch, and that reasoning lives here.
 
@@ -143,6 +144,7 @@ what is queued, what is out of scope — are not here at all; they live in
 | 124 | A record from the cache was handed on with the TTL it had arrived with | Medium | 1035 §3.2.1, 2308 §5, §6 | ✅ fixed |
 | 125 | A forwarding server left the DNS Cookie out of the answers it had from further up | Medium | 7873 §5.2.3, §5.2.5 | ✅ fixed |
 | 126 | A channel that ended while a query waited for its window took every query on it into its deadline | Low (SHOULD) | 7766 §6.2.4 | ✅ fixed |
+| 127 | A truncated answer was cached as if it were the whole RRset | Low (SHOULD) | 1035 §7.4, 2181 §9 | ⏳ **open** |
 
 The Status column was uniform until finding 58, which is the first to land
 **open** — documented here, with its test left red as the tracking signal that
@@ -7389,6 +7391,48 @@ from there on. Hermod's `AChannelClosed_ReleasesAWriterWaitingForTheWindow` asks
 same of the channel itself, closed by either side.
 
 Severity was **Low**.
+
+---
+
+## 127 — A truncated answer was cached as if it were the whole RRset
+
+*RFC 1035 §7.4*, of what should not be cached:
+
+> When several RRs of the same type are available for a
+> particular owner name, the resolver should either cache them
+> all or none at all.  When a response is truncated, and a
+> resolver doesn't know whether it has a complete set, it should
+> not cache a possibly partial set of RRs.
+
+And *RFC 2181 §9*: "When a DNS client receives a reply with TC set, it should ignore
+that response, and query again, using a mechanism, such as a TCP connection, that
+will permit larger replies."
+
+Over UDP Hermod does the second, and so the first never showed. Every other
+transport hands a response with TC on to the caller, marked as truncated, which is
+right: there is no larger mechanism to fall back to. But `DNSClient` caches it on
+the way, and neither it nor `DNSCache` looks at TC. For the TTL of the records that
+arrived, every further query for the name is answered with the part.
+
+**What it costs.** The records that did not fit are out of reach for as long as the
+part is cached: addresses, or the one TLSA record that matches. A caller that sees
+TC and asks again, with a larger size, is given the same part from the cache. Over
+TCP, DoT, DoH and SSH a truncated answer is rare. Over OCPP it is what the protocol
+does with an answer larger than the 4096 octets a query offers (white paper "DNS
+over OCPP", section 3.2: "asked again with a larger size if the sender needs the
+rest").
+
+The first tests for `DNSDelegatedClient` led here, the client whose answers are
+truncated in the ordinary course of things.
+
+**Repro**, two cases red at `4cd6bd84`; a complete answer, cached and asked for once,
+is the control of each:
+- `DelegatedClientTests.A_Truncated_Answer_Through_A_Delegate_Is_Not_Cached`
+- `DelegatedClientTests.A_Truncated_Answer_Over_Tcp_Is_Not_Cached`
+
+**The fix**: ⏳ open.
+
+Severity is **Low**.
 
 ---
 

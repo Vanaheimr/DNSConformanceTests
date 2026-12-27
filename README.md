@@ -887,7 +887,14 @@ once. Both were right in Hermod. The Client project is 579 ✅ · 0 ❌, and the
 offline suite 2635 ✅ · 0 ❌ · 4 skips (MUTATION.md, *The result: a server that
 forwards, and DNS over SSH*).
 
-The suite has found 126 RFC deviations in Hermod. All are fixed.
+`DNSDelegatedClient`, which asks a name server through another protocol in batches
+as DNS over OCPP does, had no test here. It has 28 cases now, the test vectors of the
+white paper among them. Two are red, and they are finding 127: a truncated answer is
+cached as if it were the whole set (RFC 1035 §7.4). They are marked `KnownIssue`. The
+Client project is 605 ✅ · 2 ❌, and the offline suite as CI runs it 2661 ✅ · 0 ❌ ·
+4 skips.
+
+The suite has found 127 RFC deviations in Hermod. All but the last are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.
 
