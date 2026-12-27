@@ -43,6 +43,15 @@ public class ServerForwardingTests
         """;
 
     /// <summary>
+    /// The secret the server issues DNS Cookies with, where it does (RFC 7873).
+    /// </summary>
+    private static readonly Byte[] CookieSecret  = Convert.FromHexString("0123456789abcdef0123456789abcdef");
+
+    private static readonly Byte[] ClientCookie  = Convert.FromHexString("a1a2a3a4a5a6a7a8");
+
+    private const UInt16 CookieOption = 10;
+
+    /// <summary>
     /// An RRSIG over an A RRset (RFC 4034 §3.1). Nobody here validates it.
     /// </summary>
     private static readonly Byte[] Signature =
@@ -87,12 +96,15 @@ public class ServerForwardingTests
            );
 
 
-    private static Task<HermodServerFixture> Start(IDNSClient Upstream)
+    private static Task<HermodServerFixture> Start(IDNSClient  Upstream,
+                                                   String      MoreZoneText   = "",
+                                                   Boolean     Cookies        = false)
 
         => HermodServerFixture.StartAsync(
                new HermodServerFixtureOptions {
-                   Zone     = new InMemoryDNSZone().Add(DNSZoneFile.Parse(ZoneText, DomainName.Parse(Origin))),
-                   Handler  = authoritative => new ForwardingDNSRequestHandler(Upstream, authoritative)
+                   Zone             = new InMemoryDNSZone().Add(DNSZoneFile.Parse($"{ZoneText}\n{MoreZoneText}", DomainName.Parse(Origin))),
+                   Handler          = authoritative => new ForwardingDNSRequestHandler(Upstream, authoritative),
+                   DNSCookieSecret  = Cookies ? CookieSecret : null
                }
            );
 
@@ -102,7 +114,8 @@ public class ServerForwardingTests
                                                  UInt16               Type              = RawDnsType.A,
                                                  Boolean              RecursionDesired  = true,
                                                  UInt16?              EdnsPayloadSize   = null,
-                                                 Boolean              DnssecOk          = false)
+                                                 Boolean              DnssecOk          = false,
+                                                 Byte[]?              EdnsOptions       = null)
     {
 
         var raw = await RawDnsProbe.UdpAsync(
@@ -110,7 +123,8 @@ public class ServerForwardingTests
                             RawDnsWriter.Query(0x4E31, Name, Type,
                                                recursionDesired:  RecursionDesired,
                                                ednsPayloadSize:   EdnsPayloadSize,
-                                               dnssecOk:          DnssecOk)
+                                               dnssecOk:          DnssecOk,
+                                               ednsOptions:       EdnsOptions)
                         );
 
         Assert.That(raw, Is.Not.Null, $"the server must answer a query for {Name}");
@@ -147,9 +161,168 @@ public class ServerForwardingTests
             Assert.That(response.RD,                                        Is.True);
             Assert.That(response.RA,                                        Is.True);
             Assert.That(response.AA,                                        Is.False);
+            Assert.That(response.TC,                                        Is.False);
             Assert.That(response.Answers.Select(rr => rr.Type),             Is.EqualTo(new[] { RawDnsType.A }));
             Assert.That(AskedFor(upstream),                                 Is.EqualTo(new[] { Outside }));
+            Assert.That(RawDnsReader.Parse(upstream.Requests.First()).RD,   Is.True, "the resolver further up is to recurse as well");
         }
+
+    }
+
+    #endregion
+
+    #region What_The_Own_Zone_Answers_Is_Not_Asked_Further_Up(Name, Type, RCode, Answers)
+
+    /// <summary>
+    /// RFC 1034 §4.3.2, steps 2 and 3: a zone that is "the nearest ancestor to
+    /// QNAME" answers, and that it has no such name, or no such record, is an
+    /// answer. So is an alias where the alias itself was asked for: "If the data at
+    /// the node is a CNAME, and QTYPE doesn't match CNAME" is when it is followed.
+    /// </summary>
+    [TestCase("host."    + Origin, RawDnsType.A,     0, 1)]
+    [TestCase("host."    + Origin, RawDnsType.TXT,   0, 0)]
+    [TestCase("missing." + Origin, RawDnsType.A,     3, 0)]
+    [TestCase("alias."   + Origin, RawDnsType.CNAME, 0, 1)]
+    [Property("RFC", "1034 §4.3.2")]
+    public async Task What_The_Own_Zone_Answers_Is_Not_Asked_Further_Up(String Name, UInt16 Type, Int32 RCode, Int32 Answers)
+    {
+
+        await using var upstream  = Resolver();
+        using       var client    = ClientOf(upstream);
+        await using var server    = await Start(client);
+
+        var response = await Ask(server, Name, Type);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.RCode,            Is.EqualTo(RCode));
+            Assert.That(response.AA,               Is.True);
+            Assert.That(response.Answers,          Has.Count.EqualTo(Answers));
+            Assert.That(response.Answers.All(rr => rr.Type == Type), Is.True);
+            Assert.That(response.Authorities.Any(rr => rr.Type == RawDnsType.SOA), Is.EqualTo(Answers == 0));
+            Assert.That(AskedFor(upstream),        Is.Empty);
+        }
+
+    }
+
+    #endregion
+
+    #region A_Long_Chain_Of_Aliases_Is_Followed_To_Its_End() / A_Long_Circle_Of_Aliases_Comes_To_An_End()
+
+    /// <summary>
+    /// Twenty aliases in a row, the last of them for a name outside: more than the
+    /// zones' own handler follows for one question.
+    /// </summary>
+    [Test]
+    public async Task A_Long_Chain_Of_Aliases_Is_Followed_To_Its_End()
+    {
+
+        await using var upstream  = Resolver();
+        using       var client    = ClientOf(upstream);
+        await using var server    = await Start(client, String.Join('\n', Enumerable.Range(1, 20).Select(i => $"c{i} IN CNAME {(i < 20 ? $"c{i + 1}" : Outside)}")));
+
+        var response = await Ask(server, "c1." + Origin, EdnsPayloadSize: 4096);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.RCode,                                               Is.Zero);
+            Assert.That(response.Answers.Count(rr => rr.Type == RawDnsType.CNAME),    Is.EqualTo(20));
+            Assert.That(response.Answers[^1].Type,                                    Is.EqualTo(RawDnsType.A));
+            Assert.That(AskedFor(upstream),                                           Is.EqualTo(new[] { Outside }));
+        }
+
+    }
+
+
+    /// <summary>
+    /// RFC 1034 §3.6.2: "CNAME chains should be followed and CNAME loops signalled
+    /// as an error" - by a resolver, which this server is here. Twenty aliases in a
+    /// circle end in an answer, whatever it says, and ask nobody further up.
+    /// </summary>
+    [Test]
+    [Property("RFC", "1034 §3.6.2")]
+    public async Task A_Long_Circle_Of_Aliases_Comes_To_An_End()
+    {
+
+        await using var upstream  = Resolver();
+        using       var client    = ClientOf(upstream);
+        await using var server    = await Start(client, String.Join('\n', Enumerable.Range(1, 20).Select(i => $"r{i} IN CNAME r{i % 20 + 1}")));
+
+        var response = await Ask(server, "r1." + Origin, EdnsPayloadSize: 4096);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Answers.Any(rr => rr.Type != RawDnsType.CNAME),  Is.False);
+            Assert.That(AskedFor(upstream),                                       Is.Empty);
+        }
+
+    }
+
+    #endregion
+
+    #region The_Lack_Of_A_Record_Is_Handed_On_For_No_Longer_Than_The_MINIMUM()
+
+    /// <summary>
+    /// RFC 2308 §3: "The TTL of this record is set from the minimum of the MINIMUM
+    /// field of the SOA record and the TTL of the SOA itself, and indicates how long
+    /// a resolver may cache the negative answer." An SOA record that was asked for
+    /// is a record like any other, and keeps its TTL.
+    /// </summary>
+    [TestCase(RawDnsType.A,   60)]
+    [TestCase(RawDnsType.SOA, 300)]
+    [Property("RFC", "2308 §3")]
+    public async Task The_Lack_Of_A_Record_Is_Handed_On_For_No_Longer_Than_The_MINIMUM(UInt16 Type, Int32 Ttl)
+    {
+
+        await using var upstream  = new ScriptedUdpServer(request => RawDnsReader.Parse(request).Questions[0].Type == RawDnsType.SOA
+                                                                         ? RawDnsResponder.Answer  (request, ("outside.example.", RawDnsType.SOA, 300, RawDnsWriter.Soa("ns.outside.example.", "hostmaster.outside.example.", 1, 7200, 3600, 1209600, 60)))
+                                                                         : RawDnsResponder.Negative(request, 0, "outside.example.", SoaMinimum: 60, SoaTtl: 300));
+        using       var client    = ClientOf(upstream);
+        await using var server    = await Start(client);
+
+        var response = await Ask(server, "outside.example.", Type);
+        var soa      = response.Answers.Concat(response.Authorities).Single(rr => rr.Type == RawDnsType.SOA);
+
+        Assert.That(soa.Ttl, Is.InRange(Ttl - 2, Ttl));
+
+    }
+
+    #endregion
+
+    #region A_Query_With_A_Cookie_Is_Answered_With_One(Name, RecursionDesired)
+
+    /// <summary>
+    /// RFC 7873 §5.2.3: a server that answers a query with a client cookie "SHALL
+    /// generate its own COOKIE option containing both the Client Cookie copied from
+    /// the request and a Server Cookie it has generated, and it will add this COOKIE
+    /// option to the response's OPT record". Whoever knew the answer: §5.3 has a
+    /// client that expects one discard a response without it.
+    /// </summary>
+    [TestCase("host."    + Origin, true)]
+    [TestCase("missing." + Origin, true)]
+    [TestCase("alias."   + Origin, true)]
+    [TestCase("host."    + Origin, false)]
+    [TestCase(Outside,             true,  Category = TestCategories.KnownIssue)]
+    [TestCase("www.cut." + Origin, true,  Category = TestCategories.KnownIssue)]
+    [TestCase(Outside,             false, Category = TestCategories.KnownIssue)]
+    [Property("RFC", "7873 §5.2.3")]
+    public async Task A_Query_With_A_Cookie_Is_Answered_With_One(String Name, Boolean RecursionDesired)
+    {
+
+        await using var upstream  = Resolver();
+        using       var client    = ClientOf(upstream);
+        await using var server    = await Start(client, Cookies: true);
+
+        var response = await Ask(server, Name,
+                                 RecursionDesired:  RecursionDesired,
+                                 EdnsPayloadSize:   1232,
+                                 EdnsOptions:       new RawDnsWriter().U16(CookieOption).U16((UInt16) ClientCookie.Length).Bytes(ClientCookie).ToArray());
+
+        var cookies  = response.Edns!.Options.Where(option => option.Code == CookieOption).Select(option => option.Data).ToArray();
+
+        Assert.That(cookies,                 Has.Length.EqualTo(1), "the response carries a COOKIE option");
+        Assert.That(cookies[0][..8],         Is.EqualTo(ClientCookie));
+        Assert.That(cookies[0].Length,       Is.InRange(16, 40),    "with a server cookie behind the client's");
 
     }
 

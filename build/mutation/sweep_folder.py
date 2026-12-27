@@ -200,6 +200,22 @@ BLOCKS = {
                        judge_classes=("DnsPushProxyAndLimitsTests",),
                        wide_bench=()),
 
+    # A server that forwards, and the responder for several queries in one message:
+    # measured first at b63844fa, after findings 119 to 124. One class of the suite
+    # builds either, and no other project does.
+    "forwarding": dict(root=r"DNS\Server", exclude=(), judge="Server",
+                       only=("ForwardingDNSRequestHandler.cs", "DNSBatchResponder.cs"),
+                       judge_classes=("ServerForwardingTests",),
+                       wide_bench=()),
+    # DNS over SSH, the client's side: measured first at b63844fa. These four
+    # classes of the Client project build a DNSSSHClient, and nothing else does
+    # but the interop lane.
+    "ssh-client": dict(root=r"DNS\Client", exclude=(), judge="Client",
+                       only=("DNSSSHClient.cs",),
+                       judge_classes=("DnsOverSshTests", "FramedTransportQueryTests",
+                                      "EncryptedClientConstructionTests", "ClientLifecycleTests"),
+                       wide_bench=()),
+
 }
 
 FAILED = re.compile(r"(?:Fehler|Failed):\s*(\d+)")

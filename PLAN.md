@@ -438,6 +438,10 @@ round-trip where supported.
 | 1034 §4.3.1 | without RD the resolver further up is not asked (finding 120); RA is set in the answers from the own zone too (121); with RD an alias is followed out of the zone, and a cut is no referral (122) | ✅ |
 | 3225 §3, 4035 §3.2.1 | the DO bit is copied into the response, from the zone, from further up, in an NXDOMAIN and in the answers of a `DNSBatchResponder` (finding 119); a client that did not set it gets no RRSIG (123) | ✅ |
 | 1035 §3.2.1, 2308 §6 | an answer from the cache is handed on with the TTL it has left, and so is the SOA of a negative one (finding 124) | ✅ |
+| 7873 §5.2.3, §5.2.5 | a server that forwards answers a query with a cookie with one, whoever knew the answer: from the zone, from further up, below a cut, and in a refusal (finding 125) | ⏳ |
+| 1034 §3.6.2, §4.3.2 | a server that forwards: what the zone answers - a record, the lack of one or of the name, an alias asked for by its type - is not asked further up; a chain of twenty aliases is followed to its end, and a circle of twenty comes to one | ✅ |
+| 2308 §3 | the SOA of a negative answer from further up is handed on for no longer than its MINIMUM; an SOA asked for by its type keeps its TTL | ✅ |
+| 1035 §4.1.1, 6891 §7, 8467 §4.1, 9619 §4 | `DNSBatchResponder`, queries that came as messages of another protocol: each has its answer in its place, whatever happens to the others; what is no query is FORMERR, down to no octet at all; the header of an error; padding within the payload size, at every edge; no OPT record for a query without one | ✅ |
 
 ### 4.6 Secure transports (`DNSConformance.SecureTransports.Tests`)
 
