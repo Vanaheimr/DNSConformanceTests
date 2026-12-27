@@ -2012,6 +2012,164 @@ PUSH_PROXY_EQUIVALENT = {
 PUSH_PROXY_SUPERSEDED = {}
 
 
+# ---------------------------------------------------------------- forwarding
+#
+# ForwardingDNSRequestHandler.cs and DNSBatchResponder.cs in DNS/Server, with
+# the Server project as judge, measured a second time at e5a50491, after 36
+# cases and the fix of finding 125. The first measurement, at b63844fa, asked
+# one class and left 34 of 69 viable mutants alive; it is kept in
+# results/forwarding-b63844fa/.
+#
+# 81 mutants, 13 not viable. 61 die in pass 1. Pass 2 asks the whole Server
+# project about the seven survivors and kills none. Four are host-only, two of
+# the three real gaps are equivalent, and one is open:
+#
+#   ForwardingDNSRequestHandler 254   MaxAliases, the rounds an alias is followed
+#                                     for: 16 or 15 is a number Hermod chose, and
+#                                     RFC 1034 names none. That a chain of twenty
+#                                     is followed and a circle of twenty ends is
+#                                     pinned
+
+FORWARDING_KILLED = {}
+
+FORWARDING_EQUIVALENT = {
+
+    "DNS/Server/ForwardingDNSRequestHandler.cs": {
+
+        (379, "equality-to-inequality", 1): "OpenAlias's `record.Type == Question.QueryType && "
+             "record.DomainName == name`, with != for the name. It is asked only about the "
+             "local handler's answer, where a record of the type asked for stands at the end "
+             "of the aliases. A name with the record itself gives null from the lack of an "
+             "alias instead, an alias with the record at its end gives it a name earlier, and "
+             "an alias that leads out of the zone has no such record at any name - but for its "
+             "own RRSIG, where that is asked for, and then it is null both ways. Only a local "
+             "handler that adds a record nobody asked for would tell the two apart",
+
+        438: "soa.Minimum < soa.TimeToLive ? Minimum : TimeToLive, with <=: where the two are "
+             "equal, either one is the same number",
+
+    },
+
+}
+
+FORWARDING_SUPERSEDED = {}
+
+
+# ---------------------------------------------------------------- ssh-client
+#
+# DNSSSHClient.cs in DNS/Client, with the Client project as judge, measured at
+# b63844fa. The file is the same at 4cd6bd84. Pass 1 asked the twelve classes
+# that build such a client, with the nine cases written for the slice (the
+# tracker of finding 126 left out, which was red there).
+#
+# 109 mutants, 20 not viable. 34 die in pass 1. Pass 2 asks the whole Client
+# project about the other 55 and kills one, by a stack overflow: 639 sends a
+# query for one type through OneQuestionPerQuery, which asks it again, as
+# DNSTCPClient 287 does. It recorded three more kills, each "1 of 577": 615, a
+# #region name, 1221, a ConfigureAwait, and 1328. Planted again they pass, 1328
+# four times, and are corrected to survived, the measured file beside them. Of
+# the 54 survivors 31 are host-only and two are #region names.
+# Of the 21 real gaps two are killed by tests written for them, 16 are
+# equivalent, and three are open:
+#
+#   DNSSSHClient 1149 (&& x2)   StreamOf for the channel in the field's place when
+#                               the field is empty. A query comes to it so only
+#                               between its write and its first look at the
+#                               pipeline, while another query closes the channel
+#   DNSSSHClient 1328           an idle session kept because something began on
+#                               it, between its timer and the stream lock
+
+SSH_CLIENT_KILLED = {
+
+    # A_Connection_That_Takes_No_More_Sessions_Is_Asked_For_A_Channel_Once: the
+    # connection lasts, and the client asks it for the channel it was refused a
+    # second time.
+    "a-connection-that-lasts-is-asked-once": {
+        "DNS/Client/DNSSSHClient.cs": {(959, "logical-and-to-or")},
+    },
+
+    # A_Reconfirm_Whose_Session_Ended_While_It_Waited_Is_Not_Sent_And_Not_Said_To_Be:
+    # nothing was written, and the caller is told that it was.
+    "nothing-written-is-not-sent": {
+        "DNS/Client/DNSSSHClient.cs": {(1274, "false-to-true")},
+    },
+
+}
+
+SSH_CLIENT_EQUIVALENT = {
+
+    "DNS/Client/DNSSSHClient.cs": {
+
+        (97, "greater-to-ge"): "`read == 0 && Buffer.Length > 0`, with >=: a read into no room "
+             "would count as the end. ReadUInt16BEAsync asks for two octets or one, and the "
+             "pipeline's loop for a body runs only while octets are missing, so nobody reads "
+             "into no room",
+
+        98:  "`ended = true`, the note that the end was read, for whoever reads on. Nobody "
+             "does: at a read of 0 ReadUInt16BEAsync throws and the body's loop returns, and "
+             "both close the channel and end its queries before the turn to read is passed on. "
+             "The next StreamOf for that channel is null",
+
+        126: "CanRead => true. The pipeline and the client call ReadAsync and WriteAsync, and "
+             "nothing asks the stream what it can",
+        127: "CanWrite => true - see 126",
+        128: "CanSeek => false - see 126",
+
+        601: "ForceUpdate = false, a parameter default nothing reads - see DNSTLSClient 436",
+        621: "ForceUpdate = false - see DNSTLSClient 436",
+
+        661: "`carriesEDNSKeepalive && dso.SuppressesEDNSKeepalive(...)`, with ||. Without the "
+             "option there is nothing to leave out, and the array without it is the same "
+             "array. With it the guess is only the first one: under the stream lock it is "
+             "compared with what the channel asks for, and the query prepared again where they "
+             "differ, before a single octet is written",
+
+        680: "options.Length > 0 ? options : null, with >=: the empty array goes where null "
+             "went - see DNSTLSClient 497",
+
+        1059: "the `false` handed to Serialize as UseCompression - see DNSTLSClient 815",
+
+        1263: "`current is null || current.Number != ...`, with &&: a DSO message for a channel "
+              "that is gone throws a NullReferenceException where the original returns null. "
+              "The four callers that open no channel take both the same way: the Keepalive and "
+              "the response catch everything, SendUnidirectionalAsync catches it and says not "
+              "sent, and RequestAsync hands it to DNSPushClient, whose catch fails the attempt "
+              "with the same arguments as null does. What differs is a line in the log",
+
+        1264: "`current.Number != Volatile.Read(ref connection) || current.Channel.Closed...`, "
+              "with &&. The number is the counter's whenever the field holds a channel, because "
+              "the field is emptied before the counter moves. So the mutant writes to a channel "
+              "that is closed, SendDataAsync throws the SshChannelClosedException the channel "
+              "keeps from before Closed completes, ChannelStream makes an IOException of it, "
+              "and the catch below returns the same null. A session made for that message is "
+              "discarded by EstablishAsync, with the ConnectionFailed that null gives too",
+        1265: "`current.Channel.Closed.IsCompleted || current.Ssh.Closed.IsCompleted`, with "
+              "&&: a write to a channel that is over with or without its connection - see 1264",
+
+        1324: "`current is null || current.Number != Connection`, with &&, in the close of a "
+              "channel that is gone already. An empty field throws, and after a Retry Delay the "
+              "caller's catch aborts the same channel, which is gone. For an idle session the "
+              "caller's catch reads it as not closed and arms the timer again, 1325's case. "
+              "With another channel in the field StillWanted decides, and CloseConnectionOf "
+              "leaves that channel alone",
+        1325: "`return true` for a channel that is gone already. After a Retry Delay the caller "
+              "aborts instead, and there is nothing to abort. For an idle session the timer is "
+              "armed again instead of the session being ended there; the session's own reader "
+              "finds no stream for its channel and ends it by the same Stop",
+        1332: "`return true` after the close. After a Retry Delay the caller aborts what is "
+              "closed. For an idle session StillWanted has taken the session out of its field "
+              "already, and what is left out is Stop: it answers the requests that wait, and an "
+              "idle session has none; it disposes of a timer whose next tick finds another "
+              "session or none; and it raises SessionEnded, whose only listener, DNSPushClient, "
+              "looks for the subscriptions on that session, and an idle one has none",
+
+    },
+
+}
+
+SSH_CLIENT_SUPERSEDED = {}
+
+
 # ---------------------------------------------------------------- dso-client
 #
 # DNSStreamDSO.cs, DSOEstablishment.cs, DNSPushClient.cs, DNSPushDiscovery.cs,
@@ -2394,6 +2552,8 @@ LEDGERS = {
     "dso-wire": (DSO_WIRE_KILLED, DSO_WIRE_EQUIVALENT, DSO_WIRE_SUPERSEDED),
     "dso-server": (DSO_SERVER_KILLED, DSO_SERVER_EQUIVALENT, DSO_SERVER_SUPERSEDED),
     "push-proxy": (PUSH_PROXY_KILLED, PUSH_PROXY_EQUIVALENT, PUSH_PROXY_SUPERSEDED),
+    "forwarding": (FORWARDING_KILLED, FORWARDING_EQUIVALENT, FORWARDING_SUPERSEDED),
+    "ssh-client": (SSH_CLIENT_KILLED, SSH_CLIENT_EQUIVALENT, SSH_CLIENT_SUPERSEDED),
     "dso-client": (DSO_CLIENT_KILLED, DSO_CLIENT_EQUIVALENT, DSO_CLIENT_SUPERSEDED),
 }
 

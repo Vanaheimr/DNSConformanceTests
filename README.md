@@ -880,6 +880,13 @@ query on it into its deadline (RFC 7766 §6.2.4). Hermod `4cd6bd84` fixes it, an
 loses `KnownIssue`. The Client project is 578 ✅ · 0 ❌, and the offline suite 2634 ✅ ·
 0 ❌ · 4 skips.
 
+Its measurement left 21 gaps, and one more case and one stricter one close two of
+them: a RECONFIRM whose session ended while it waited is not sent and not said to
+be (RFC 8490 §6.6.1), and a connection that gives no channel is asked for one
+once. Both were right in Hermod. The Client project is 579 ✅ · 0 ❌, and the
+offline suite 2635 ✅ · 0 ❌ · 4 skips (MUTATION.md, *The result: a server that
+forwards, and DNS over SSH*).
+
 The suite has found 126 RFC deviations in Hermod. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.

@@ -1,0 +1,11 @@
+# Every mutant of the 'forwarding' block that survived every project,
+# classified against Hermod e5a50491 — the revision the sweep measured.
+# Line numbers move; this file does not.
+# file	line	operator	kind	source	occurrence
+DNS/Server/DNSBatchResponder.cs	140	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Server/ForwardingDNSRequestHandler.cs	210	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Server/DNSBatchResponder.cs	259	false-to-true	host-only	ConfigureAwait(false);	0
+DNS/Server/ForwardingDNSRequestHandler.cs	254	greater-to-ge	boundary	if (!visited.Add(target) || visited.Count > MaxAliases)	0
+DNS/Server/ForwardingDNSRequestHandler.cs	288	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Server/ForwardingDNSRequestHandler.cs	379	equality-to-inequality	branch	if (answers.Any(record => record.Type == Question.QueryType && record.DomainName == name))	1
+DNS/Server/ForwardingDNSRequestHandler.cs	438	less-to-less-or-equal	boundary	var whole = Authority && Record is SOA soa && soa.Minimum < soa.TimeToLive	0

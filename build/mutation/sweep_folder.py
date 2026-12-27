@@ -205,15 +205,21 @@ BLOCKS = {
     # builds either, and no other project does.
     "forwarding": dict(root=r"DNS\Server", exclude=(), judge="Server",
                        only=("ForwardingDNSRequestHandler.cs", "DNSBatchResponder.cs"),
-                       judge_classes=("ServerForwardingTests",),
+                       judge_classes=("ServerForwardingTests", "ServerBatchResponderTests"),
                        wide_bench=()),
-    # DNS over SSH, the client's side: measured first at b63844fa. These four
-    # classes of the Client project build a DNSSSHClient, and nothing else does
-    # but the interop lane.
+    # DNS over SSH, the client's side: measured first at b63844fa. These classes
+    # of the Client project build a DNSSSHClient, four of them by name and the
+    # others through StreamScriptServer, TransportPeers or a DNSServerConfig;
+    # nothing else does but the interop lane. The first run asked only the four,
+    # and its survivors were asked again of all.
     "ssh-client": dict(root=r"DNS\Client", exclude=(), judge="Client",
                        only=("DNSSSHClient.cs",),
                        judge_classes=("DnsOverSshTests", "FramedTransportQueryTests",
-                                      "EncryptedClientConstructionTests", "ClientLifecycleTests"),
+                                      "EncryptedClientConstructionTests", "ClientLifecycleTests",
+                                      "ConnectionTeardownTests", "PipelinedKeepaliveTests",
+                                      "AnswerHandoverTests", "TimeoutReportingTests",
+                                      "DnsPushAtTheNameServersTests", "DnsPushServerChoiceTests",
+                                      "NameResolutionTests", "SpecialUseNameTests"),
                        wide_bench=()),
 
 }

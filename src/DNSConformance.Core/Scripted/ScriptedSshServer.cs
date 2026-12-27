@@ -354,6 +354,9 @@ public sealed class ScriptedSshServer : IAsyncDisposable
     /// <summary>Logins that succeeded: one for each SSH connection that got as far as opening channels.</summary>
     public Int32                    AuthenticationCount     => audit.Events.OfType<AuthenticationSucceededEvent>().Count();
 
+    /// <summary>How often a connection asked for a session channel beyond the ten it may have, and was refused it.</summary>
+    public Int32                    SessionsRefused         => audit.Events.OfType<LimitExceededEvent>().Count(limit => limit.Limit == "sessions");
+
     /// <summary>How often the subsystem was asked for, served or refused.</summary>
     public Int32                    SubsystemRequests       => subsystemRequests;
     private Int32                   subsystemRequests;

@@ -1,0 +1,8 @@
+# Gaps of the 'forwarding' block that are no longer gaps, keyed to the same
+# revision as the verdicts.
+# 'killed' means a mutation taken from this sweep's output now fails a test.
+# 'equivalent' means the mutation is real and the program is the same either way.
+# 'superseded' means the line the verdict belongs to was replaced by a fix.
+# file	line	operator	state	round	why	occurrence
+DNS/Server/ForwardingDNSRequestHandler.cs	379	equality-to-inequality	equivalent		OpenAlias's `record.Type == Question.QueryType && record.DomainName == name`, with != for the name. It is asked only about the local handler's answer, where a record of the type asked for stands at the end of the aliases. A name with the record itself gives null from the lack of an alias instead, an alias with the record at its end gives it a name earlier, and an alias that leads out of the zone has no such record at any name - but for its own RRSIG, where that is asked for, and then it is null both ways. Only a local handler that adds a record nobody asked for would tell the two apart	1
+DNS/Server/ForwardingDNSRequestHandler.cs	438	less-to-less-or-equal	equivalent		soa.Minimum < soa.TimeToLive ? Minimum : TimeToLive, with <=: where the two are equal, either one is the same number	0
