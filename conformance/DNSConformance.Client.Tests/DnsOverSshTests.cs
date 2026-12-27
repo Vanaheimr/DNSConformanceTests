@@ -7,7 +7,6 @@ using org.GraphDefined.Vanaheimr.Hermod.DNS;
 using org.GraphDefined.Vanaheimr.Hermod.SSH;
 using org.GraphDefined.Vanaheimr.Hermod.SSH.Client;
 
-using DNSConformance.Core;
 using DNSConformance.Core.RawDns;
 using DNSConformance.Core.Scripted;
 
@@ -689,7 +688,7 @@ public class DnsOverSshTests
     /// its connection does. None of them has been answered, the one that is still
     /// being written no more than the others.
     /// </summary>
-    [TestCase(false, Category = TestCategories.KnownIssue)]
+    [TestCase(false)]
     [TestCase(true)]
     [Property("Paper", "DNS over SSH §3.3")]
     [Property("RFC",   "7766 §6.2.4, 4254 §5.2")]

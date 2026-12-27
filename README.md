@@ -874,13 +874,13 @@ Cookie out of the answers it had from further up (RFC 7873 §5.2.3). Hermod
 `e5a50491` fixes it, and they lose `KnownIssue`. Four more cases came with it.
 The Server project is 391 ✅ · 0 ❌, and the offline suite 2625 ✅ · 0 ❌ · 4 skips.
 
-The first sweep over `DNSSSHClient` led to nine more cases, and one of them is red:
+The first sweep over `DNSSSHClient` led to nine more cases, and one of them was red:
 finding 126, a channel that ended while a query waited for its window took every
-query on it into its deadline (RFC 7766 §6.2.4). It is marked `KnownIssue`. The
-Client project is 577 ✅ · 1 ❌, and the offline suite as CI runs it 2633 ✅ · 0 ❌ ·
-4 skips.
+query on it into its deadline (RFC 7766 §6.2.4). Hermod `4cd6bd84` fixes it, and it
+loses `KnownIssue`. The Client project is 578 ✅ · 0 ❌, and the offline suite 2634 ✅ ·
+0 ❌ · 4 skips.
 
-The suite has found 126 RFC deviations in Hermod. All but the last are fixed.
+The suite has found 126 RFC deviations in Hermod. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.
 

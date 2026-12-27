@@ -4,9 +4,8 @@ What this suite caught. One hundred and twenty-six RFC deviations in the Hermod 
 stack, each with chapter and verse, the mechanism, the fix, and the test that now
 pins it.
 
-All but the last are fixed, and every one is defended by a test — so this reads
-as a record, not a backlog. Finding 126 is open, and its tracker is red on
-purpose. It stays because the tests do not explain
+Every one of them is fixed and every one is defended by a test — so this reads
+as a record, not a backlog. It stays because the tests do not explain
 themselves: several of them look arbitrary until you know which bug they were
 shaped to catch, and that reasoning lives here.
 
@@ -143,7 +142,7 @@ what is queued, what is out of scope — are not here at all; they live in
 | 123 | A forwarding server handed signatures to a client that had not asked for them | Low | 3225 §3, 4035 §3.2.1 | ✅ fixed |
 | 124 | A record from the cache was handed on with the TTL it had arrived with | Medium | 1035 §3.2.1, 2308 §5, §6 | ✅ fixed |
 | 125 | A forwarding server left the DNS Cookie out of the answers it had from further up | Medium | 7873 §5.2.3, §5.2.5 | ✅ fixed |
-| 126 | A channel that ended while a query waited for its window took every query on it into its deadline | Low (SHOULD) | 7766 §6.2.4 | ⏳ **open** |
+| 126 | A channel that ended while a query waited for its window took every query on it into its deadline | Low (SHOULD) | 7766 §6.2.4 | ✅ fixed |
 
 The Status column was uniform until finding 58, which is the first to land
 **open** — documented here, with its test left red as the tracking signal that
@@ -7378,13 +7377,18 @@ is, answered as it should be.
 The first mutation sweep over `DNSSSHClient` led here. Nothing asked for the
 retry after a write that fails, and the way to make one fail is a full window.
 
-**Repro**, one case red at `e5a50491`:
+**Repro**, one case red at `e5a50491` and passing from `4cd6bd84` on:
 - `DnsOverSshTests.Queries_That_Filled_The_Window_Of_A_Channel_That_Ended_Are_Asked_Again`,
   where the channel ends. The case where its connection is reset is the control.
 
-**The fix**: ⏳ open.
+**The fix**: a channel that closes wakes the writer that waits for its window, as
+the failure of the connection did. The writer finds the channel closed, its write
+fails, and the queries are asked again on the next channel. In
+[`4cd6bd84`](https://github.com/Vanaheimr/Hermod/commit/4cd6bd84), on Hermod master
+from there on. Hermod's `AChannelClosed_ReleasesAWriterWaitingForTheWindow` asks the
+same of the channel itself, closed by either side.
 
-Severity is **Low**.
+Severity was **Low**.
 
 ---
 
