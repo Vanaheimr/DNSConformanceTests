@@ -207,6 +207,137 @@ public class ServerForwardingTests
 
     #endregion
 
+    #region An_Alias_Asked_For_With_Everything_Else_At_Its_Name_Is_Not_Followed()
+
+    /// <summary>
+    /// QTYPE * "matches all RR types" (RFC 1034 §3.7.1), a CNAME among them, so the
+    /// alias is the answer and nothing is asked for at the name it leads to.
+    /// </summary>
+    [Test]
+    [Property("RFC", "1034 §4.3.2")]
+    public async Task An_Alias_Asked_For_With_Everything_Else_At_Its_Name_Is_Not_Followed()
+    {
+
+        await using var upstream  = Resolver();
+        using       var client    = ClientOf(upstream);
+        await using var server    = await Start(client);
+
+        var response = await Ask(server, "alias." + Origin, RawDnsType.ANY);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.RCode,                          Is.Zero);
+            Assert.That(response.Answers.Select(rr => rr.Type),  Is.EqualTo(new[] { RawDnsType.CNAME }));
+            Assert.That(AskedFor(upstream),                      Is.Empty);
+        }
+
+    }
+
+    #endregion
+
+    #region A_Server_Without_A_Zone_Of_Its_Own_Is_No_Authority(RecursionDesired)
+
+    /// <summary>
+    /// RFC 1035 §4.1.1: AA "specifies that the responding name server is an
+    /// authority for the domain name in question section". One that only forwards is
+    /// an authority for none, whether it answers or refuses.
+    /// </summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    [Property("RFC", "1035 §4.1.1")]
+    public async Task A_Server_Without_A_Zone_Of_Its_Own_Is_No_Authority(Boolean RecursionDesired)
+    {
+
+        await using var upstream  = Resolver();
+        using       var client    = ClientOf(upstream);
+        await using var server    = await HermodServerFixture.StartAsync(
+                                              new HermodServerFixtureOptions {
+                                                  Handler = _ => new ForwardingDNSRequestHandler(client)
+                                              }
+                                          );
+
+        var response = await Ask(server, Outside, RecursionDesired: RecursionDesired);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.RCode,          Is.EqualTo(RecursionDesired ? 0 : 5));
+            Assert.That(response.Answers.Count,  Is.EqualTo(RecursionDesired ? 1 : 0));
+            Assert.That(response.AA,             Is.False);
+            Assert.That(response.RA,             Is.True);
+        }
+
+    }
+
+    #endregion
+
+    #region An_Answer_With_The_Name_Servers_Beside_It_Is_No_Referral()
+
+    /// <summary>
+    /// A handler asked first need not be an authority: another forwarder hands on
+    /// what it learned, without AA and with the NS records it was given beside the
+    /// answer. RFC 1034 §4.3.1 has a referral "to name servers which have zones which
+    /// are closer ancestors to the name than the server sending the reply" in place
+    /// of an answer. Beside one, NS records are no reason to ask anybody else.
+    /// </summary>
+    [Test]
+    public async Task An_Answer_With_The_Name_Servers_Beside_It_Is_No_Referral()
+    {
+
+        await using var upstream  = Resolver();
+        using       var client    = ClientOf(upstream);
+        await using var server    = await HermodServerFixture.StartAsync(
+                                              new HermodServerFixtureOptions {
+                                                  Handler = _ => new ForwardingDNSRequestHandler(client, new WithNameServers())
+                                              }
+                                          );
+
+        var response = await Ask(server, "learned.example.");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Answers.Select(rr => rr.Type),      Is.EqualTo(new[] { RawDnsType.A }));
+            Assert.That(response.Answers[0].Rdata,                   Is.EqualTo(RawDnsWriter.IPv4("192.0.2.99")));
+            Assert.That(response.Authorities.Select(rr => rr.Type),  Is.EqualTo(new[] { RawDnsType.NS }));
+            Assert.That(AskedFor(upstream),                          Is.Empty);
+        }
+
+    }
+
+
+    /// <summary>
+    /// A handler that has learned an address, and who the name servers are.
+    /// </summary>
+    private sealed class WithNameServers : IDNSRequestHandler
+    {
+        public Task<DNSResponse?> ProcessDNSRequest(DNSPacket Request, CancellationToken CancellationToken = default)
+        {
+
+            var records = DNSZoneFile.Parse("""
+                                            $TTL 300
+                                            learned.example.  IN  A   192.0.2.99
+                                            example.          IN  NS  ns.example.
+                                            """,
+                                            DomainName.Parse("example.")).ToArray();
+
+            return Task.FromResult<DNSResponse?>(
+                       Request.CreateResponse(
+                           Opcode:               0,
+                           AuthoritativeAnswer:  false,
+                           Truncation:           false,
+                           RecursionDesired:     Request.RecursionDesired,
+                           RecursionAvailable:   true,
+                           ResponseCode:         DNSResponseCodes.NoError,
+                           AnswerRRs:            records.Where(record => record is A),
+                           AuthorityRRs:         records.Where(record => record is NS),
+                           AdditionalRRs:        []
+                       )
+                   );
+
+        }
+    }
+
+    #endregion
+
     #region A_Long_Chain_Of_Aliases_Is_Followed_To_Its_End() / A_Long_Circle_Of_Aliases_Comes_To_An_End()
 
     /// <summary>
@@ -302,9 +433,9 @@ public class ServerForwardingTests
     [TestCase("missing." + Origin, true)]
     [TestCase("alias."   + Origin, true)]
     [TestCase("host."    + Origin, false)]
-    [TestCase(Outside,             true,  Category = TestCategories.KnownIssue)]
-    [TestCase("www.cut." + Origin, true,  Category = TestCategories.KnownIssue)]
-    [TestCase(Outside,             false, Category = TestCategories.KnownIssue)]
+    [TestCase(Outside,             true)]
+    [TestCase("www.cut." + Origin, true)]
+    [TestCase(Outside,             false)]
     [Property("RFC", "7873 §5.2.3")]
     public async Task A_Query_With_A_Cookie_Is_Answered_With_One(String Name, Boolean RecursionDesired)
     {
