@@ -6,7 +6,6 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
-using DNSConformance.Core;
 using DNSConformance.Core.RawDns;
 using DNSConformance.Core.Scripted;
 
@@ -627,7 +626,7 @@ public class DelegatedClientTests
     /// Finding 127: a set of which only a part arrived is not cached as the set. Through a delegate.
     /// </summary>
     [TestCase(false)]
-    [TestCase(true, Category = TestCategories.KnownIssue)]
+    [TestCase(true)]
     [Property("RFC",   "1035 §7.4, 2181 §9")]
     [Property("Paper", "DNS over OCPP §3.2")]
     public async Task A_Truncated_Answer_Through_A_Delegate_Is_Not_Cached(Boolean Truncated)
@@ -651,7 +650,7 @@ public class DelegatedClientTests
     /// Finding 127 over TCP, with nothing of the delegate in it.
     /// </summary>
     [TestCase(false)]
-    [TestCase(true, Category = TestCategories.KnownIssue)]
+    [TestCase(true)]
     [Property("RFC", "1035 §7.4, 2181 §9")]
     public async Task A_Truncated_Answer_Over_Tcp_Is_Not_Cached(Boolean Truncated)
     {
