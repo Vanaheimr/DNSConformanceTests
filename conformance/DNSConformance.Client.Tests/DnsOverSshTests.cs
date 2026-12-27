@@ -7,6 +7,7 @@ using org.GraphDefined.Vanaheimr.Hermod.DNS;
 using org.GraphDefined.Vanaheimr.Hermod.SSH;
 using org.GraphDefined.Vanaheimr.Hermod.SSH.Client;
 
+using DNSConformance.Core;
 using DNSConformance.Core.RawDns;
 using DNSConformance.Core.Scripted;
 
@@ -632,6 +633,353 @@ public class DnsOverSshTests
             Assert.That(server.AuthenticationCount,    Is.EqualTo(1));
 
         });
+
+    }
+
+
+    /// <summary>
+    /// A channel that ended before the query was asked is not one the query was
+    /// asked on: it has both its tries still.
+    /// </summary>
+    [Test]
+    [Property("Paper", "DNS over SSH §3.3, §3.5")]
+    [Property("RFC",   "7766 §6.2.4")]
+    public async Task A_Channel_That_Ended_While_Idle_Costs_The_Next_Query_None_Of_Its_Tries()
+    {
+
+        await using var server = new ScriptedSshServer(async (channel, token) => {
+
+                                     while (await channel.ReadMessageAsync(token) is Byte[] query)
+                                     {
+
+                                         if (channel.Number != 2)
+                                             await channel.WriteMessageAsync(Answer(query), token);
+
+                                         if (channel.Number <= 2)
+                                             await channel.EndAsync(0);
+
+                                     }
+
+                                 });
+
+        await using var client = server.NewClient(Timeout);
+
+        var one = await client.Query(DNSServiceName.Parse("one.example."), TypeA, Timeout);
+
+        await Eventually(() => server.ChannelsEnded == 1, "The end of the first channel");
+        await Task.Delay(TimeSpan.FromMilliseconds(250));
+
+        var two = await client.Query(DNSServiceName.Parse("two.example."), TypeA, Timeout);
+
+        Assert.Multiple(() => {
+
+            Assert.That(AddressesOf(one),              Is.EqualTo(new[] { "192.0.2.1" }));
+            Assert.That(AddressesOf(two),              Is.EqualTo(new[] { "192.0.2.2" }),  "unanswered on the second channel, asked again on the third");
+            Assert.That(server.ChannelsOpened,         Is.EqualTo(3));
+            Assert.That(server.ConnectionCount,        Is.EqualTo(1));
+
+        });
+
+    }
+
+
+    /// <summary>
+    /// The server stops reading, and the queries fill the window of the channel
+    /// (RFC 4254 §5.2) until one of them waits for more. Then the channel ends, or
+    /// its connection does. None of them has been answered, the one that is still
+    /// being written no more than the others.
+    /// </summary>
+    [TestCase(false, Category = TestCategories.KnownIssue)]
+    [TestCase(true)]
+    [Property("Paper", "DNS over SSH §3.3")]
+    [Property("RFC",   "7766 §6.2.4, 4254 §5.2")]
+    public async Task Queries_That_Filled_The_Window_Of_A_Channel_That_Ended_Are_Asked_Again(Boolean Reset)
+    {
+
+        var end = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await using var server = new ScriptedSshServer(async (channel, token) => {
+
+                                     if (channel.Number == 1)
+                                     {
+
+                                         await end.Task.WaitAsync(token);
+
+                                         if (Reset)
+                                             channel.ResetConnection();
+                                         else
+                                             await channel.EndAsync(0);
+
+                                         // What had arrived before the end.
+                                         while (await channel.ReadMessageAsync(token) is not null)
+                                         { }
+
+                                         return;
+
+                                     }
+
+                                     while (await channel.ReadMessageAsync(token) is Byte[] query)
+                                         await channel.WriteMessageAsync(Answer(query), token);
+
+                                 });
+
+        await using var client = server.NewClient(TimeSpan.FromSeconds(10));
+
+        var queries = WindowFilling(client);
+
+        await Task.Delay(TimeSpan.FromSeconds(1));
+
+        var clock = Stopwatch.StartNew();
+        end.SetResult();
+
+        var infos = await Task.WhenAll(queries);
+        clock.Stop();
+
+        Assert.Multiple(() => {
+
+            Assert.That(server.Channels[0].Requests,   Has.Count.LessThan(QueriesPerWindow),
+                        "control: the last query was never whole on the first channel");
+
+            Assert.That(infos.Count(info => AddressesOf(info).SequenceEqual([ "192.0.2.1" ])),
+                                                       Is.EqualTo(QueriesPerWindow),       "every query was answered");
+            Assert.That(clock.Elapsed,                 Is.LessThan(TimeSpan.FromSeconds(5)),  "and none waited for its deadline first");
+            Assert.That(server.ChannelsOpened,         Is.EqualTo(2),                      "on a second channel");
+            Assert.That(server.ConnectionCount,        Is.EqualTo(Reset ? 2 : 1));
+
+        });
+
+    }
+
+
+    /// <summary>
+    /// The bound of asking again holds for a query whose writing failed, too.
+    /// </summary>
+    [Test]
+    [Property("Paper", "DNS over SSH §3.3")]
+    [Property("RFC",   "7766 §6.2.4")]
+    public async Task A_Server_That_Resets_Every_Connection_Under_A_Full_Window_Is_Asked_Twice()
+    {
+
+        await using var server = new ScriptedSshServer(async (channel, token) => {
+                                     await Task.Delay(TimeSpan.FromSeconds(1), token);
+                                     channel.ResetConnection();
+                                 });
+
+        await using var client = server.NewClient(TimeSpan.FromSeconds(10));
+
+        var infos = await Task.WhenAll(WindowFilling(client));
+
+        Assert.Multiple(() => {
+            Assert.That(infos.Any(info => info.IsValid),    Is.False);
+            Assert.That(infos.Any(info => info.IsTimeout),  Is.False,         "the connections ended, no deadline passed");
+            Assert.That(server.ConnectionCount,             Is.EqualTo(2),    "the queries and one retry");
+        });
+
+    }
+
+
+    /// <summary>
+    /// 35 queries of 60 000 octets are more than the 2 MiB a channel of the
+    /// server's takes before it is read from, and 34 are less.
+    /// </summary>
+    private const Int32 QueriesPerWindow = 35;
+
+    private static Task<DNSInfo>[] WindowFilling(DNSSSHClient Client)
+    {
+
+        Client.PaddingBlockSize = 60_000;
+
+        return [.. Enumerable.Range(0, QueriesPerWindow).
+                              Select(_ => Client.Query(DNSServiceName.Parse("one.example."), TypeA, TimeSpan.FromSeconds(10)))];
+
+    }
+
+
+    /// <summary>
+    /// A connection that lasts and gives the client no channel is not asked for
+    /// another one by the same query.
+    /// </summary>
+    [Test]
+    [Property("Paper", "DNS over SSH §3.1, §3.5")]
+    public async Task A_Connection_That_Takes_No_More_Sessions_Is_Asked_For_A_Channel_Once()
+    {
+
+        await using var server = new ScriptedSshServer(Answer);
+        await using var ssh    = await SSHClient.Connect("127.0.0.1", IPPort.Parse((UInt16) server.Port), server.ClientOptions());
+
+        var asked   = 0;
+        var clients = Enumerable.Range(0, 11).
+                                 Select(_ => new DNSSSHClient(_ => { Interlocked.Increment(ref asked); return ValueTask.FromResult(ssh); }, QueryTimeout: Timeout)).
+                                 ToArray();
+
+        try
+        {
+
+            // Ten sessions are what the server gives one connection.
+            foreach (var client in clients[..10])
+                Assert.That(AddressesOf(await client.Query(DNSServiceName.Parse("one.example."), TypeA, Timeout)), Is.EqualTo(new[] { "192.0.2.1" }));
+
+            var askedBefore = asked;
+            var info        = await clients[10].Query(DNSServiceName.Parse("two.example."), TypeA, Timeout);
+
+            Assert.Multiple(() => {
+                Assert.That(info.IsValid,                       Is.False);
+                Assert.That(server.ChannelsOpened,              Is.EqualTo(10),  "control: the eleventh was not served");
+                Assert.That(ssh.Closed.IsCompleted,             Is.False,        "control: the connection lasts");
+                Assert.That(asked - askedBefore,                Is.EqualTo(1),   "the connection was asked for once");
+                Assert.That(clients[10].LastConnectionError,    Is.Not.Null,     "and the client says what came of it");
+            });
+
+        }
+        finally
+        {
+            foreach (var client in clients)
+                await client.DisposeAsync();
+        }
+
+    }
+
+    #endregion
+
+    #region A DSO session is the channel's (sections 3.4 and 3.5)
+
+    /// <summary>The EDNS(0) option code of edns-tcp-keepalive (RFC 7828 §3.1).</summary>
+    private const UInt16 KeepaliveOption = 11;
+
+    private static Boolean CarriesKeepaliveOption(Byte[] Query)
+        => RawDnsReader.Parse(Query).Edns?.Options.Any(option => option.Code == KeepaliveOption) == true;
+
+    /// <summary>The server's word that a session is established, with the given timeouts in milliseconds.</summary>
+    private static Byte[] Granted(Byte[] Request, UInt32 Inactivity = 60_000)
+        => RawDsoMessage.Build(RawDsoMessage.Parse(Request).MessageId,
+                               [ RawDsoTlv.Keepalive(Inactivity, 60_000) ],
+                               QR: true);
+
+    /// <summary>A server that grants every session and answers every query.</summary>
+    private static ScriptedSshServer SessionServer(UInt32 Inactivity = 60_000)
+        => new (message => RawDsoMessage.IsDso(message) ? Granted(message, Inactivity) : Answer(message));
+
+
+    /// <summary>
+    /// RFC 8490 §7.1.2: a client that has sent a DSO message to establish a session
+    /// "MUST NOT send an edns-tcp-keepalive EDNS(0) Option from this point on" - on
+    /// the channel the session is on, and not on the next one.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8490 §7.1.2")]
+    public async Task No_Edns_Tcp_Keepalive_Option_Follows_A_Session_On_Its_Channel()
+    {
+
+        await using var server = SessionServer();
+        await using var client = server.NewClient(Timeout);
+
+        client.EDNSOptions.Add(new EDNSKeepaliveOption());
+
+        await client.Query(DNSServiceName.Parse("one.example."), TypeA, Timeout);
+
+        Assert.That((await client.EstablishDSOAsync().WaitAsync(Timeout)).IsEstablished, Is.True);
+
+        await client.Query(DNSServiceName.Parse("two.example."), TypeA, Timeout);
+
+        await server.Channels[0].EndAsync(0);
+        await Eventually(() => client.DSOSessionState != DSOSessionStates.Established, "The end of the session with its channel");
+
+        var three = await client.Query(DNSServiceName.Parse("three.example."), TypeA, Timeout);
+
+        var queries = server.Requests.Where(message => !RawDsoMessage.IsDso(message)).ToArray();
+
+        Assert.Multiple(() => {
+            Assert.That(AddressesOf(three),                       Is.EqualTo(new[] { "192.0.2.3" }));
+            Assert.That(queries.Select(NameOf),                   Is.EqualTo(new[] { "one.example.", "two.example.", "three.example." }));
+            Assert.That(queries.Select(CarriesKeepaliveOption),   Is.EqualTo(new[] { true, false, true }),
+                        "before the session, on it, and on the channel after it");
+            Assert.That(server.ConnectionCount,                   Is.EqualTo(1));
+        });
+
+    }
+
+
+    /// <summary>
+    /// RFC 8490 §6.4.1: the client "MUST close the connection gracefully" when the
+    /// inactivity timeout elapses. What is closed is the channel.
+    /// </summary>
+    [Test]
+    [Property("RFC",   "8490 §6.4.1")]
+    [Property("Paper", "DNS over SSH §3.5")]
+    public async Task An_Idle_Session_Ends_Its_Channel_And_Not_The_Connection()
+    {
+
+        await using var server = SessionServer(Inactivity: 1_000);
+        await using var client = server.NewClient(Timeout);
+
+        Assert.That((await client.EstablishDSOAsync().WaitAsync(Timeout)).IsEstablished, Is.True);
+        Assert.That(server.ChannelsEnded, Is.Zero, "control: the channel is open");
+
+        await Eventually(() => server.ChannelsEnded == 1, "The end of the idle session's channel");
+
+        var info = await client.Query(DNSServiceName.Parse("one.example."), TypeA, Timeout);
+
+        Assert.Multiple(() => {
+            Assert.That(AddressesOf(info),              Is.EqualTo(new[] { "192.0.2.1" }));
+            Assert.That(client.DSOSessionState,         Is.Not.EqualTo(DSOSessionStates.Established));
+            Assert.That(server.ChannelsOpened,          Is.EqualTo(2));
+            Assert.That(server.ConnectionCount,         Is.EqualTo(1));
+        });
+
+    }
+
+
+    /// <summary>
+    /// RFC 8490 §6.6.1: upon a Retry Delay the client closes the connection, here
+    /// the channel - also where a query is still waiting to be written to it, and
+    /// the close cannot wait for that.
+    /// </summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    [Property("RFC",   "8490 §6.6.1, 4254 §5.2")]
+    [Property("Paper", "DNS over SSH §3.5")]
+    public async Task A_Retry_Delay_Ends_The_Channel_And_Not_The_Connection(Boolean WindowFull)
+    {
+
+        var delay = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await using var server = new ScriptedSshServer(async (channel, token) => {
+
+                                     if (await channel.ReadMessageAsync(token) is Byte[] request)
+                                         await channel.WriteMessageAsync(Granted(request), token);
+
+                                     await delay.Task.WaitAsync(token);
+                                     await channel.WriteMessageAsync(RawDsoMessage.Unidirectional(RawDsoTlv.RetryDelay(60_000)), token);
+
+                                     // Not by reading: that would open the window again.
+                                     while (!channel.Ended)
+                                         await Task.Delay(20, token);
+
+                                 });
+
+        await using var client = server.NewClient(TimeSpan.FromSeconds(10));
+
+        Assert.That((await client.EstablishDSOAsync().WaitAsync(Timeout)).IsEstablished, Is.True);
+
+        var queries = WindowFull ? WindowFilling(client) : [];
+
+        if (WindowFull)
+            await Task.Delay(TimeSpan.FromSeconds(1));
+
+        var clock = Stopwatch.StartNew();
+        delay.SetResult();
+
+        await Eventually(() => server.ChannelsEnded == 1, "The end of the channel");
+        clock.Stop();
+
+        Assert.Multiple(() => {
+            Assert.That(clock.Elapsed,                          Is.LessThan(TimeSpan.FromSeconds(5)));
+            Assert.That(client.DSORetryNotBefore,               Is.Not.Null);
+            Assert.That(client.Connection?.Closed.IsCompleted,  Is.False,       "the SSH connection stays");
+            Assert.That(server.ConnectionCount,                 Is.EqualTo(1));
+        });
+
+        await Task.WhenAll(queries);
 
     }
 
