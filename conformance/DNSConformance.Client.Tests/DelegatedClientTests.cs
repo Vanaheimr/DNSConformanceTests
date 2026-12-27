@@ -717,6 +717,59 @@ public class DelegatedClientTests
 
 
     /// <summary>
+    /// A context that cannot be compared: the caller's own code, called by the sender.
+    /// </summary>
+    private sealed class Incomparable
+    {
+        public override Boolean Equals(Object? Other) => throw new InvalidOperationException("not comparable");
+        public override Int32   GetHashCode()         => 0;
+    }
+
+
+    /// <summary>
+    /// What fails outside of any batch fails what waits, and no more than that.
+    /// </summary>
+    [Test]
+    public async Task A_Sender_That_Failed_Fails_What_Waits_And_The_Next_Query_Has_One_Of_Its_Own()
+    {
+
+        // Whose queries may share a batch is asked of the contexts, and theirs
+        // is code of the caller. Where it throws, no batch is made at all.
+        var carrier = new Carrier(AnswerWithAddress);
+
+        await using var client = new DNSDelegatedClient("lc1", carrier.Send, BatchDelay: Gathering);
+
+        async Task<DNSInfo> ForSomebodyIncomparable(Int32 Host)
+        {
+            DNSDelegatedClient.BatchContext = new Incomparable();
+            return await AskFor(client, Host);
+        }
+
+        var clock    = Stopwatch.StartNew();
+        var failed   = await Task.WhenAll(ForSomebodyIncomparable(1), ForSomebodyIncomparable(2));
+        var waited   = clock.Elapsed;
+
+        Assert.That(carrier.Batches, Is.Empty, "the control: the sender failed before it had a batch");
+
+        var answered = await AskFor(client, 3);
+
+        Assert.Multiple(() => {
+
+            foreach (var answer in failed)
+            {
+                Assert.That(answer.IsValid,    Is.False);
+                Assert.That(answer.IsTimeout,  Is.False);
+            }
+
+            Assert.That(waited,                 Is.LessThan(TimeSpan.FromSeconds(3)), "they are told at once, and not by their deadlines");
+            Assert.That(AddressesOf(answered),  Is.EqualTo(new[] { "192.0.2.3" }));
+
+        });
+
+    }
+
+
+    /// <summary>
     /// The batch is given the time of the query that may wait the longest, and every query keeps its own.
     /// </summary>
     [Test]

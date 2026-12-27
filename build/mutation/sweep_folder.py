@@ -221,6 +221,13 @@ BLOCKS = {
                                       "DnsPushAtTheNameServersTests", "DnsPushServerChoiceTests",
                                       "NameResolutionTests", "SpecialUseNameTests"),
                        wide_bench=()),
+    # A name server asked through another protocol, in batches: measured first at
+    # 4cd6bd84. One class of the Client project builds one, by name and through
+    # DNSServerConfig.Delegated, and no other project does.
+    "delegated-client": dict(root=r"DNS\Client", exclude=(), judge="Client",
+                             only=("DNSDelegatedClient.cs",),
+                             judge_classes=("DelegatedClientTests",),
+                             wide_bench=()),
 
 }
 

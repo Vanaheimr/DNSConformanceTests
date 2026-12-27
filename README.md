@@ -894,6 +894,11 @@ was cached as if it were the whole set (RFC 1035 §7.4). Hermod `80173a87` fixes
 they lose `KnownIssue`. The Client project is 607 ✅ · 0 ❌, and the offline suite
 2663 ✅ · 0 ❌ · 4 skips.
 
+Its first mutation sweep left one gap, and one more case closes it: a sender of
+batches that failed fails what waits, and the next query is sent all the same.
+Hermod had it right. The Client project is 608 ✅ · 0 ❌, and the offline suite 2664 ✅ ·
+0 ❌ · 4 skips (MUTATION.md, *The result: DNS through another protocol*).
+
 The suite has found 127 RFC deviations in Hermod. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.

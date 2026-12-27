@@ -2170,6 +2170,44 @@ SSH_CLIENT_EQUIVALENT = {
 SSH_CLIENT_SUPERSEDED = {}
 
 
+# ---------------------------------------------------------------- delegated-client
+#
+# DNSDelegatedClient.cs, the client that asks a name server through another
+# protocol, in batches. Measured once, at 4cd6bd84.
+
+DELEGATED_CLIENT_KILLED = {}
+
+DELEGATED_CLIENT_EQUIVALENT = {
+
+    "DNS/Client/DNSDelegatedClient.cs": {
+
+        263: "ForceUpdate = false, a parameter default nothing reads - see DNSTLSClient 436",
+        283: "ForceUpdate = false - see DNSTLSClient 436",
+
+        308: "EDNSOptions.Count > 0 ? EDNSOptions : null, with >=: the empty list goes where "
+             "null went - see DNSTLSClient 497",
+
+        386: "`BatchDelay > TimeSpan.Zero`, with >=: a delay of zero is waited for, and "
+             "Task.Delay of zero is over before it is awaited. Where the client was closed "
+             "meanwhile it is cancelled instead, the catch below takes it, and what waits "
+             "fails as it does when the loop is not entered",
+
+        425: "`e is OperationCanceledException || disposed`, with &&: which of two catches "
+             "takes the exception, and the code behind both is the same. The first is silent "
+             "and the second writes an error to the log",
+
+        462: "`timeout < TimeSpan.FromSeconds(1)`, with <=: a timeout of one second is set to "
+             "one second",
+
+        583: "the `false` handed to Serialize as UseCompression - see DNSTLSClient 815",
+
+    },
+
+}
+
+DELEGATED_CLIENT_SUPERSEDED = {}
+
+
 # ---------------------------------------------------------------- dso-client
 #
 # DNSStreamDSO.cs, DSOEstablishment.cs, DNSPushClient.cs, DNSPushDiscovery.cs,
@@ -2554,6 +2592,7 @@ LEDGERS = {
     "push-proxy": (PUSH_PROXY_KILLED, PUSH_PROXY_EQUIVALENT, PUSH_PROXY_SUPERSEDED),
     "forwarding": (FORWARDING_KILLED, FORWARDING_EQUIVALENT, FORWARDING_SUPERSEDED),
     "ssh-client": (SSH_CLIENT_KILLED, SSH_CLIENT_EQUIVALENT, SSH_CLIENT_SUPERSEDED),
+    "delegated-client": (DELEGATED_CLIENT_KILLED, DELEGATED_CLIENT_EQUIVALENT, DELEGATED_CLIENT_SUPERSEDED),
     "dso-client": (DSO_CLIENT_KILLED, DSO_CLIENT_EQUIVALENT, DSO_CLIENT_SUPERSEDED),
 }
 
