@@ -1,0 +1,7 @@
+DNS/Server/DNSBatchResponder.cs	140	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/ForwardingDNSRequestHandler.cs	210	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSBatchResponder.cs	259	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/ForwardingDNSRequestHandler.cs	254	greater-to-ge	SURVIVED-EVERYWHERE		0
+DNS/Server/ForwardingDNSRequestHandler.cs	288	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/ForwardingDNSRequestHandler.cs	379	equality-to-inequality	SURVIVED-EVERYWHERE		1
+DNS/Server/ForwardingDNSRequestHandler.cs	438	less-to-less-or-equal	SURVIVED-EVERYWHERE		0

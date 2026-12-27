@@ -826,6 +826,7 @@ public class DnsOverSshTests
                 Assert.That(server.ChannelsOpened,              Is.EqualTo(10),  "control: the eleventh was not served");
                 Assert.That(ssh.Closed.IsCompleted,             Is.False,        "control: the connection lasts");
                 Assert.That(asked - askedBefore,                Is.EqualTo(1),   "the connection was asked for once");
+                Assert.That(server.SessionsRefused,             Is.EqualTo(1),   "and it was asked for a channel once");
                 Assert.That(clients[10].LastConnectionError,    Is.Not.Null,     "and the client says what came of it");
             });
 
@@ -979,6 +980,70 @@ public class DnsOverSshTests
         });
 
         await Task.WhenAll(queries);
+
+    }
+
+
+    /// <summary>
+    /// A RECONFIRM waits behind the queries that fill the window, and the server ends
+    /// the session with a Retry Delay before its turn comes. There is no session left to
+    /// send it on (RFC 8490 §6.6.1), and the caller is told that it was not sent.
+    /// </summary>
+    [Test]
+    [Property("RFC", "8490 §6.6.1, 8765 §6.5, 4254 §5.2")]
+    public async Task A_Reconfirm_Whose_Session_Ended_While_It_Waited_Is_Not_Sent_And_Not_Said_To_Be()
+    {
+
+        var delay = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var read  = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await using var server = new ScriptedSshServer(async (channel, token) => {
+
+                                     if (await channel.ReadMessageAsync(token) is Byte[] request)
+                                         await channel.WriteMessageAsync(Granted(request), token);
+
+                                     await delay.Task.WaitAsync(token);
+                                     await channel.WriteMessageAsync(RawDsoMessage.Unidirectional(RawDsoTlv.RetryDelay(60_000)), token);
+
+                                     // Only now is the window opened again.
+                                     await read.Task.WaitAsync(token);
+
+                                     while (await channel.ReadMessageAsync(token) is not null)
+                                     { }
+
+                                 });
+
+        await using var client = server.NewClient(TimeSpan.FromSeconds(10));
+        await using var push   = new DNSPushClient(client);
+
+        Assert.That((await client.EstablishDSOAsync().WaitAsync(Timeout)).IsEstablished, Is.True);
+
+        var queries   = WindowFilling(client);
+
+        await Task.Delay(TimeSpan.FromSeconds(1));
+
+        var reconfirm = push.ReconfirmAsync(new A(DomainName.Parse("one.example."), DNSQueryClasses.IN, TimeSpan.FromMinutes(5), IPv4Address.Parse("192.0.2.1")));
+
+        await Task.Delay(TimeSpan.FromMilliseconds(200));
+
+        Assert.That(reconfirm.IsCompleted, Is.False, "control: it waits for the queries before it");
+
+        delay.SetResult();
+        await Eventually(() => client.DSORetryNotBefore is not null, "The Retry Delay's arrival");
+        read.SetResult();
+
+        var sent = await reconfirm.WaitAsync(TimeSpan.FromSeconds(10));
+
+        await Eventually(() => server.ChannelsEnded == 1, "The end of the channel");
+        await Task.WhenAll(queries);
+
+        Assert.Multiple(() => {
+            Assert.That(sent,                                                                  Is.False);
+            Assert.That(server.Requests.Count(message => !RawDsoMessage.IsDso(message)),       Is.GreaterThan(1),  "control: the server read on");
+            Assert.That(server.Requests.Where(RawDsoMessage.IsDso).
+                                        Select(message => RawDsoMessage.Parse(message).PrimaryTlv?.Type),
+                        Is.EqualTo(new UInt16?[] { RawDsoType.Keepalive }));
+        });
 
     }
 

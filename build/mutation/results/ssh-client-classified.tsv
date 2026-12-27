@@ -1,0 +1,58 @@
+# Every mutant of the 'ssh-client' block that survived every project,
+# classified against Hermod b63844fa — the revision the sweep measured.
+# Line numbers move; this file does not.
+# file	line	operator	kind	source	occurrence
+DNS/Client/DNSSSHClient.cs	95	false-to-true	host-only	var read = await input.ReadAsync(Buffer, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	97	greater-to-ge	boundary	if (read == 0 && Buffer.Length > 0)	0
+DNS/Client/DNSSSHClient.cs	98	true-to-false	branch	ended = true;	0
+DNS/Client/DNSSSHClient.cs	113	false-to-true	host-only	await Channel.SendDataAsync(Buffer, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	126	true-to-false	branch	public override Boolean CanRead   => true;	0
+DNS/Client/DNSSSHClient.cs	127	true-to-false	branch	public override Boolean CanWrite  => true;	0
+DNS/Client/DNSSSHClient.cs	128	false-to-true	branch	public override Boolean CanSeek   => false;	0
+DNS/Client/DNSSSHClient.cs	543	false-to-true	host-only	await streamLock.WaitAsync(ending.Token).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	547	false-to-true	host-only	await ChannelAsync(ending.Token).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	595	false-to-true	noise-region	#region Query (DomainName,     ResourceRecordTypes, Timeout = null, RecursionDesired = null, ForceUpdate = false, ...)	0
+DNS/Client/DNSSSHClient.cs	601	false-to-true	branch	Boolean?                             ForceUpdate         = false,	0
+DNS/Client/DNSSSHClient.cs	615	false-to-true	noise-region	#region Query (DNSServiceName, ResourceRecordTypes, Timeout = null, RecursionDesired = null, ForceUpdate = false, ...)	0
+DNS/Client/DNSSSHClient.cs	621	false-to-true	branch	Boolean?                             ForceUpdate         = false,	0
+DNS/Client/DNSSSHClient.cs	651	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	680	greater-to-ge	boundary	options.Length > 0 ? options : null,	0
+DNS/Client/DNSSSHClient.cs	732	false-to-true	host-only	ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	747	false-to-true	host-only	await pipeline.Drained.WaitAsync(deadline.Token).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	748	false-to-true	host-only	await CloseConnectionOf(Volatile.Read(ref connection)).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	751	false-to-true	host-only	var channel  = await ChannelAsync(deadline.Token).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	777	false-to-true	host-only	await CloseConnectionOf(channel.Number).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	798	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	932	false-to-true	host-only	await CloseConnectionOf(current.Number).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	947	false-to-true	host-only	var ssh = await ConnectionAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	953	false-to-true	host-only	channel = await ssh.OpenSubsystem(Subsystem, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	963	false-to-true	host-only	ssh      = await ConnectionAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	964	false-to-true	host-only	channel  = await ssh.OpenSubsystem(Subsystem, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	1007	false-to-true	host-only	next = await connectionOf(CancellationToken).ConfigureAwait(false)	0
+DNS/Client/DNSSSHClient.cs	1018	false-to-true	host-only	try { await current.DisposeAsync().ConfigureAwait(false); } catch { }	0
+DNS/Client/DNSSSHClient.cs	1026	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	1059	false-to-true	branch	message.Serialize(stream, false, []);	0
+DNS/Client/DNSSSHClient.cs	1174	false-to-true	host-only	await current.Channel.CloseAsync(CancellationToken.None).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	1221	false-to-true	host-only	await streamLock.WaitAsync(ending.Token).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	1236	false-to-true	host-only	await pipeline.Drained.WaitAsync(ending.Token).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	1237	false-to-true	host-only	await CloseConnectionOf(Volatile.Read(ref connection)).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	1242	false-to-true	host-only	current = await ChannelAsync(ending.Token).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	1281	false-to-true	host-only	await current.Stream.WriteAsync(framed, ending.Token).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	1315	false-to-true	host-only	if (!await streamLock.WaitAsync(LockWait).ConfigureAwait(false))	0
+DNS/Client/DNSSSHClient.cs	1330	false-to-true	host-only	await CloseConnectionOf(Connection).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	1489	false-to-true	host-only	await lifetime.CancelAsync().ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	1495	false-to-true	host-only	var held = await streamLock.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	1501	false-to-true	host-only	await CloseConnectionOf(current.Number).ConfigureAwait(false);	0
+DNS/Client/DNSSSHClient.cs	1507	false-to-true	host-only	try { await own.DisposeAsync().ConfigureAwait(false); } catch { }	0
+DNS/Client/DNSSSHClient.cs	661	logical-and-to-or	branch	var withoutEDNSKeepalive  = carriesEDNSKeepalive && dso.SuppressesEDNSKeepalive(Volatile.Read(ref connection));	0
+DNS/Client/DNSSSHClient.cs	959	logical-and-to-or	branch	e is not SshSubsystemRefusedException     &&	0
+DNS/Client/DNSSSHClient.cs	1149	logical-and-to-or	branch	return Connection == Volatile.Read(ref connection) && current is not null && current.Number == Connection	0
+DNS/Client/DNSSSHClient.cs	1149	logical-and-to-or	branch	return Connection == Volatile.Read(ref connection) && current is not null && current.Number == Connection	1
+DNS/Client/DNSSSHClient.cs	1263	logical-or-to-and	branch	if (current is null                                    ||	0
+DNS/Client/DNSSSHClient.cs	1264	logical-or-to-and	branch	current.Number != Volatile.Read(ref connection)    ||	0
+DNS/Client/DNSSSHClient.cs	1265	logical-or-to-and	branch	current.Channel.Closed.IsCompleted                 ||	0
+DNS/Client/DNSSSHClient.cs	1274	false-to-true	branch	return (current.Number, false);	0
+DNS/Client/DNSSSHClient.cs	1324	logical-or-to-and	branch	if (current is null || current.Number != Connection)	0
+DNS/Client/DNSSSHClient.cs	1325	true-to-false	branch	return true;	0
+DNS/Client/DNSSSHClient.cs	1328	false-to-true	rejection	return false;	0
+DNS/Client/DNSSSHClient.cs	1332	true-to-false	branch	return true;	0

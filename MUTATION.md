@@ -45,8 +45,10 @@ test project that exercises each:
 | `dso-server` | `DNSStreamSession.cs`, `DNSPushSession.cs` and `DNSDelegatedDSOSession.cs` in `DNS/Server` | Server | 170 | a slice, measured twice, **13 open** |
 | `dso-client` | `DNSStreamDSO.cs`, `DSOEstablishment.cs`, `DNSPushClient.cs`, `DNSPushDiscovery.cs`, `DNSPushWatcher.cs`, `DNSDelegatedDSO.cs` and `DNSSubscribeHold.cs` in `DNS/Client` | Client | 620 | a slice, measured twice, **47 open**, 2 that never finish |
 | `push-proxy` | `DNSPushProxy.cs` and `DNSPushClients.cs` in `DNS/Server` | Server | 41 | a slice, measured once, **closed** |
+| `forwarding` | `ForwardingDNSRequestHandler.cs` and `DNSBatchResponder.cs` in `DNS/Server` | Server | 81 | a slice, measured twice, **1 open** |
+| `ssh-client` | `DNSSSHClient.cs` in `DNS/Client` | Client | 109 | a slice, measured once, **3 open** |
 
-The last nine rows are not blocks. They are the files a fix rewrote after its
+The last eleven rows are not blocks. They are the files a fix rewrote after its
 block had been measured, swept again at the fix's revision with the block's
 judge, and given ledgers of their own: findings 88 and 89 rewrote the SvcParam
 presentation, and finding 87 the TCP and TLS clients' queries. Findings 90 to
@@ -60,8 +62,11 @@ two `specialuse` slices measured the eight files at `3ec1d3ae`, the first sweep
 on .NET 11. DNS Stateful Operations and DNS Push Notifications came after
 every block had been measured, and the three `dso` slices measured them at
 `1cbbfbc2`, `dso-server` and `dso-client` again at `258364b4`, and the push proxy
-as `push-proxy` at `a69263c9`. The counts in the table are each slice's
-latest measurement. See *The result: the push proxy*, *The result: DSO and DNS
+as `push-proxy` at `a69263c9`. The server that forwards and DNS over SSH are
+as new: `forwarding` was measured at `b63844fa` and again at `e5a50491`,
+`ssh-client` at `b63844fa`. The counts in the table are each slice's
+latest measurement. See *The result: a server that forwards, and DNS over
+SSH*, *The result: the push proxy*, *The result: DSO and DNS
 Push*, *The result: the
 special-use names of findings 101 to
 109*, *The result: the presentation readers of findings 98 to
@@ -1114,6 +1119,90 @@ of one watch from taking the entry of the next one for the same name:
 Each was planted on `281ff456`, whose `DNSPushProxy.cs` is the one measured.
 The named case fails with it 3 of 3 times and passes without it 3 of 3 times.
 Hermod had none of these wrong.
+
+## The result: a server that forwards, and DNS over SSH
+
+`ForwardingDNSRequestHandler.cs` answers from its zones and asks further up for
+the rest, and `DNSBatchResponder.cs` answers queries that arrive as messages of
+another protocol. `DNSSSHClient.cs` carries DNS over an SSH channel. None of the
+three had been swept.
+
+| | `forwarding`, `b63844fa` | `forwarding`, `e5a50491` | `ssh-client`, `b63844fa` |
+|---|---:|---:|---:|
+| mutants | 82 | 81 | 109 |
+| not viable | 13 | 13 | 20 |
+| killed by the judge's classes, pass 1 | 35 | 61 | 34 |
+| killed by the whole project, pass 2 | — | 0 | 1 |
+| survived everywhere | 34 | 7 | 54 |
+| host-only (`ConfigureAwait`) | | 4 | 31 |
+| `#region` names | | 0 | 2 |
+| real gaps | | **3** | **21** |
+| killed by a new case and a stricter one, planted by hand | | — | 2 |
+| equivalent | | 2 | 16 |
+| open | | **1** | **3** |
+
+Both sweeps found a defect of Hermod's before they found anything else.
+
+- **Finding 125.** A mutant of the forwarder that always took over the options of
+  the local handler's answer survived, and it was better than the original: that
+  one dropped the DNS Cookie. 36 cases were written, Hermod fixed it, and the
+  slice was measured again. The first measurement is kept in
+  `results/forwarding-b63844fa/`.
+- **Finding 126.** Nothing asked for the retry after a write that fails, and the
+  way to make a write fail is a channel whose window is full. The write never
+  failed, it waited.
+
+### A new case and a stricter one, and what they caught
+
+- **959.** The client asks a connection that lasts for a channel once, also when
+  it is refused one. The case for it counted how often the *connection* was asked
+  for, and the mutant asks the same connection for a second channel. It counts
+  the refused channels now.
+- **1274.** A RECONFIRM waits behind a full window, and the server ends the
+  session with a Retry Delay. The mutant tells the caller that it was sent.
+  `A_Reconfirm_Whose_Session_Ended_While_It_Waited_Is_Not_Sent_And_Not_Said_To_Be`
+  is new. Hermod had it right.
+
+Each was planted by hand on `4cd6bd84`, whose `DNSSSHClient.cs` is the one
+measured. The named case fails with it 3 of 3 times and passes without it 3 of 3
+times.
+
+### The one kill of pass 2, and three that were none
+
+`DNSSSHClient.cs:639` is the guard that sends a query for several types through
+`OneQuestionPerQuery`. With `>=` a query for one type asks itself again, until
+the test host dies of a stack overflow, as `DNSTCPClient.cs:287` does. Pass 1
+came back without a verdict, and pass 2 saw 150 tests where there are 577.
+
+Pass 2 ran in three worktrees side by side, and one of them recorded three kills
+of "1 of 577": lines 615, 1221 and 1328. 615 is a `#region` name and 1221 a
+`ConfigureAwait`, which no test can fail for. Planted again, 615 and 1221 pass the
+whole Client project once and 1328 four times. All three are corrected to
+survived, and `ssh-client-pass2.as-measured.tsv` keeps what was measured. Which
+test had failed was not recorded.
+
+### What is open
+
+- **`ForwardingDNSRequestHandler.cs:254`**: an alias is followed out of the zone
+  and back for 16 rounds, or for 15. No RFC names a number. That a chain of
+  twenty is followed and a circle of twenty ends is pinned.
+- **`DNSSSHClient.cs:1149`** (`&&`, twice): a query looks for its channel's stream
+  in the instant after its write in which another query closes that channel.
+- **`DNSSSHClient.cs:1328`**: something begins on an idle session between its timer
+  and the stream lock.
+
+The last three are races that no test can hold open from outside.
+
+### Eighteen equivalents
+
+Four are ones the other clients have at the same place: the two `ForceUpdate`
+defaults, `UseCompression` and the empty list of EDNS options. Three are what a
+stream says it can do, which nobody asks. Most of the rest are one idea. A channel that
+is gone is noticed at several places, one behind the other, and each mutant takes
+one of them away: the next one gives the same answer. The four callers of
+`WriteDSOAsync` make the same of an exception as of the null it returns, and a
+session whose channel is gone is ended by its reader, whether or not its timer
+noticed first. Each is in `make_closed_folder.py` with its reason.
 
 ## The result: the special-use names of findings 101 to 109
 
