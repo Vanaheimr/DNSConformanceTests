@@ -3,6 +3,7 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
+using DNSConformance.Core;
 using DNSConformance.Core.RawDns;
 
 namespace DNSConformance.Client.Tests;
@@ -23,7 +24,8 @@ public class ServeStaleTests
 
     #region Data
 
-    private const String Name = "host.example.";
+    private const String Name   = "host.example.";
+    private const String Alias  = "www.example.";
 
     private static readonly DNSResourceRecordTypes[] TypeA     = [ DNSResourceRecordTypes.A ];
     private static readonly DNSResourceRecordTypes[] TypeAAAA  = [ DNSResourceRecordTypes.AAAA ];
@@ -80,9 +82,26 @@ public class ServeStaleTests
     private static Func<Byte[], Byte[]> Failure(Int32 Rcode)
         => query => RawDnsResponder.Rcode(query, Rcode);
 
+    /// <summary>"There is no such record", for a second, from a server that is not the zone's own: no AA, but the zone's SOA.</summary>
+    private static Byte[] NoDataFromAResolver(Byte[] Query)
+    {
+        var answer = Denial(0)(Query);
+        answer[2] &= 0xFB;
+        return answer;
+    }
 
-    private static Task<DNSInfo> Ask(DNSClient Client, DNSResourceRecordTypes[]? Types = null)
-        => Client.Query(DomainName.Parse(Name), Types ?? TypeA);
+    private static Boolean IsFor(Byte[] Query, String QName)
+        => String.Equals(RawDnsReader.Parse(Query, RawDnsReaderOptions.Lenient).Questions[0].Name.ToString().TrimEnd('.'),
+                         QName.TrimEnd('.'),
+                         StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>www.example. is an alias of host.example., for a second; what follows it in the answer is up to the test.</summary>
+    private static (String, UInt16, UInt32, Byte[]) TheAlias
+        => (Alias, RawDnsType.CNAME, 1, RawDnsWriter.NameBytes(Name));
+
+
+    private static Task<DNSInfo> Ask(DNSClient Client, DNSResourceRecordTypes[]? Types = null, String QName = Name)
+        => Client.Query(DomainName.Parse(QName), Types ?? TypeA);
 
     private static String[] AddressesOf(DNSInfo Answer)
         => [.. Answer.Answers.OfType<A>().Select(a => a.IPv4Address.ToString()).Order()];
@@ -290,6 +309,197 @@ public class ServeStaleTests
 
         Assert.That(AddressesOf(first),   Is.EqualTo(new[] { "192.0.2.1" }));
         Assert.That(AddressesOf(second),  Is.Empty);
+
+    }
+
+
+    /// <summary>
+    /// "There is no such record" is told from "ask those servers over there" by the SOA record, whoever says it, or by
+    /// the zone's own server saying it.
+    /// </summary>
+    [TestCase("a resolver, with the SOA",         true)]
+    [TestCase("the zone's server, without a SOA", true)]
+    [TestCase("a referral",                       false)]
+    [TestCase("FORMERR",                          false)]
+    [TestCase("NOTIMP",                           false)]
+    [Property("RFC", "8767 §4, 2308 §2.2")]
+    public async Task Which_Answers_Take_An_Address_Back(String Which, Boolean TakesItBack)
+    {
+
+        var server = new NameServer { Answers = Addresses(1, 1) };
+        using var client = server.NewClient();
+
+        await Ask(client);
+        await ItsTimeToLiveIsOver();
+
+        server.Answers = Which switch {
+                             "a resolver, with the SOA"          => NoDataFromAResolver,
+                             "the zone's server, without a SOA"  => query => RawDnsResponder.Build(query, Authoritative),
+                             "a referral"                        => query => RawDnsResponder.Referral(query, "example.", "ns2.example."),
+                             "FORMERR"                           => Failure(1),
+                             _                                   => Failure(4)
+                         };
+        var between = await Ask(client);
+        await ItsTimeToLiveIsOver();
+
+        server.Answers = null;
+        var answer  = await Ask(client);
+
+        Assert.Multiple(() => {
+            Assert.That(between.Answers,      Is.Empty, "nothing stale is served in the place of an answer");
+            Assert.That(AddressesOf(answer),  Is.EqualTo(TakesItBack ? Array.Empty<String>() : [ "192.0.2.1" ]));
+        });
+
+    }
+
+
+    /// <summary>
+    /// Finding 130: the answer to a query for an alias speaks about the name the alias leads to: "the NXDOMAIN refers to" the last
+    /// name of the chain (RFC 2308 §2.1), and the address in it is that name's.
+    /// </summary>
+    [TestCase(false, Category = TestCategories.KnownIssue, TestName = "What_An_Answer_Through_An_Alias_Says_Of_Its_Target_Counts(NXDOMAIN)")]
+    [TestCase(true,  Category = TestCategories.KnownIssue, TestName = "What_An_Answer_Through_An_Alias_Says_Of_Its_Target_Counts(another address)")]
+    [Property("RFC", "8767 §4, 2308 §2.1, 6604 §3")]
+    public async Task What_An_Answer_Through_An_Alias_Says_Of_Its_Target_Counts(Boolean AnotherAddress)
+    {
+
+        var server = new NameServer { Answers = Addresses(1, 1) };
+        using var client = server.NewClient();
+
+        await Ask(client);
+        await ItsTimeToLiveIsOver();
+
+        server.Answers = AnotherAddress
+                             ? query => RawDnsResponder.Build(query, Authoritative,                                 TheAlias, (Name, RawDnsType.A, 1, [192, 0, 2, 2]))
+                             : query => RawDnsResponder.Build(query, (UInt16) (Authoritative | RawDnsFlags.RCode(3)), TheAlias);
+        var alias  = await Ask(client, QName: Alias);
+        await ItsTimeToLiveIsOver();
+
+        server.Answers = null;
+        var answer = await Ask(client);
+
+        Assert.That(alias.ResponseCode,   Is.EqualTo(AnotherAddress ? DNSResponseCodes.NoError : DNSResponseCodes.NameError));
+        Assert.That(AddressesOf(answer),  Does.Not.Contain("192.0.2.1"), "the address the zone took back");
+
+    }
+
+
+    /// <summary>
+    /// Finding 130: the address was kept as it came, behind an alias. It goes when the zone says that there is no such name, asked
+    /// for that name and not for the alias, and when the alias leads elsewhere, though nobody answers there.
+    /// </summary>
+    [TestCase(false, Category = TestCategories.KnownIssue, TestName = "An_Address_Kept_Behind_An_Alias_Goes_When(its name does not exist any more)")]
+    [TestCase(true,  Category = TestCategories.KnownIssue, TestName = "An_Address_Kept_Behind_An_Alias_Goes_When(the alias leads elsewhere)")]
+    [Property("RFC", "8767 §4")]
+    public async Task An_Address_Kept_Behind_An_Alias_Goes_When(Boolean TheAliasLeadsElsewhere)
+    {
+
+        var server = new NameServer { Answers = query => RawDnsResponder.Build(query, Authoritative, TheAlias, (Name, RawDnsType.A, 1, [192, 0, 2, 1])) };
+        using var client = server.NewClient();
+
+        var first   = await Ask(client, QName: Alias);
+        await ItsTimeToLiveIsOver();
+
+        server.Answers = TheAliasLeadsElsewhere
+                             ? query => IsFor(query, Alias)
+                                            ? RawDnsResponder.Build(query, Authoritative, (Alias, RawDnsType.CNAME, 1, RawDnsWriter.NameBytes("elsewhere.example.")))
+                                            : Failure(2)(query)
+                             : Denial(3);
+        var between = await Ask(client, QName: TheAliasLeadsElsewhere ? Alias : Name);
+        await ItsTimeToLiveIsOver();
+
+        server.Answers = null;
+        var answer  = await Ask(client, QName: Alias);
+
+        Assert.Multiple(() => {
+            Assert.That(AddressesOf(first),    Is.EqualTo(new[] { "192.0.2.1" }));
+            Assert.That(AddressesOf(between),  Is.Empty);
+            Assert.That(AddressesOf(answer),   Is.Empty);
+        });
+
+    }
+
+
+    /// <summary>
+    /// Finding 131: an alias that is still answered leads to a name whose server is down. Its address is served stale, and says so.
+    /// </summary>
+    [Test]
+    [Category(TestCategories.KnownIssue)]
+    public async Task A_Stale_Address_Behind_An_Alias_Is_Told_To_Be_Stale()
+    {
+
+        var server = new NameServer { Answers = AliasAnd(Addresses(1, 1)) };
+        using var client = server.NewClient();
+
+        await Ask(client, QName: Alias);
+        await ItsTimeToLiveIsOver();
+        server.Answers = AliasAnd(Failure(2));
+        var stale = await Ask(client, QName: Alias);
+
+        Assert.Multiple(() => {
+            Assert.That(AddressesOf(stale),  Is.EqualTo(new[] { "192.0.2.1" }));
+            Assert.That(stale.IsStale,       Is.True);
+        });
+
+    }
+
+
+    /// <summary>
+    /// Finding 131: the maximum stale timer "defines the length of time after a record expires that it should be retained": serving
+    /// a stale address through an alias in the meantime does not start it again.
+    /// </summary>
+    [Test]
+    [Category(TestCategories.KnownIssue)]
+    [Property("RFC", "8767 §5")]
+    public async Task Serving_A_Stale_Address_Behind_An_Alias_Does_Not_Keep_It_Longer()
+    {
+
+        var server = new NameServer { Answers = AliasAnd(Addresses(1, 1)) };
+        using var client = server.NewClient(TimeSpan.FromSeconds(4));
+
+        // The address expires after one second, and may be served for four more.
+        await Ask(client, QName: Alias);
+        await Task.Delay(TimeSpan.FromSeconds(3.5));
+
+        server.Answers = AliasAnd(Failure(2));
+        var within = await Ask(client, QName: Alias);
+        await Task.Delay(TimeSpan.FromSeconds(2));
+
+        server.Answers = null;
+        var direct = await Ask(client);
+        var beyond = await Ask(client, QName: Alias);
+
+        Assert.Multiple(() => {
+            Assert.That(AddressesOf(within),  Is.EqualTo(new[] { "192.0.2.1" }), "the control: within its time it is served");
+            Assert.That(AddressesOf(direct),  Is.Empty,                          "the control: asked for by its name, it is over");
+            Assert.That(AddressesOf(beyond),  Is.Empty,                          $"and through the alias as well (told to be stale: {beyond.IsStale})");
+        });
+
+    }
+
+    private static Func<Byte[], Byte[]> AliasAnd(Func<Byte[], Byte[]> Target)
+        => query => IsFor(query, Alias)
+                        ? RawDnsResponder.Build(query, Authoritative, TheAlias)
+                        : Target(query);
+
+
+    /// <summary>
+    /// Serving stale is a cache's: a client told to use no cache any more hands out nothing it kept before.
+    /// </summary>
+    [Test]
+    public async Task A_Client_That_Uses_No_Cache_Serves_Nothing_Stale()
+    {
+
+        var server = new NameServer { Answers = Addresses(1, 1) };
+        using var client = server.NewClient();
+
+        await Ask(client);
+        await ItsTimeToLiveIsOver();
+        client.UseCache = false;
+        server.Answers  = null;
+        var answer = await Ask(client);
+
+        Assert.That(answer.Answers, Is.Empty);
 
     }
 
