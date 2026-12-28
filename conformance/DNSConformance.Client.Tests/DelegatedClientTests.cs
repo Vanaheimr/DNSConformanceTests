@@ -6,6 +6,7 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
+using DNSConformance.Core;
 using DNSConformance.Core.RawDns;
 using DNSConformance.Core.Scripted;
 
@@ -806,6 +807,77 @@ public class DelegatedClientTests
             Assert.That(batch.Timeout,          Is.InRange(TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(20)),
                         "the longest of the two, less what it waited already");
         });
+
+    }
+
+
+    /// <summary>
+    /// A query without a time limit waits for its answer, alone and beside one that has a limit.
+    /// </summary>
+    /// <remarks>
+    /// The answer comes after a second and a half. The hasty query's second is over by then.
+    /// </remarks>
+    [TestCase(20,   false, TestName = "A_Query_Waits_For_A_Slow_Answer(20 seconds, alone)")]
+    [TestCase(20,   true,  TestName = "A_Query_Waits_For_A_Slow_Answer(20 seconds, beside a hasty one)")]
+    [TestCase(null, false, Category = TestCategories.KnownIssue, TestName = "A_Query_Waits_For_A_Slow_Answer(no limit, alone)")]
+    [TestCase(null, true,  Category = TestCategories.KnownIssue, TestName = "A_Query_Waits_For_A_Slow_Answer(no limit, beside a hasty one)")]
+    [Property("Paper", "DNS over OCPP §3.4")]
+    public async Task A_Query_Waits_For_A_Slow_Answer(Int32? Seconds, Boolean BesideAHastyOne)
+    {
+
+        var carrier = new Carrier(async batch => {
+                                      await Task.Delay(TimeSpan.FromSeconds(1.5));
+                                      return [.. batch.Queries.Select(AnswerWithAddress)];
+                                  });
+
+        await using var client = new DNSDelegatedClient("lc1", carrier.Send, BatchDelay: Gathering);
+
+        var hasty    = BesideAHastyOne
+                           ? AskFor(client, 1, TimeSpan.FromSeconds(1))
+                           : null;
+        var answer   = await AskFor(client, 2, Seconds is { } limit
+                                                   ? TimeSpan.FromSeconds(limit)
+                                                   : System.Threading.Timeout.InfiniteTimeSpan);
+
+        if (hasty is not null)
+            Assert.That((await hasty).IsTimeout,  Is.True, "the query with a second to wait has run out of it");
+
+        Assert.Multiple(() => {
+            Assert.That(answer.IsTimeout,         Is.False);
+            Assert.That(AddressesOf(answer),      Is.EqualTo(new[] { "192.0.2.2" }));
+            Assert.That(carrier.Batches,          Has.Count.EqualTo(1));
+        });
+
+    }
+
+
+    /// <summary>
+    /// Nothing but its caller ends the wait of a query without a time limit, and then it holds up no other.
+    /// </summary>
+    [Test]
+    [Property("Paper", "DNS over OCPP §3.4")]
+    public async Task A_Cancelled_Query_Without_A_Time_Limit_Holds_Up_No_Other()
+    {
+
+        // The first batch is never answered, and its token not heeded.
+        var carrier = new Carrier(async batch => {
+                                      if (batch.Names[0] == "host1.example")
+                                          await Task.Delay(System.Threading.Timeout.Infinite, CancellationToken.None);
+                                      return [.. batch.Queries.Select(AnswerWithAddress)];
+                                  });
+
+        await using var client  = new DNSDelegatedClient("lc1", carrier.Send);
+        using var       gone    = new CancellationTokenSource();
+
+        var first     = AskFor(client, 1, System.Threading.Timeout.InfiniteTimeSpan, gone.Token);
+        await carrier.HasBatches(1);
+        gone.Cancel();
+
+        Assert.That((await first).IsValid, Is.False);
+
+        var second    = await AskFor(client, 2, TimeSpan.FromSeconds(10));
+
+        Assert.That(AddressesOf(second), Is.EqualTo(new[] { "192.0.2.2" }));
 
     }
 
