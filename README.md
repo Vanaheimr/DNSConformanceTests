@@ -899,6 +899,11 @@ batches that failed fails what waits, and the next query is sent all the same.
 Hermod had it right. The Client project is 608 ✅ · 0 ❌, and the offline suite 2664 ✅ ·
 0 ❌ · 4 skips (MUTATION.md, *The result: DNS through another protocol*).
 
+A query without a time limit is another matter: that client gives it a second and then
+calls it timed out. No RFC gives a client's query a time, so it has no finding number;
+two trackers carry `KnownIssue` until Hermod waits. Three more cases are green, and with
+them the Client project is 611 ✅ · 0 ❌ and the offline suite 2667 ✅ · 0 ❌ · 4 skips.
+
 The suite has found 127 RFC deviations in Hermod. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.
