@@ -1,10 +1,10 @@
 # Conformance Findings — Hermod DNS
 
-What this suite caught. One hundred and twenty-seven RFC deviations in the Hermod DNS
+What this suite caught. One hundred and twenty-nine RFC deviations in the Hermod DNS
 stack, each with chapter and verse, the mechanism, the fix, and the test that now
 pins it.
 
-Every one of them is fixed and every one is defended by a test — so this reads
+All but the last two are fixed and every one is defended by a test — so this reads
 as a record, not a backlog. It stays because the tests do not explain
 themselves: several of them look arbitrary until you know which bug they were
 shaped to catch, and that reasoning lives here.
@@ -144,6 +144,8 @@ what is queued, what is out of scope — are not here at all; they live in
 | 125 | A forwarding server left the DNS Cookie out of the answers it had from further up | Medium | 7873 §5.2.3, §5.2.5 | ✅ fixed |
 | 126 | A channel that ended while a query waited for its window took every query on it into its deadline | Low (SHOULD) | 7766 §6.2.4 | ✅ fixed |
 | 127 | A truncated answer was cached as if it were the whole RRset | Low (SHOULD) | 1035 §7.4, 2181 §9 | ✅ fixed |
+| 128 | An address the zone had taken back was served stale once its server was down | Medium (MUST), only with `ServeStale` | 8767 §4 | ⏳ open |
+| 129 | Truncated answers, and records with a TTL of zero, were kept for serving stale | Low (SHOULD), only with `ServeStale` | 1035 §3.2.1, §7.4, 8767 §4 | ⏳ open |
 
 The Status column was uniform until finding 58, which is the first to land
 **open** — documented here, with its test left red as the tracking signal that
@@ -7436,6 +7438,68 @@ there on. Hermod's `Caches_No_Truncated_Answer` and
 `Keeps_No_Truncated_Answer_As_A_NODATA` ask for the two halves apart.
 
 Severity was **Low**.
+
+---
+
+## 128 — An address the zone had taken back was served stale once its server was down
+
+*RFC 8767 §4*:
+
+> Answers from authoritative servers that have a DNS response code of
+> either 0 (NoError) or 3 (NXDomain) and the Authoritative Answer (AA)
+> bit set MUST be considered to have refreshed the data at the
+> resolver.
+
+With `DNSClient.ServeStale` set, Hermod keeps the last good answer to every query
+beside its cache, and hands it out when no name server answers. Only another answer
+with records in it takes its place. An NXDOMAIN does not, and neither does a NODATA:
+once those have expired from the cache themselves and the server is down, the client
+goes back to the address from before.
+
+**What it costs.** A name that was deleted comes back, with the address it had, for as
+long as `ServeStale` allows. A zone deletes a name because the address belongs to
+somebody else by now, or because nobody is to go there any more. §6 of the RFC looks
+at the case and leaves no doubt: an NXDOMAIN "might well be an error", but "there is no
+effective way to distinguish operator intent for legitimate cases versus error cases".
+`ServeStale` is off by default.
+
+An NXDOMAIN is for the name, whatever type was asked for (*RFC 2308 §5*), so one that
+answered a query for AAAA takes the A record back as well.
+
+**Repro**, three cases of `ServeStaleTests.What_The_Server_Took_Back_Is_Not_Served` red
+at `80173a87`: NXDOMAIN, NODATA, and NXDOMAIN to another type. The control is a
+SERVFAIL in the same place, which "SHOULD be considered a failure to refresh the data
+and therefore leave any previous state intact", and does.
+
+**The fix**: ⏳ open.
+
+Severity is **Medium** where stale answers are served at all.
+
+---
+
+## 129 — Truncated answers, and records with a TTL of zero, were kept for serving stale
+
+The two things a cache should not hold. *RFC 1035 §7.4*: "When a response is truncated,
+and a resolver doesn't know whether it has a complete set, it should not cache a possibly
+partial set of RRs." *RFC 1035 §3.2.1*, which *RFC 8767 §4* repeats where it amends the
+definition of the TTL: "Zero values are interpreted to mean that the RR can only be used
+for the transaction in progress, and should not be cached."
+
+Hermod's cache holds neither, the first since finding 127. What it keeps for serving
+stale it keeps beside the cache, and there it looks at neither TC nor a TTL of zero. A
+part of a set even takes the place of the whole set that was kept before it.
+
+**What it costs.** While the server is down, the client is given a part of the
+addresses, or a record its owner had said was good for one use. The stale answer to a
+truncated one still says that it is truncated.
+
+**Repro**, three cases red at `80173a87`:
+- `ServeStaleTests.A_Truncated_Answer_Is_Not_Kept`, after a whole answer and without one
+- `ServeStaleTests.An_Answer_With_A_Time_To_Live_Of_Zero_Is_Not_Kept`
+
+**The fix**: ⏳ open.
+
+Severity is **Low**.
 
 ---
 
