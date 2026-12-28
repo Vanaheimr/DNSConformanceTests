@@ -9,8 +9,9 @@ and against real implementations: ISC BIND, Knot DNS, NLnet Labs ldns, native
 DNS-SD implementations and the public resolvers.
 
 Hermod and Styx are consumed as git submodules under `libs/`, so the suite can
-be pointed at any Hermod revision and acts as an unbiased referee. A third one,
-MetrologicalCBOR.NET, is there because Styx looks for it beside itself.
+be pointed at any Hermod revision and acts as an unbiased referee. Two more are
+there because their neighbours look for them beside themselves:
+MetrologicalCBOR.NET for Styx, and TOTP.NET for Hermod.
 
 - **[RFC coverage](#rfc-coverage)** — what is asserted, what is queued, what is
   out of scope and why
@@ -901,18 +902,21 @@ Hermod had it right. The Client project is 608 ✅ · 0 ❌, and the offline sui
 
 A query without a time limit is another matter: that client gives it a second and then
 calls it timed out. No RFC gives a client's query a time, so it has no finding number;
-two trackers carry `KnownIssue` until Hermod waits. Three more cases are green, and with
-them the Client project is 611 ✅ · 0 ❌ and the offline suite 2667 ✅ · 0 ❌ · 4 skips.
+two trackers carried `KnownIssue` until Hermod `eb5302de` waited.
 
 `DNSClient.ServeStale` hands out what it last knew while no name server answers
-(RFC 8767), and had no test here either. It has 13 cases now, and six are red. An
-address the zone took back with an NXDOMAIN or a NODATA is served again once the
-server is down, which is finding 128. A part of a truncated set and a record with a TTL
-of zero are kept although no cache may hold them, which is finding 129. All six carry
-`KnownIssue`; the Client project is 618 ✅ without them, and the offline suite 2674 ✅ ·
-0 ❌ · 4 skips.
+(RFC 8767), and had no test here either. It has 13 cases now, and six were red. An
+address the zone took back with an NXDOMAIN or a NODATA was served again once the
+server was down, which was finding 128. A part of a truncated set and a record with a
+TTL of zero were kept although no cache may hold them, which was finding 129. Hermod
+`3cccbb05` fixes both, and they lose `KnownIssue`. The Client project is 626 ✅ · 0 ❌, and
+the offline suite 2682 ✅ · 0 ❌ · 4 skips.
 
-The suite has found 129 RFC deviations in Hermod. All but the last two are fixed.
+That Hermod no longer carries the core of its one-time passwords; it expects TOTP.NET as
+a sibling. `libs/TOTP.NET` is now a submodule of this repository, and `libs/Styx` is at
+`912fe0bb`. An existing clone needs `git submodule update --init --recursive` once more.
+
+The suite has found 129 RFC deviations in Hermod. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.
 

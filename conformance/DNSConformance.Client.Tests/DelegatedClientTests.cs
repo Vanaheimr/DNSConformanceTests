@@ -6,7 +6,6 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
-using DNSConformance.Core;
 using DNSConformance.Core.RawDns;
 using DNSConformance.Core.Scripted;
 
@@ -819,8 +818,8 @@ public class DelegatedClientTests
     /// </remarks>
     [TestCase(20,   false, TestName = "A_Query_Waits_For_A_Slow_Answer(20 seconds, alone)")]
     [TestCase(20,   true,  TestName = "A_Query_Waits_For_A_Slow_Answer(20 seconds, beside a hasty one)")]
-    [TestCase(null, false, Category = TestCategories.KnownIssue, TestName = "A_Query_Waits_For_A_Slow_Answer(no limit, alone)")]
-    [TestCase(null, true,  Category = TestCategories.KnownIssue, TestName = "A_Query_Waits_For_A_Slow_Answer(no limit, beside a hasty one)")]
+    [TestCase(null, false, TestName = "A_Query_Waits_For_A_Slow_Answer(no limit, alone)")]
+    [TestCase(null, true,  TestName = "A_Query_Waits_For_A_Slow_Answer(no limit, beside a hasty one)")]
     [Property("Paper", "DNS over OCPP §3.4")]
     public async Task A_Query_Waits_For_A_Slow_Answer(Int32? Seconds, Boolean BesideAHastyOne)
     {

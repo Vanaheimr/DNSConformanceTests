@@ -3,7 +3,6 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
-using DNSConformance.Core;
 using DNSConformance.Core.RawDns;
 
 namespace DNSConformance.Client.Tests;
@@ -199,9 +198,9 @@ public class ServeStaleTests
     /// address it took back is not served again. A SERVFAIL in the same place took nothing back.
     /// </summary>
     [TestCase(2, false, TestName = "What_Was_Served_Before_A(SERVFAIL)_Is_Still_Kept")]
-    [TestCase(3, false, Category = TestCategories.KnownIssue, TestName = "What_Was_Served_Before_A(NXDOMAIN)_Is_Gone")]
-    [TestCase(0, false, Category = TestCategories.KnownIssue, TestName = "What_Was_Served_Before_A(NODATA)_Is_Gone")]
-    [TestCase(3, true,  Category = TestCategories.KnownIssue, TestName = "What_Was_Served_Before_A(NXDOMAIN to another type)_Is_Gone")]
+    [TestCase(3, false, TestName = "What_Was_Served_Before_A(NXDOMAIN)_Is_Gone")]
+    [TestCase(0, false, TestName = "What_Was_Served_Before_A(NODATA)_Is_Gone")]
+    [TestCase(3, true,  TestName = "What_Was_Served_Before_A(NXDOMAIN to another type)_Is_Gone")]
     [Property("RFC", "8767 §4")]
     public async Task What_The_Server_Took_Back_Is_Not_Served(Int32 Rcode, Boolean AskingForAnotherType)
     {
@@ -240,8 +239,8 @@ public class ServeStaleTests
     /// <remarks>
     /// Whether the whole set stays is not asked: no RFC says what a truncated answer does to it.
     /// </remarks>
-    [TestCase(true,  Category = TestCategories.KnownIssue)]
-    [TestCase(false, Category = TestCategories.KnownIssue)]
+    [TestCase(true)]
+    [TestCase(false)]
     [Property("RFC", "1035 §7.4, 2181 §9")]
     public async Task A_Truncated_Answer_Is_Not_Kept(Boolean AfterAWholeOne)
     {
@@ -278,7 +277,6 @@ public class ServeStaleTests
     /// progress, and should not be cached."
     /// </summary>
     [Test]
-    [Category(TestCategories.KnownIssue)]
     [Property("RFC", "8767 §4, 1035 §3.2.1")]
     public async Task An_Answer_With_A_Time_To_Live_Of_Zero_Is_Not_Kept()
     {
