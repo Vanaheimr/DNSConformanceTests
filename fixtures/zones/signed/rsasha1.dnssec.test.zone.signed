@@ -1,4 +1,4 @@
-; File written on Wed Dec  9 19:35:43 2026
+; File written on Mon Dec 28 14:36:50 2026
 ; dnssec-signzone version 9.20.30-1~deb13u1-Debian
 rsasha1.dnssec.test.	3600	IN SOA	ns1.rsasha1.dnssec.test. hostmaster.rsasha1.dnssec.test. (
 					2026072502 ; serial
@@ -8,206 +8,206 @@ rsasha1.dnssec.test.	3600	IN SOA	ns1.rsasha1.dnssec.test. hostmaster.rsasha1.dns
 					3600       ; minimum (1 hour)
 					)
 			3600	RRSIG	SOA 5 3 3600 (
-					20270108173543 20261209173543 21606 rsasha1.dnssec.test.
-					fz5BUDwp4RGyVewXOuyd2MdIYbTaHlKj31Ld
-					LIQlUAfkMQh7fglnSZatFKRJFeHyOp3ozI7i
-					GNH/Y/VMDS/L1oA9ubJ5jIKl4NKJYMLuJgQf
-					VFtwGoSzdkP9XuRJb7XMkRvr8jQ05GiWtqes
-					lCJ2hsu4w8zrIWd+pnbVJprDI/iBHUq7A3nB
-					TkbARtck/ABv9xw5FXZRUxG1bm2DR2f9uKq3
-					Eah1vs8ORZq1ELxTxSZZ2RJYWnC2MrTY20Ss
-					6+XeHYiUlqEngw8RH0VHsGgdDW1RbexIobr3
-					5/iezckzh90KUM26v2/pSiCTEcefO7B1QBMA
-					xr/dZWULWYCEo+H+Lw== )
+					20270127123650 20261228123650 6091 rsasha1.dnssec.test.
+					gpEvdiToC+URE7BOuI2qq5lWRFlS55QTRHJk
+					OyVVI2B1hmtnRwcykE0aki0b49rhf0aaql9z
+					fiwiM6XflFD5FHbmzoz/YTq3RmV+r7dEO7tf
+					UyYAdKNz8bhb8gLjoZ/tYl+fkEBh3h2LNNSM
+					NKLal1CQs+3yEBZIJJ2o44m59DzVoGCjpP7W
+					RVYs4thWP7YcjVtJMzO/2j8GfgtRvY3comIC
+					6RXDU0EvBZM5IU/eArBNXPoslsdhUvu0S+nr
+					HI3bbkQVqZD/VlLp0VjtsQNp2BnUAIgZBTOT
+					A+CDJr0GgTlrOR+9NbbQVfk9+ULdKoX82pRL
+					VyPdlEJBkn8echCeHg== )
 			3600	NS	ns1.rsasha1.dnssec.test.
 			3600	RRSIG	NS 5 3 3600 (
-					20270108173543 20261209173543 21606 rsasha1.dnssec.test.
-					eW0auG/5AVtpou8Yzzo0eRg9J1B0lpb3oSYy
-					VCFGD8ucWcxTZtyALxeSRCoEgXvdGTMDxpFr
-					UlLyCuX/n6K13/w0C0Ss2ckU8MTZdwF4otKp
-					ZVMFqafbcJbdx9L9enZ2Yeoh0DUOtoLiQEmH
-					LtYUvrpDUlECmmJ4ETnkFr7zfkioBX3V883I
-					1odvI0kFnFgXfaLL3U8rXpzOdTWay1KzVrl2
-					Ojw1Xod1BOTFOzHn7otmoqeRoX9cKSft0Df8
-					7kEGIdyfH0G18pO+wzlP6RyOi39W53JRG06B
-					zrAAJQlQwncGaSBiGmO5E05HrvaLmPC8sxr2
-					a8No/mZXsJ10ol3img== )
+					20270127123650 20261228123650 6091 rsasha1.dnssec.test.
+					GTFbU79U1jdcMKEFC0SkGTptOcSc+dYT9QpL
+					A/VVoGF9EcnykunqmcmGNdYRgWM4ztsbpgcM
+					WapH4nYYhpnUjC4lwQnpeUjarFW9xxnNJ1m0
+					Geme6XBFHuFg1RMU3SgzTZKYMagOwcjTyFMw
+					4/Q3PVffekrMnwyjhhRU/Ea7UUl5f6j2lX2f
+					v1tjFfPhp/PT09w09xH4nhrs07f7DoXlHb+y
+					MU/6pi6yhV6345MOmcdoI+2LRyb9RLRJKXqE
+					KXzOEokL+NUZhHAKY/hKdG53/mZjHOJayddT
+					EF4eg9FJbWmvs9lAXabZIvMXPgCZ17FfgC9W
+					yy0xtkLOo/PHnujOAg== )
 			3600	NSEC	a.rsasha1.dnssec.test. NS SOA RRSIG NSEC DNSKEY
 			3600	RRSIG	NSEC 5 3 3600 (
-					20270108173543 20261209173543 21606 rsasha1.dnssec.test.
-					Xm35SqmF4EFIF+lFFCia0sqm0rq4BFZAgMJX
-					s++5UU9+ZgUx0vubpYLKwKLSypj3N/D3HANr
-					MQJUHshxhYslvp+bo4Bl4Am5u3BCotbhJb6Y
-					Tz/I1ZrkcmUVWGWefBBEkkAy6nd5Hj7DbsQB
-					D9PE18DtMYQ3DjadcXcnez0BszvtIxT0AAZ3
-					8AVXdkVFpyrXfle0OXzvtQDgbMuN7Ercufum
-					JlCRDu5GbjQmssxSpoVgz0wyXFLKxusuZfJm
-					auT7bWxUNnJP/qvBG0TBIc3LQoV2DSt1RiYd
-					RQJP0R+vTGSapBXBIODzweCFn0c/vfJtfS0D
-					jWwY5LdtwkKtKcclFw== )
+					20270127123650 20261228123650 6091 rsasha1.dnssec.test.
+					yEs5dCjXUppb+5H3ZcF74qVtH3Lpo3VRdROr
+					ZOwktbwdjC96n4ZkTOv4cmgNQrWfOYlyl4ZS
+					G5DelXv5ixfHWOUElf7Kvy+WONVACmurKzSl
+					2ScLZWqp+23RUOQYCZuqnV8vXSdZwLbfgcOU
+					t1FEBkfHib/VxkTl1WlVaj/VxjeDd8RxCDK0
+					IXSRFnxm8LfLHFJXRklzDBTDA30G/sAMGsQA
+					/8QNr3DocQnJuuIZk4NF8C6cUBquNo7fLnqb
+					dqwN0z2hQtMBTSURdRCBz4lftBZudTjc3jrg
+					Q0uFTYQTYIXQbqdkhV5Y6qj0ePjSbkAvfFwW
+					4a33eMPqRvI26cQn3A== )
 			3600	DNSKEY	256 3 5 (
-					AwEAAdmI69wFneP/54Ss4eukExdHrCFyzfEQ
-					dzoNBR0WTFQ9icOcbcK1o8kOUXGmNI97cOtr
-					mnpWGPoIDIqLK9AzFeYDlt3PEHpnWpkZvrAo
-					ItQmcpf5wimsJ8EJ2Z3hisyN19Qh+376m7GL
-					wsNorIvh1sCrBT/PrlDeA65Q2iHkAd7RNsN1
-					MJLj4M//0MVY11wkJjN97v6MnTK9y94jUuJO
-					kE7P/yAL4yzS0FMd4To6fMvXgrpVBW0E+F2C
-					XLVKdmtbfuUUe9FOzMFvhqywenTygOe1SVm5
-					T8liMRtTqNwL2h3f4ADSoPJtyq90F5+Zf0kS
-					Zs7/aLZSTx4HGalNIqFvs+0=
-					) ; ZSK; alg = RSASHA1 ; key id = 21606
+					AwEAAcuZnutNwzzSSv4z/UwO10vduiAQn0yV
+					YMfpgUIyqDX082x+yk1YQbCJ0d/KvCqqO5Eg
+					foF+PCZHgWXS6r3LF7qeziktCOFtZaRNG/jc
+					XgdKQOXgOtTpfhvixjDM2NeEmpn2uUPvMSnO
+					FHgLaH/zu4B5mcJttfVIk5bpwQaK8xyF2gew
+					2gB+5Bd2XsU+rQ35yOHAazuFaEW/axFe3f1K
+					vu5dOcbk6hB2gj3NxyJ5hNnHtfryvm5ImI+D
+					BKmXs6IBuf+pkPhXXiXTp3KsELpwxCl0rCh+
+					plSmANBHB5Qg4Jg9RRBxpazUn59yxeTroyHv
+					Ns+xh+t1yD2mSvz6y5M0kpc=
+					) ; ZSK; alg = RSASHA1 ; key id = 6091
 			3600	DNSKEY	257 3 5 (
-					AwEAAcN/oYzQd+66gj+cI5OiK6Vw00PFjDQA
-					5PQgqyUtGjGDY5UCDoqHDiIMd+K+KA+fIS00
-					PgKNGiD9QbGSEOUtMr3aVdkXanJrmGDx4s7Q
-					1TQ4UqK5X4GCf2mRCAnrnDtnj1mrfMZ7pqLd
-					/6ZnuQ0KoE5NMUjChDR1Y84cMf5/ta0V4A3a
-					bomWRF9TAZqjS4LkPdrBoztwPRHNPlc2mZDb
-					lV65iL72wpwJTVXGZCu2hlCpg0QvFHEHSau0
-					ot2XA4ADstiUzZoqGzb0PwtUaqxGJls2CWM3
-					zgmQ0N8EklsJ1pyLRzx2k79OZwf54bCruldv
-					8Z3ZINs8tEpOBwAeIYRMEyk=
-					) ; KSK; alg = RSASHA1 ; key id = 52181
+					AwEAAZk2/iB9UrHFNb6rl/G+v2KxqOlK/K8i
+					c9jMVkA3HkAayQrEsipat+5UoEPrPzIF+uQA
+					5zbOoHxuRcU5mazXHuVYAADp8omTfvaX0loL
+					zqqaueRhthgmjFeObxqT8ao4WNZXAQWNZT7X
+					qghh7zdNATfS3v738t0+z8PMU08vTWA9MF7c
+					X3/bZXRetNYx1j29UkPURZNvS2I0c+vJozMt
+					/dsCnWmteuHiwtYe1sk2j5eWn37/qHZIcCo0
+					GaPotqEEfnhTK5g+wpjsiyyC4p0+HF8SSBfs
+					sZ/vQCovg2AeB7tgErSumPmOWMWyFQBeE5U0
+					zfbDoNAbmiQzuZql0bdsyNc=
+					) ; KSK; alg = RSASHA1 ; key id = 12212
 			3600	RRSIG	DNSKEY 5 3 3600 (
-					20270108173543 20261209173543 52181 rsasha1.dnssec.test.
-					C+2g1s0iy1t2c1uy04879EC+u7EjoS/BKLth
-					QOpOi9SdOweU54BeBAyEfbE6SfRnqHE8GBsy
-					wY0r7WuY62LlE7kd0fItH2GnLl+obQ85CeBo
-					QxzKy5FmxcbuPuMqWuDoDvpS7yo8pbNH8A3+
-					RTmhcdLF6PdNdITUwt/aZKR+jPlJEzSj+mz7
-					t3xi/K4bAB9zHohebrWzLVPDD3b9fHCqlzOf
-					bFC2bl553b8Nn+xhWVJB+ei/aT78viuRGSJC
-					DSJ3H9aSFvmnrjDsLF86ekZO7yS9ogBkLkid
-					cnxqYWJEGHhB8ouzuqHM8qzYEeGjSVCBHJFH
-					ra/KrQdfAaotjG7RYw== )
+					20270127123650 20261228123650 12212 rsasha1.dnssec.test.
+					KqnpImQiL5j3pbcWgAO06GoCHBfUAsDkL+bR
+					qoe0Nh9JVCi2o4RIiyZCVuFaZyDtSHZhHgN4
+					OSRXutfut//JaD68JOMd/rbI4Y1/UjY13qk3
+					l5JOqWQ6xwYFsxS3hcGaVE2SPgH1rMhQAKaH
+					jgOm5+IJAzqps5NiQpH3vPEg8wIPkv9WhvQw
+					Es/NGf1YWfJJj/h3UGxsF5qBiPYTUTwOgOK8
+					qJg4QhCMQr0N56hkQqgwGTKUT+D53jCbIR62
+					vxKH9W6lPUavabCYlAlvm8TAXX0D4Ga3jDKr
+					2+Zb8nGECX4Ms1fKNDTClg/+9yLti1+LrPAf
+					y1sQwl5NeRxWLYcing== )
 a.rsasha1.dnssec.test.	3600	IN A	192.0.2.13
 			3600	RRSIG	A 5 4 3600 (
-					20270108173543 20261209173543 21606 rsasha1.dnssec.test.
-					07RE9a+WlUDSqHfkGOG9Stc2DBRxCI/EAEwE
-					t+c0TulPSj3uhIYnpuPmr9yx3K6qmP6HrvM5
-					Keby+eTbMnQKUhPioB4+fWk9ieNhVxNL228s
-					OLOa2etd3bofQ0STgi7gaXv/Nex7WlhPtttg
-					9LyzJJ33vU1y0uoVlaofUheaimPW5X9aNZER
-					68km29C0PMyZgHSC4irabtgaVMBAvipwAjKO
-					RmgDRsEeKplUC+YRDn66Rvjw3YwrazOjfNbj
-					u6qwHf8SWHORjm2SfxmktoJTWEokjRhQ+Bt/
-					vhnIeFxbhL6qQWPyMwqY3p0Hq5vmerxRdDhA
-					3IKmYYAA+Y6/PQwIjw== )
+					20270127123650 20261228123650 6091 rsasha1.dnssec.test.
+					RkkHBn8uVb4WEIkSAJDXJYpWezkcbFPiAjDb
+					PYcI/sN3Mk3BALSVKAl0UK6Ny8E/uruahGpe
+					n6usDnoTJPfcbjSvyVd9AMhvAUezRekjFoBG
+					EsTX3KrDn7+pi3+AItnt29kA89bLMvgcje1Z
+					KUioakJ0E5qPutAA/Eq7eoETclQUWFA8bLKu
+					bFhXs9uD+cfDQaOtpDGpKure7ovgoGljPklb
+					YSJHZe4+NJrRKvLKlcfGtQN0qvgkSUjm5uc/
+					P+/Sga/jcjnQ7Mm3Clxya9hWNlWFcVCAYb6t
+					Q1+vdGt75vYt5M1MQ4tKs0KU4vdsxQQb1mST
+					khBigDekc1YTjNOwLQ== )
 			3600	NSEC	aaaa.rsasha1.dnssec.test. A RRSIG NSEC
 			3600	RRSIG	NSEC 5 4 3600 (
-					20270108173543 20261209173543 21606 rsasha1.dnssec.test.
-					tX/pM1CmpN8IlRdojeNg+O03MJIFV60BqvqU
-					NorFjNdsEHh3Kxu3f1NUbX5NMJviBRUh8eE6
-					c43WYw8zxFj7isNatUC9zrXEJJqdhppRM+l5
-					psScwa/neqUhqQw/134bxzYS3IFhM1rqUIWa
-					M9dgQ8bPBgqtHqmzDCPFDMWekvumhVOpajB4
-					ay+dFDjlI7VbPJw1/sTPQvLUB7LDDYqWmnu/
-					yt/MuNfouEKtRpouqwMkTmHMNT5tBbfYVaUj
-					abWTPKyl26CMam/sPjniqit0sDBEscVMV+hu
-					vI9RG5n/9Bc9HBSuUPJkA6fEu6YXjmUepoeW
-					5G4yKvKBtfKtBB0t4w== )
+					20270127123650 20261228123650 6091 rsasha1.dnssec.test.
+					RHj6mE+liEeX9RTmguOMnKcBJa6chQ5vz5wI
+					oJEImiZ8kc/Mky2IQrNGtmwljuQKkFH8CvBD
+					DocUpInnCc35E9aSgtrg7qmJU1x0f1+nPevj
+					r8hdXR11RYOvgwZuyezR5+PVoQl7naxHHWwf
+					76XKLiy9LtI6q5W5JBGLoQHyQLjazpS7uhm+
+					s5Kl9XxBmj7Oz4AzxBNEk9M2zJR18azessD4
+					MpFn4/QnFQa7ttlUZer1PsInrerBjTtvkSYz
+					LPeHh0oH5TZVIm3aNEdfJNQEealD3CETh0lw
+					7mE3xNS83v9Y3jJNsbMHUZ1WxQrcShN2lck5
+					JZk70M2Bujl+xWA2UQ== )
 aaaa.rsasha1.dnssec.test. 3600	IN AAAA	2001:db8::13
 			3600	RRSIG	AAAA 5 4 3600 (
-					20270108173543 20261209173543 21606 rsasha1.dnssec.test.
-					Qe4cMpd7bAP22JcCorqnQynaKuHugcjtEJ9+
-					l04MpxjvlWE7zV47tqqVs+m3RJYEf/nbU+sE
-					bbzUiNR9RTJrte4VV+GAgo/JxRYtaw4InJWv
-					tmWH8FUfnY+YWpkSfPuQZZoyEsMY01zYdKme
-					CBhUJcl+uvzlUupqvsUsXQKn+almIqJE/VeD
-					DlszVtCWcUyL0aqmC1sPjCc9DXE6V5L0g392
-					F4Q0//LJU0LM3GHKv2bVsyIAFUehpfDlbTOu
-					TL9h3tGxzmy1eaX4dCN7lERmxnNWDjnrCJWD
-					R7YBhwI1VB1Ca7IAl7AtChCbmCtfzd67kj0H
-					fx1RcWTgD5qiLTdcgA== )
+					20270127123650 20261228123650 6091 rsasha1.dnssec.test.
+					Rpej4CbdIje3RV5KFFZY9+ilEWrU2Sgp4Xkp
+					SK2zCAyIyOy2lvEoUZfYXSAtJk4hUqvW0r7z
+					atfSM8ihbKMUhniR0zMtbjU4W2PRhACHAAvy
+					pqYDAHedIr6659V+Y11464a7p8RH+y0qE/7N
+					AA3T4zOc/uimibnsbxxX/NvcrV3EriNiVkyx
+					KeVh1L+e3So810XDVMx4dV/WhMYI0hwq0VVQ
+					DKa6F/t0ESB8KTIC28eNPc1bLXuLhsWgaZLG
+					7PjoLubKllMROXhggV38y65ijVxoIN1ZNLRB
+					SMAogTJ0oQ0WjDlf6O7aRkBJOVrpRyZHtjZW
+					bQZrDNIZGPvYWojdyQ== )
 			3600	NSEC	ns1.rsasha1.dnssec.test. AAAA RRSIG NSEC
 			3600	RRSIG	NSEC 5 4 3600 (
-					20270108173543 20261209173543 21606 rsasha1.dnssec.test.
-					okzVC3oUYdyICMqIvsVGBZJEmV9DjdEmQR4z
-					1mUvXDVow3QJOiS5gKBHvsaqCwNZxpipV7P1
-					qxIwhliXIowWf753ktm/McNl2bat4uiJFTtn
-					cYC+6/shG2UqIAq/sdUfRuCnFlRsJTW/Ob0r
-					rRD1KcRtw1Jk7EpGlyaM1nvi9w8vCsBCVm3V
-					xCEa3vHpafryc9mgXg99eQln97ApnR3+ib7U
-					SiR6Ryk/LJn8E9GanQsygOYOsOP8ocqO0QIT
-					HmL8F2VQyR2/OT31VRzfeNH8muVhnwKH2/m5
-					4Tbjq1OSqJQuoLoe485MQzg3Hf9bs0qLaBVx
-					qWobEOVKLIQWuOuXBw== )
+					20270127123650 20261228123650 6091 rsasha1.dnssec.test.
+					V9EVxdFjXJ5k53G3oSIvdLBGHD9wELF9s7Uk
+					UgH6s+jIAmITzFlbLmktZWE75xxHJ4qv4mzz
+					DK1zW/TRAMCmR9XxmlbvLk8HgyDXljPQdEq+
+					hePvHRyXb7lFRJeAtldiIA7D5SyhuJwto80V
+					2KgGL2+w0GuSvF6vxWHG0Dj5zBS6wXKM/d0E
+					k9z3JMw51PHLUwSy0bDIf8WggvSZxwtyapf7
+					9FxrOYQ7wp1/8ZZ6i1Z5t6NEsszSizPwOfWj
+					vaJueYGnKGAf48JoZ9TpwZ0RkqnbwDs5dlTG
+					1/6D+HUD5Yd3dvpnpzVHUa3dVOFbok8ghOOS
+					JgbJUKD+klkDfBd9yg== )
 ns1.rsasha1.dnssec.test. 3600	IN A	192.0.2.54
 			3600	RRSIG	A 5 4 3600 (
-					20270108173543 20261209173543 21606 rsasha1.dnssec.test.
-					pn20GFQ4i8FMVSk3b0w3DHl3olD5eUPbG7yi
-					5aUkiwfTF9AjT0J1eN0NFVvdLw4OTb3gqYf2
-					4lSlRvh7Zmrrmjvew6ia1nTAMKwSSzaW+Zu/
-					eops34Odv3SYpTseihbPIstmGOLEhPgsdZQU
-					PXxRkJOo9YTBw9WqpCSu0DAopASx6deymIEZ
-					Vtk2CNFH6XpZ7+xJL35SHEBtmxEyvvgd2pgG
-					LxDqOxJNESzzOnTKRnyO05ibEcfqbuHq/jHS
-					S2vYERA1GS01OIYrjcUGZ0tiketSqCKm8g94
-					WTJH6TWGyquiTJIYt0GwxnIyLhJoG+uqx1Hu
-					rIFV4g/hr0CfryKYgw== )
+					20270127123650 20261228123650 6091 rsasha1.dnssec.test.
+					LuSA9I2oWzRzLYXKaXuX8opASG3Ugj2WK8B+
+					e+Uo+edVCIz673anVYCzfCMfkuraLnrKWDyQ
+					67+b7i/Pg67a7H4JbeHxDNyOhmm0vG+Ny4hN
+					dUlDKaP/t7MK8QVWBk+nrxxdLORxIxOU5cFU
+					apJw01YUZozIfur42emzlZLL4x3PBuNlA2JX
+					2SYfy57Cpv+1kSj41pigMEtiG3AaPv1qn+bc
+					458lPEsTvI8LHU6H2fPPMWfm3OvU2XLR6t08
+					dyp/zEOIAOCRpIsJkQBTNXRlHuUOVgJAZAdf
+					q1/6AVFcYSEqX1ixW/tcZTKl7OZRVz6P960m
+					BAAYqDNx+T2sD8NpNw== )
 			3600	NSEC	txt.rsasha1.dnssec.test. A RRSIG NSEC
 			3600	RRSIG	NSEC 5 4 3600 (
-					20270108173543 20261209173543 21606 rsasha1.dnssec.test.
-					RM8xSvyO/847Mqoka5MCwW92vnfS+2FgWU0y
-					zeWG1PvKgEFG9B5IKkJK8JXcJRu/slncTv2S
-					BINNNuAE1AvKZgTPxurx7YT+xcLD6al5weIe
-					0fqCj19fWRzWJZ7UtQhfH51+F1ZJH6Z0nJg2
-					mVZdveWVz1XYfmSJhS8884XqoGFFQomQTAiH
-					S4vCHacSfxKncX0obd9yVNfXE2dj5PvDm2WR
-					AzE/h4NoohPTWsHLLTXGJcnWHFwlFApXYAIJ
-					Ynhx5/Z0K5vbIeqz0JYPIxuFp4P51p2KJyuI
-					xGBHhW3BGi2wXFZiQ+C0omtI9ze7rKV1wKIO
-					wmXp2hU8CdltBcUoNg== )
+					20270127123650 20261228123650 6091 rsasha1.dnssec.test.
+					Tfwi2ucANOKZukN5Hg2ODB8Jr3b2r9ZpVYiY
+					M+78JbLiN+3CZCDXwU2BMm05QCK+8dPz89xX
+					yOxD4fu2UCKAIvZOU2RPoEFUzI6OZcA9Tn3y
+					HBFD9jLSyOcg/LlUeyiXCQWJxfZIe/O2CVOk
+					aUjNuRv+TGFjmxFlvNyUxB7jOG4WMzNHw7fP
+					DrhKaA4BUbt2btnwTIZB91qm5AHfTevRhfUu
+					n7jouIDtAeV9OUll7oWCVmgSD7zA9IqusTBo
+					q+rMYTtl8+EmD2JzPoaQYWy21/EeBzCZxlLb
+					A6EhRWNcFJNHe81nTd/iZN1oKhYc1NhbZ2La
+					UwFGaStNhO5L44+okw== )
 txt.rsasha1.dnssec.test. 3600	IN TXT	"signed by BIND with RSA/SHA-1"
 			3600	RRSIG	TXT 5 4 3600 (
-					20270108173543 20261209173543 21606 rsasha1.dnssec.test.
-					ICB7KgAJjTwBFJF1PtWKdrRzAzLKhWsAXnx6
-					GlTnLADC9iB1nrzfzisjkfFt7X52lw6D4PVT
-					CYPowg+AG2ZiyCzb4syx5Icgh89aD5p9YHFr
-					GLylMzKpguXYUQgsgJd/LFT2P9+fpgYvraLO
-					YGAihZAypd2BX9Hk9LOy8HVwZIqhRAOl+qkE
-					lC387yVCaxU4P7bB9OrDeJ/GQtlHPAdWlCBh
-					iqjYCzMq3+mHsM3qa0a4BJg6xpuGSqhzX2UP
-					yT/itHYwrCIKRqzDBKKJuW+wuONBtH2rjaVI
-					aXaFj1pKgDz6Oy8fm+rCF+OhYUskfMAXm7qd
-					diY+RmG67NZOVnStLw== )
+					20270127123650 20261228123650 6091 rsasha1.dnssec.test.
+					T4xZQsUogdN8CE+1XPg2IRON0Oi9lbGg4noN
+					EpZ73hbzt1ryDf4iY/42JrL4yBAmGUMTTIDk
+					uPwgggY/dgastFgy4YsNTamNnq6PFt9WV8M1
+					LLbSJQNr0ZZhzn32TqQnGKWRGLb4tHIswSRD
+					HKLMBm57xeUau64xZXRIU2jrII8AMU5kvcQX
+					VnAkVp3IvxFYRiebu1wiLdbPFmaxV+kst6T3
+					pZC4g++K57NHeuGS4UD+iEiWF+EV09psyDt+
+					4YtY6qpyS6gkFJpxqFs+U13t3Db0EhAjGlyd
+					sdm90dShgrgsj0Hd1DFTJxrWNqASSSbPTibn
+					Wmgx4YQcmhW2wAuFzw== )
 			3600	NSEC	*.wild.rsasha1.dnssec.test. TXT RRSIG NSEC
 			3600	RRSIG	NSEC 5 4 3600 (
-					20270108173543 20261209173543 21606 rsasha1.dnssec.test.
-					NtwRiz7paHpWVhOCkRRvBCryuvKIynlIbL0C
-					7rTZDOMGQxBfmHpWiKh7yj9vwS2ZoPOUVCmx
-					vtuDJNRaThLQy2HmMdhw0n2ifXLdoI/kWZa2
-					kOqdsy3OFvn6kFmwzPQiGOlBBq3HbQMu7f49
-					3pwwcivP54v7vlGv8ocA+xJa1Ml0cQZrtEo2
-					MN4pA2YL6X+EuZOtED1xKGiu6ibfL6ypBEc2
-					oRbJc2kUpT+2/+kF23vHbFZY5wjD7M8hv1Z7
-					gdOQC4kuDz9ztyuBJrj4hUE5y/dKs8NQFFSA
-					0AMjkT47YlOksuBWNhJBz/HA0UGVk61EZBxO
-					H4L5ZaMUgGEctzgFKA== )
+					20270127123650 20261228123650 6091 rsasha1.dnssec.test.
+					gt4vf/ot/wY3CnlYDOtOv2x5Aji2KxMtQOgP
+					AnFNmDM6z9rKBc2gAfEDhCZIz2s+x5CNKOFH
+					39sP/mbFqhZ89AfacFlrtcBSimJ14yBcyuTO
+					A7X3/+FkwAEyaPCm3NGNH3beo/QyyHwzKZeT
+					NSgRcWRzy6MfQT7QUsz8bUcvY8YZKaZLmFZB
+					xmE2Zu49xYdH8n+MRipobsQZw7+9q0AYj4AR
+					H4bDLIuDcUQXz2ZzhqPkeXrXSkHcjRYWLFW1
+					oywZWlRcsfK62etnLWuGUP6fCUnzBJRfFkPe
+					4UVqk4nCitCUClcJLo6aFkC4lB9+FEkXK20H
+					y03c0Ez8FKWIVW0vYg== )
 *.wild.rsasha1.dnssec.test. 3600 IN A	192.0.2.77
 			3600	RRSIG	A 5 4 3600 (
-					20270108173543 20261209173543 21606 rsasha1.dnssec.test.
-					okejctcodYJmLjODt1s/3pFVOj+LPozSH6Jf
-					Rjesflix/AoGWnJRiuzXciCy3bNoVScRB9w+
-					fvrLJnrqIEJMA32tdWsmPgBTOUmlsD0k5Bac
-					Y5effQytoK1n+NQEV+7bXrJBwHhWKH17ykiq
-					buFHLmyfShiqOfjlFcU9sJ0MfLaguD94ot4x
-					gwLaLzYAuuP/9i/YJ9NewHPPCXwf5alAOAmF
-					p4vJ2hiSRaK0XFVqGttq8cDbaBUFimb00VgC
-					UI01lAPskfSRDGl8M+S7t4iv8Nc60nTqN+ZU
-					05tdO4+KVrEoio99AkNvqzLBsytL8r/mpUTs
-					nAIEq02+iwo2/o4z/A== )
+					20270127123650 20261228123650 6091 rsasha1.dnssec.test.
+					eX5tN1k9349yk6gPrMcaDrucogVbglBKo75v
+					O7l4F0JBVRYjZjj5lPnJvLSCpFdLARkmsTP3
+					lHasnNHRxgNMajBVM9QfHAgrrvha76KFwLBx
+					8zXMhA02IB40gvbTmzU19XpT1TWk3+0Mhb77
+					Kw8lWegwyDSpDA5VhD6KWc2wKUha4KptgWbV
+					IVsHETPNPlswSYaBIqAG3Wyv2ORX4EgQnJ/+
+					n7aznDqp2Thuhz6sAEN8tPPnHCsv89cwc0py
+					d+qDA9a1dke0Jk8Oc9IpPCDzow/hPf3eweBw
+					6PxBdk/3MkfBdWt4cK8iLCWXdNzwVJpR/jg6
+					/1V5xjGDL0JHmpvlmQ== )
 			3600	NSEC	rsasha1.dnssec.test. A RRSIG NSEC
 			3600	RRSIG	NSEC 5 4 3600 (
-					20270108173543 20261209173543 21606 rsasha1.dnssec.test.
-					zm5v9cUOEsssAUu6g9ESPZNKTwxyVrwk3YXj
-					5GRJzuTK0peKpwL7LPxMi0VgKpwnjMgPskQe
-					IqBaNEQ7miEBniNDSo5IxiqT5uHYmux+52s3
-					Cqfjq2fXwbuvivxYdD7UytKOxQWmur0Mn9u7
-					3s13+ejL9H9Z8uTGrr2lR9bKIyI8GDrbSJLr
-					ibLqhFvK1jH0qTsmnXCALBJPKQ5nkVJX5bHQ
-					jFq+2U3TnB+Cyk+NX7ZXcch4rgi1xQ8WGgnK
-					OHZaxRIiQcBDrVKB2YYTDL6g8VHE7Dd7Yi5h
-					NL7hWU10IgpceT5d1rPvHd8nIEIMV7KjKg/T
-					QgWpOYU4pcVU4cxi7A== )
+					20270127123650 20261228123650 6091 rsasha1.dnssec.test.
+					YRPUrgyLhKwakVvQ/Yq2enx6cOLjYP6GsvKE
+					C8uopOoTEIUFArHi7tcFQDWrVuiotxQ+Is4i
+					JrmW7WvRbFN9z7YVutOZNNWYe0v+eqb8WYwW
+					RRpsLxWNLUBmMsQ+1LUmsSZ3npKRx5BVYFkv
+					SWq/fjYBJsfmCr8KoqXTqEOoAoxzJyi2QIYo
+					v4NLPO+MG1352fBKVBrduv4Rrc5EtRX+34Vv
+					fvi+DMP8FEONWiZ43Q9JSlAe1Q77OQ074I/a
+					uaC7w0C7vC09r36GjHlgdxBaRr0mLTn9BgHo
+					NgCZmrdxMUKtV2+364Fk/zybScZACFgyoIBe
+					0XKQ5uJujAHPq13xlQ== )
