@@ -4,7 +4,7 @@ What this suite caught. One hundred and thirty-one RFC deviations in the Hermod 
 stack, each with chapter and verse, the mechanism, the fix, and the test that now
 pins it.
 
-All but the last two are fixed and every one is defended by a test — so this reads
+Every one of them is fixed and every one is defended by a test — so this reads
 as a record, not a backlog. It stays because the tests do not explain
 themselves: several of them look arbitrary until you know which bug they were
 shaped to catch, and that reasoning lives here.
@@ -146,8 +146,8 @@ what is queued, what is out of scope — are not here at all; they live in
 | 127 | A truncated answer was cached as if it were the whole RRset | Low (SHOULD) | 1035 §7.4, 2181 §9 | ✅ fixed |
 | 128 | An address the zone had taken back was served stale once its server was down | Medium (MUST), only with `ServeStale` | 8767 §4 | ✅ fixed |
 | 129 | Truncated answers, and records with a TTL of zero, were kept for serving stale | Low (SHOULD), only with `ServeStale` | 1035 §3.2.1, §7.4, 8767 §4 | ✅ fixed |
-| 130 | An address the zone had taken back is still served stale where an alias led to it | Medium (MUST), only with `ServeStale` | 8767 §4, 2308 §2.1 | ⏳ open |
-| 131 | A stale address behind an alias passes for a fresh one, and its time starts again | Low, only with `ServeStale` | 8767 §5 | ⏳ open |
+| 130 | An address the zone had taken back was still served stale where an alias led to it | Medium (MUST), only with `ServeStale` | 8767 §4, 2308 §2.1 | ✅ fixed |
+| 131 | A stale address behind an alias passed for a fresh one, and its time started again | Low, only with `ServeStale` | 8767 §5 | ✅ fixed |
 
 The Status column was uniform until finding 58, which is the first to land
 **open** — documented here, with its test left red as the tracking signal that
@@ -7512,58 +7512,62 @@ Severity was **Low**.
 
 ---
 
-## 130 — An address the zone had taken back is still served stale where an alias led to it
+## 130 — An address the zone had taken back was still served stale where an alias led to it
 
 What finding 128 left. The same sentence of *RFC 8767 §4*: an answer with NoError or
 NXDomain and the AA bit "MUST be considered to have refreshed the data at the resolver".
 
-What `DNSClient.ServeStale` keeps is whole answers, each under the name and type that was
+What `DNSClient.ServeStale` kept were whole answers, each under the name and type that was
 asked for. An answer through an alias holds data of two names, the alias and the name it
-leads to, and Hermod keeps, replaces and forgets it as if it were the alias's alone. *RFC
+leads to, and Hermod kept, replaced and forgot it as if it were the alias's alone. *RFC
 2308 §2.1* has the example: a query for an alias is answered NXDOMAIN, and "the NXDOMAIN
 refers to" the last name of the chain.
 
-**What it costs.** As with finding 128, a client goes back to an address its owner took
-back, for as long as `ServeStale` allows. It takes a name that is reached through an alias
-and by itself, or an alias that is led elsewhere: a host moved to another provider while
-the new one's name server cannot be reached is sent to the old one.
+**What it cost.** As with finding 128, a client went back to an address its owner took
+back, for as long as `ServeStale` allowed. It took a name that is reached through an alias
+and by itself, or an alias that is led elsewhere: for a host moved to another provider,
+while the new one's name server could not be reached, it was the old address.
 
-**Repro**, four cases red at `3cccbb05`:
+**Repro**, four cases red at `3cccbb05` and passing from `b25cdb3c` on:
 - `ServeStaleTests.What_An_Answer_Through_An_Alias_Says_Of_Its_Target_Counts`: the alias is
   answered with NXDOMAIN, or with another address, and the name behind it still has the old one
 - `ServeStaleTests.An_Address_Kept_Behind_An_Alias_Goes_When`: the name behind the alias
   is gone, or the alias leads elsewhere, and the alias still gives the old address
 
-**The fix**: ⏳ open.
+**The fix**: Hermod keeps RRsets, each once and under its own name, and puts an answer
+together when it serves one, following the aliases as its cache does. Every answer of a name
+server refreshes the names on its way from the one that was asked for to the last. In
+[`b25cdb3c`](https://github.com/Vanaheimr/Hermod/commit/b25cdb3c), on Hermod master from there on.
 
-Severity is **Medium** where stale answers are served at all.
+Severity was **Medium** where stale answers are served at all.
 
 ---
 
-## 131 — A stale address behind an alias passes for a fresh one, and its time starts again
+## 131 — A stale address behind an alias passed for a fresh one, and its time started again
 
 *RFC 8767 §5*, on the maximum stale timer: "It defines the length of time after a record
 expires that it should be retained in the cache."
 
 Many servers answer a query for an alias with the CNAME record alone, and Hermod asks for
 the rest. Where nobody answers that second question it takes the stale address, and puts
-the two together into one answer. On the way the answer loses its mark: `DNSInfo.IsStale`
-is false. So the client takes it for a good one, caches it, and keeps it for serving stale
+the two together into one answer. On the way the answer lost its mark: `DNSInfo.IsStale`
+was false. So the client took it for a good one, cached it, and kept it for serving stale
 with a new expiry.
 
-**What it costs.** An address is served stale for up to twice as long as `ServeStale`
-says, and once more for every further alias in the chain. Whoever asked is not told that
-it is stale. That violates no RFC, but Hermod's own forwarder goes by it when it adds the
+**What it cost.** An address was served stale for up to twice as long as `ServeStale`
+says, and once more for every further alias in the chain. Whoever asked was not told that
+it was stale. That violates no RFC, but Hermod's own forwarder goes by it when it adds the
 Extended DNS Error "Stale Answer" to what it hands on.
 
-**Repro**, two cases red at `3cccbb05`:
+**Repro**, two cases red at `3cccbb05` and passing from `b25cdb3c` on:
 - `ServeStaleTests.Serving_A_Stale_Address_Behind_An_Alias_Does_Not_Keep_It_Longer`, with the
   name behind the alias as its control: asked for by itself, its time is over
 - `ServeStaleTests.A_Stale_Address_Behind_An_Alias_Is_Told_To_Be_Stale`
 
-**The fix**: ⏳ open.
+**The fix**: an answer with a stale part is a stale answer, and neither cached nor kept. In
+the same [`b25cdb3c`](https://github.com/Vanaheimr/Hermod/commit/b25cdb3c).
 
-Severity is **Low**.
+Severity was **Low**.
 
 ---
 

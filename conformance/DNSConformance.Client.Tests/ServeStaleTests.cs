@@ -3,7 +3,6 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
-using DNSConformance.Core;
 using DNSConformance.Core.RawDns;
 
 namespace DNSConformance.Client.Tests;
@@ -357,8 +356,8 @@ public class ServeStaleTests
     /// Finding 130: the answer to a query for an alias speaks about the name the alias leads to: "the NXDOMAIN refers to" the last
     /// name of the chain (RFC 2308 §2.1), and the address in it is that name's.
     /// </summary>
-    [TestCase(false, Category = TestCategories.KnownIssue, TestName = "What_An_Answer_Through_An_Alias_Says_Of_Its_Target_Counts(NXDOMAIN)")]
-    [TestCase(true,  Category = TestCategories.KnownIssue, TestName = "What_An_Answer_Through_An_Alias_Says_Of_Its_Target_Counts(another address)")]
+    [TestCase(false, TestName = "What_An_Answer_Through_An_Alias_Says_Of_Its_Target_Counts(NXDOMAIN)")]
+    [TestCase(true,  TestName = "What_An_Answer_Through_An_Alias_Says_Of_Its_Target_Counts(another address)")]
     [Property("RFC", "8767 §4, 2308 §2.1, 6604 §3")]
     public async Task What_An_Answer_Through_An_Alias_Says_Of_Its_Target_Counts(Boolean AnotherAddress)
     {
@@ -388,8 +387,8 @@ public class ServeStaleTests
     /// Finding 130: the address was kept as it came, behind an alias. It goes when the zone says that there is no such name, asked
     /// for that name and not for the alias, and when the alias leads elsewhere, though nobody answers there.
     /// </summary>
-    [TestCase(false, Category = TestCategories.KnownIssue, TestName = "An_Address_Kept_Behind_An_Alias_Goes_When(its name does not exist any more)")]
-    [TestCase(true,  Category = TestCategories.KnownIssue, TestName = "An_Address_Kept_Behind_An_Alias_Goes_When(the alias leads elsewhere)")]
+    [TestCase(false, TestName = "An_Address_Kept_Behind_An_Alias_Goes_When(its name does not exist any more)")]
+    [TestCase(true,  TestName = "An_Address_Kept_Behind_An_Alias_Goes_When(the alias leads elsewhere)")]
     [Property("RFC", "8767 §4")]
     public async Task An_Address_Kept_Behind_An_Alias_Goes_When(Boolean TheAliasLeadsElsewhere)
     {
@@ -424,7 +423,6 @@ public class ServeStaleTests
     /// Finding 131: an alias that is still answered leads to a name whose server is down. Its address is served stale, and says so.
     /// </summary>
     [Test]
-    [Category(TestCategories.KnownIssue)]
     public async Task A_Stale_Address_Behind_An_Alias_Is_Told_To_Be_Stale()
     {
 
@@ -449,7 +447,6 @@ public class ServeStaleTests
     /// a stale address through an alias in the meantime does not start it again.
     /// </summary>
     [Test]
-    [Category(TestCategories.KnownIssue)]
     [Property("RFC", "8767 §5")]
     public async Task Serving_A_Stale_Address_Behind_An_Alias_Does_Not_Keep_It_Longer()
     {

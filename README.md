@@ -916,14 +916,15 @@ That Hermod no longer carries the core of its one-time passwords; it expects TOT
 a sibling. `libs/TOTP.NET` is now a submodule of this repository, and `libs/Styx` is at
 `912fe0bb`. An existing clone needs `git submodule update --init --recursive` once more.
 
-A second look at what `ServeStale` keeps brought 12 more cases, and six are red. It keeps
+A second look at what `ServeStale` keeps brought 12 more cases, and six were red. It kept
 whole answers under the name that was asked for, and an answer through an alias holds the
-data of two names. So an address the zone took back is still served where an alias led to
-it, which is finding 130, and a stale address behind an alias passes for a fresh one and is
-kept for as long again, which is finding 131. The six carry `KnownIssue`; the Client project
-is 632 ✅ without them, and the offline suite 2688 ✅ · 0 ❌ · 4 skips.
+data of two names. So an address the zone took back was still served where an alias led to
+it, which was finding 130, and a stale address behind an alias passed for a fresh one and
+was kept for as long again, which was finding 131. Hermod `b25cdb3c` keeps RRsets instead and
+fixes both, and the six lose `KnownIssue`. The Client project is 638 ✅ · 0 ❌, and the
+offline suite 2694 ✅ · 0 ❌ · 4 skips.
 
-The suite has found 131 RFC deviations in Hermod. All but the last two are fixed.
+The suite has found 131 RFC deviations in Hermod. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.
 
