@@ -228,6 +228,17 @@ BLOCKS = {
                              only=("DNSDelegatedClient.cs",),
                              judge_classes=("DelegatedClientTests",),
                              wide_bench=()),
+    # Serving stale (RFC 8767), measured first with the fix of findings 130 and 131:
+    # what is kept for it, a file of its own, and the lines of DNSClient.cs that
+    # refresh it, ask it, and mark an answer put together of an alias and a stale
+    # address. Lines and not the whole file, because the class that asks about it says
+    # nothing about the rest of DNSClient. They are those of the revision measured.
+    "serve-stale": dict(root=r"DNS\Client", exclude=(), judge="Client",
+                        only=("DNSStaleRRsets.cs", "DNSClient.cs"),
+                        lines={"DNSClient.cs": ((1380, 1389), (1425, 1425), (1509, 1509), (1549, 1555), (1570, 1582), (1641, 1694))},
+                        judge_classes=("ServeStaleTests",),
+                        replay_classes=("ServeStaleTests",),
+                        wide_bench=()),
 
 }
 
@@ -473,6 +484,11 @@ def mutants_in(block):
                 full = os.path.join(dirpath, filename)
                 rel  = os.path.relpath(full, SRCROOT).replace("\\", "/")
                 out.extend(genmut.mutants_for(full, rel))
+
+    # A block may take a file in part: ranges of lines, of the revision it measures.
+    parts = block.get("lines", {})
+    out   = [m for m in out if os.path.basename(m[0]) not in parts or
+                               any(first <= m[1] <= last for first, last in parts[os.path.basename(m[0])])]
 
     order = {}
     for rel, _, _, _, _ in out:

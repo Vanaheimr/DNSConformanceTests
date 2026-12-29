@@ -48,8 +48,9 @@ test project that exercises each:
 | `forwarding` | `ForwardingDNSRequestHandler.cs` and `DNSBatchResponder.cs` in `DNS/Server` | Server | 81 | a slice, measured twice, **1 open** |
 | `ssh-client` | `DNSSSHClient.cs` in `DNS/Client` | Client | 109 | a slice, measured once, **3 open** |
 | `delegated-client` | `DNSDelegatedClient.cs` in `DNS/Client` | Client | 45 | a slice, measured once, **closed** |
+| `serve-stale` | `DNSStaleRRsets.cs`, and the lines of `DNSClient.cs` that use it, in `DNS/Client` | Client | 82 | a slice, measured once, **6 open**, 1 that never finishes |
 
-The last twelve rows are not blocks. They are the files a fix rewrote after its
+The last thirteen rows are not blocks. They are the files a fix rewrote after its
 block had been measured, swept again at the fix's revision with the block's
 judge, and given ledgers of their own: findings 88 and 89 rewrote the SvcParam
 presentation, and finding 87 the TCP and TLS clients' queries. Findings 90 to
@@ -66,9 +67,10 @@ every block had been measured, and the three `dso` slices measured them at
 as `push-proxy` at `a69263c9`. The server that forwards and DNS over SSH are
 as new: `forwarding` was measured at `b63844fa` and again at `e5a50491`,
 `ssh-client` at `b63844fa`, and the client that asks through another protocol as
-`delegated-client` at `4cd6bd84`. The counts in the table are each slice's
-latest measurement. See *The result: DNS through another protocol*, *The result:
-a server that forwards, and DNS over SSH*, *The result: the push proxy*, *The result: DSO and DNS
+`delegated-client` at `4cd6bd84`. Findings 130 and 131 rewrote what is kept for
+serving stale, and `serve-stale` was measured at the fix, `b25cdb3c`. The counts in
+the table are each slice's latest measurement. See *The result: serving stale*,
+*The result: DNS through another protocol*, *The result: a server that forwards, and DNS over SSH*, *The result: the push proxy*, *The result: DSO and DNS
 Push*, *The result: the
 special-use names of findings 101 to
 109*, *The result: the presentation readers of findings 98 to
@@ -1160,6 +1162,64 @@ the two `ForceUpdate` defaults and `UseCompression`. A fourth is their empty lis
 EDNS options. The other three are a delay of zero that is waited for, a second that
 is set to a second, and which of two catches takes an exception when both do the
 same. Pass 2 ran in three worktrees side by side.
+
+## The result: serving stale
+
+Findings 128 to 131 were all in one feature, `DNSClient.ServeStale`, and the fix of the
+last two rewrote it: `DNSStaleRRsets.cs` keeps RRsets where whole answers had been kept.
+The sweep takes that file and the lines of `DNSClient.cs` that refresh it, ask it, and
+mark an answer that is partly stale. It is the first slice that takes a file in part.
+
+| | `serve-stale`, `b25cdb3c` |
+|---|---:|
+| mutants | 82 |
+| not viable | 8 |
+| killed by the judge's class, pass 1 | 35 |
+| killed by the whole project, pass 2 | 1 |
+| never finishes | 1 |
+| survived everywhere | 37 |
+| attributes | 6 |
+| real gaps | **31** |
+| killed by new cases, in a replay | 17 |
+| equivalent | 8 |
+| open | **6** |
+
+It ran in two worktrees side by side. Hermod had none of the 17 wrong. What they show is
+what the first 32 cases had not asked:
+
+- **414 and 398.** With either, a denial of the IPv6 address takes the IPv4 address with
+  it. No case had kept two types of one name.
+- **348.** A new answer does not take back what the name had been. An alias stays behind
+  the address that took its place, and an answer with a time to live of zero leaves the
+  old address to be served.
+- **121 and 475.** Both end in an exception. The first where a query for everything finds
+  nothing, the second where an alias is asked for as such while the server is down.
+- **248.** An alias whose address is too old to be served is handed out alone. That reads
+  as "there is no address" (RFC 2308 §2.2), which nobody said.
+- **508.** A stale address loses its signature.
+- **535, two.** A stale answer claims to be authenticated though the server did not say so.
+- **1675 and 355.** A client that is told to use no cache serves what it kept before, or
+  keeps what it is answered meanwhile.
+- **252, 278, 290, 524 and 1425**, and the second one at 248: an alias for a client that
+  follows none, an alias that is asked for and denied, the DNAME an alias was made from,
+  the truncation flag, and a fresh answer that is said to be stale.
+
+**481**, with `||` between the two bounds of the loop over the names above, never
+finishes: it begins again at the first dot after the last one. Both passes and the replay
+ran out of time over it.
+
+**Six stay open:**
+
+- **358, 363, 434 and 437** are what happens at 10,000 RRsets: the limit itself, and what
+  is thrown out there. No RFC names a limit.
+- **105**: a truncated answer takes back what it does not replace, or a truncated NXDOMAIN
+  takes nothing back. `A_Truncated_Answer_Is_Not_Kept` allows both on purpose.
+- **539**: whether a stale answer has the `DNSSECStatus` that its parts had. Hermod's
+  client does not set it. The caller does, with the validator.
+
+The class waits for times to live to pass, and with 44 cases that took 100 seconds. Every
+case has a name server and a client of its own, so they now wait beside each other, which
+takes 8. It was green six times in a row that way.
 
 ## The result: a server that forwards, and DNS over SSH
 

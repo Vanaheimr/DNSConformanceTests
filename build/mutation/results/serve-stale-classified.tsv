@@ -1,0 +1,42 @@
+# Every mutant of the 'serve-stale' block that survived every project,
+# classified against Hermod b25cdb3c — the revision the sweep measured.
+# Line numbers move; this file does not.
+# file	line	operator	kind	source	occurrence
+DNS/Client/Cache/DNSStaleRRsets.cs	105	equality-to-inequality	branch	if (Response.IsTruncated && Response.ResponseCode == DNSResponseCodes.NoError)	0
+DNS/Client/Cache/DNSStaleRRsets.cs	121	greater-to-ge	boundary	if (Type == DNSResourceRecordTypes.Any && atOwner.Length > 0)	0
+DNS/Client/Cache/DNSStaleRRsets.cs	215	true-to-false	noise-attribute	[NotNullWhen(true)] out DNSInfo?  Answer)	0
+DNS/Client/Cache/DNSStaleRRsets.cs	248	logical-or-to-and	branch	if (!AliasesAlone || chain.Count == 0)	0
+DNS/Client/Cache/DNSStaleRRsets.cs	248	equality-to-inequality	branch	if (!AliasesAlone || chain.Count == 0)	0
+DNS/Client/Cache/DNSStaleRRsets.cs	252	true-to-false	branch	return true;	0
+DNS/Client/Cache/DNSStaleRRsets.cs	270	true-to-false	noise-attribute	[NotNullWhen(true)] out DNSServiceName?  Target)	0
+DNS/Client/Cache/DNSStaleRRsets.cs	278	false-to-true	rejection	return false;	0
+DNS/Client/Cache/DNSStaleRRsets.cs	284	false-to-true	rejection	return false;	0
+DNS/Client/Cache/DNSStaleRRsets.cs	290	equality-to-inequality	branch	Where     (dname => DNAME.TrySubstitute(Owner, dname.DomainName, dname.Target, out _) == DNAMESubstitution.Redirected).	0
+DNS/Client/Cache/DNSStaleRRsets.cs	348	inequality-to-equality	branch	else if (Type != DNSResourceRecordTypes.Any)	0
+DNS/Client/Cache/DNSStaleRRsets.cs	355	le-to-less	boundary	if (MaxStale <= TimeSpan.Zero || timeToLive <= TimeSpan.Zero || Response.IsTruncated)	0
+DNS/Client/Cache/DNSStaleRRsets.cs	358	ge-to-greater	boundary	if (count >= MaxRRsets)	0
+DNS/Client/Cache/DNSStaleRRsets.cs	363	ge-to-greater	boundary	if (count >= MaxRRsets)	0
+DNS/Client/Cache/DNSStaleRRsets.cs	398	equality-to-inequality	branch	if (types.Count == 0)	0
+DNS/Client/Cache/DNSStaleRRsets.cs	414	equality-to-inequality	branch	if (Type == DNSResourceRecordTypes.Any)	0
+DNS/Client/Cache/DNSStaleRRsets.cs	434	logical-and-to-or	branch	if (kept.Expired + MaxStale < Now && types.Remove(type))	0
+DNS/Client/Cache/DNSStaleRRsets.cs	434	less-to-less-or-equal	boundary	if (kept.Expired + MaxStale < Now && types.Remove(type))	0
+DNS/Client/Cache/DNSStaleRRsets.cs	437	equality-to-inequality	branch	if (types.Count == 0)	0
+DNS/Client/Cache/DNSStaleRRsets.cs	452	true-to-false	noise-attribute	[NotNullWhen(true)] out Kept?  Kept)	0
+DNS/Client/Cache/DNSStaleRRsets.cs	459	ge-to-greater	boundary	Kept.Expired + MaxStale >= Now;	0
+DNS/Client/Cache/DNSStaleRRsets.cs	467	true-to-false	noise-attribute	[NotNullWhen(true)] out Kept?            Kept,	0
+DNS/Client/Cache/DNSStaleRRsets.cs	468	true-to-false	noise-attribute	[NotNullWhen(true)] out DNSServiceName?  Target)	0
+DNS/Client/Cache/DNSStaleRRsets.cs	475	false-to-true	rejection	return false;	0
+DNS/Client/Cache/DNSStaleRRsets.cs	481	less-to-less-or-equal	boundary	for (var dot = Owner.FullName.IndexOf('.'); dot >= 0 && dot < Owner.FullName.Length - 1; dot = Owner.FullName.IndexOf('.', dot + 1))	0
+DNS/Client/Cache/DNSStaleRRsets.cs	481	ge-to-greater	boundary	for (var dot = Owner.FullName.IndexOf('.'); dot >= 0 && dot < Owner.FullName.Length - 1; dot = Owner.FullName.IndexOf('.', dot + 1))	0
+DNS/Client/Cache/DNSStaleRRsets.cs	486	logical-and-to-or	branch	DNAME.TrySubstitute(Owner, dname.DomainName, dname.Target, out Target) == DNAMESubstitution.Redirected &&	0
+DNS/Client/Cache/DNSStaleRRsets.cs	508	equality-to-inequality	branch	record is RRSIG signature && signature.TypeCovered == Type) ];	0
+DNS/Client/Cache/DNSStaleRRsets.cs	524	false-to-true	branch	false,	0
+DNS/Client/Cache/DNSStaleRRsets.cs	532	false-to-true	branch	false,	0
+DNS/Client/Cache/DNSStaleRRsets.cs	535	equality-to-inequality	branch	responses.All(response => response.AuthenticData == true),	0
+DNS/Client/Cache/DNSStaleRRsets.cs	535	true-to-false	branch	responses.All(response => response.AuthenticData == true),	0
+DNS/Client/Cache/DNSStaleRRsets.cs	539	equality-to-inequality	branch	DNSSECStatus = responses.All(response => response.DNSSECStatus == last.DNSSECStatus)	0
+DNS/Client/DNSClient.cs	1425	false-to-true	branch	var isStale           = false;	0
+DNS/Client/DNSClient.cs	1672	true-to-false	noise-attribute	[NotNullWhen(true)] out DNSInfo?   Stale)	0
+DNS/Client/DNSClient.cs	1675	greater-to-ge	boundary	Stale = StaleTime > TimeSpan.Zero &&	0
+DNS/Client/DNSClient.cs	1691	logical-or-to-and	branch	!Response.IsValid       ||	0
+DNS/Client/Cache/DNSStaleRRsets.cs	481	logical-and-to-or	unmeasured-timeout	for (var dot = Owner.FullName.IndexOf('.'); dot >= 0 && dot < Owner.FullName.Length - 1; dot = Owner.FullName.IndexOf('.', dot + 1))	0

@@ -924,6 +924,13 @@ was kept for as long again, which was finding 131. Hermod `b25cdb3c` keeps RRset
 fixes both, and the six lose `KnownIssue`. The Client project is 638 ✅ · 0 ❌, and the
 offline suite 2694 ✅ · 0 ❌ · 4 skips.
 
+A mutation sweep of that fix asked what those cases had left out, and 21 more came of
+it: names that become an alias or stop being one, chains of aliases, DNAME, `ANY`, one
+type denied beside another, signatures, and a client that uses no cache. Hermod had all
+of it right. Six gaps stay open, four of them about how much is kept. The Client project
+is 659 ✅ · 0 ❌, and the offline suite 2715 ✅ · 0 ❌ · 4 skips (MUTATION.md, *The result:
+serving stale*).
+
 The suite has found 131 RFC deviations in Hermod. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.

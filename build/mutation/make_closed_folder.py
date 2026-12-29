@@ -2208,6 +2208,61 @@ DELEGATED_CLIENT_EQUIVALENT = {
 DELEGATED_CLIENT_SUPERSEDED = {}
 
 
+# ---------------------------------------------------------------- serve-stale
+#
+# DNSStaleRRsets.cs, what the client keeps for serving stale, and the lines of
+# DNSClient.cs that refresh it and ask it. Measured once, at b25cdb3c (as e7834284,
+# before it was rebased: the DNS sources are the same).
+
+SERVE_STALE_KILLED = {
+
+    # The cases written after pass 1, asked in a replay: a mutant fails at least one of
+    # them, and the replay's baseline passes them all. The two at DNSClient 1675 and
+    # DNSStaleRRsets 355 came last, with the client that uses no cache.
+    "the-second-look": {
+        "DNS/Client/Cache/DNSStaleRRsets.cs": {(121, 'greater-to-ge'), (248, 'logical-or-to-and'), (248, 'equality-to-inequality'), (252, 'true-to-false'), (278, 'false-to-true'), (290, 'equality-to-inequality'), (348, 'inequality-to-equality'), (355, 'le-to-less'), (398, 'equality-to-inequality'), (414, 'equality-to-inequality'), (475, 'false-to-true'), (508, 'equality-to-inequality'), (524, 'false-to-true'), (535, 'equality-to-inequality'), (535, 'true-to-false')},
+        "DNS/Client/DNSClient.cs": {(1425, 'false-to-true'), (1675, 'greater-to-ge')},
+    },
+
+}
+
+SERVE_STALE_EQUIVALENT = {
+
+    "DNS/Client/Cache/DNSStaleRRsets.cs": {
+
+        284: "a CNAME's target that is no name: it was read off the wire as one, and a name "
+             "written out by Hermod reads back",
+
+        (434, 'less-to-less-or-equal'): "`Expired + MaxStale < Now`, with <=: one tick",
+
+        459: "`Expired + MaxStale >= Now`, with >: one tick",
+
+        (481, 'less-to-less-or-equal'): "`dot < Length - 1`, with <=: what is above the last "
+                                        "dot is the empty text, which TryParse refuses",
+
+        (481, 'ge-to-greater'): "`dot >= 0`, with >: a name begins with a dot only where it is "
+                                "the root, and there the other operand is false",
+
+        486: "`Redirected && Target is not null`, with ||: TrySubstitute gives a target exactly "
+             "when it says Redirected",
+
+        532: "the `false` handed on as IsTimeout: AsStale, which every answer goes through on "
+             "its way out, sets it to false itself",
+
+    },
+
+    "DNS/Client/DNSClient.cs": {
+
+        1691: "`!IsValid || IsTimeout`, with &&: every response the clients make up for want of "
+              "one is a SERVFAIL as well, and the operand after these asks for that",
+
+    },
+
+}
+
+SERVE_STALE_SUPERSEDED = {}
+
+
 # ---------------------------------------------------------------- dso-client
 #
 # DNSStreamDSO.cs, DSOEstablishment.cs, DNSPushClient.cs, DNSPushDiscovery.cs,
@@ -2593,6 +2648,7 @@ LEDGERS = {
     "forwarding": (FORWARDING_KILLED, FORWARDING_EQUIVALENT, FORWARDING_SUPERSEDED),
     "ssh-client": (SSH_CLIENT_KILLED, SSH_CLIENT_EQUIVALENT, SSH_CLIENT_SUPERSEDED),
     "delegated-client": (DELEGATED_CLIENT_KILLED, DELEGATED_CLIENT_EQUIVALENT, DELEGATED_CLIENT_SUPERSEDED),
+    "serve-stale": (SERVE_STALE_KILLED, SERVE_STALE_EQUIVALENT, SERVE_STALE_SUPERSEDED),
     "dso-client": (DSO_CLIENT_KILLED, DSO_CLIENT_EQUIVALENT, DSO_CLIENT_SUPERSEDED),
 }
 

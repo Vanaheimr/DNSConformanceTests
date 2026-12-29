@@ -1,0 +1,31 @@
+# Gaps of the 'serve-stale' block that are no longer gaps, keyed to the same
+# revision as the verdicts.
+# 'killed' means a mutation taken from this sweep's output now fails a test.
+# 'equivalent' means the mutation is real and the program is the same either way.
+# 'superseded' means the line the verdict belongs to was replaced by a fix.
+# file	line	operator	state	round	why	occurrence
+DNS/Client/Cache/DNSStaleRRsets.cs	121	greater-to-ge	killed	the-second-look		0
+DNS/Client/Cache/DNSStaleRRsets.cs	248	logical-or-to-and	killed	the-second-look		0
+DNS/Client/Cache/DNSStaleRRsets.cs	248	equality-to-inequality	killed	the-second-look		0
+DNS/Client/Cache/DNSStaleRRsets.cs	252	true-to-false	killed	the-second-look		0
+DNS/Client/Cache/DNSStaleRRsets.cs	278	false-to-true	killed	the-second-look		0
+DNS/Client/Cache/DNSStaleRRsets.cs	284	false-to-true	equivalent		a CNAME's target that is no name: it was read off the wire as one, and a name written out by Hermod reads back	0
+DNS/Client/Cache/DNSStaleRRsets.cs	290	equality-to-inequality	killed	the-second-look		0
+DNS/Client/Cache/DNSStaleRRsets.cs	348	inequality-to-equality	killed	the-second-look		0
+DNS/Client/Cache/DNSStaleRRsets.cs	355	le-to-less	killed	the-second-look		0
+DNS/Client/Cache/DNSStaleRRsets.cs	398	equality-to-inequality	killed	the-second-look		0
+DNS/Client/Cache/DNSStaleRRsets.cs	414	equality-to-inequality	killed	the-second-look		0
+DNS/Client/Cache/DNSStaleRRsets.cs	434	less-to-less-or-equal	equivalent		`Expired + MaxStale < Now`, with <=: one tick	0
+DNS/Client/Cache/DNSStaleRRsets.cs	459	ge-to-greater	equivalent		`Expired + MaxStale >= Now`, with >: one tick	0
+DNS/Client/Cache/DNSStaleRRsets.cs	475	false-to-true	killed	the-second-look		0
+DNS/Client/Cache/DNSStaleRRsets.cs	481	less-to-less-or-equal	equivalent		`dot < Length - 1`, with <=: what is above the last dot is the empty text, which TryParse refuses	0
+DNS/Client/Cache/DNSStaleRRsets.cs	481	ge-to-greater	equivalent		`dot >= 0`, with >: a name begins with a dot only where it is the root, and there the other operand is false	0
+DNS/Client/Cache/DNSStaleRRsets.cs	486	logical-and-to-or	equivalent		`Redirected && Target is not null`, with ||: TrySubstitute gives a target exactly when it says Redirected	0
+DNS/Client/Cache/DNSStaleRRsets.cs	508	equality-to-inequality	killed	the-second-look		0
+DNS/Client/Cache/DNSStaleRRsets.cs	524	false-to-true	killed	the-second-look		0
+DNS/Client/Cache/DNSStaleRRsets.cs	532	false-to-true	equivalent		the `false` handed on as IsTimeout: AsStale, which every answer goes through on its way out, sets it to false itself	0
+DNS/Client/Cache/DNSStaleRRsets.cs	535	equality-to-inequality	killed	the-second-look		0
+DNS/Client/Cache/DNSStaleRRsets.cs	535	true-to-false	killed	the-second-look		0
+DNS/Client/DNSClient.cs	1425	false-to-true	killed	the-second-look		0
+DNS/Client/DNSClient.cs	1675	greater-to-ge	killed	the-second-look		0
+DNS/Client/DNSClient.cs	1691	logical-or-to-and	equivalent		`!IsValid || IsTimeout`, with &&: every response the clients make up for want of one is a SERVFAIL as well, and the operand after these asks for that	0
