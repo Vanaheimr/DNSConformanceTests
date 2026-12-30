@@ -57,6 +57,10 @@ def assembly(name):
                         r"bin\Debug\net11.0\org.GraphDefined.Vanaheimr.Hermod.dll")
 
 
+# The lines of DNSClient.cs that serve stale, at b25cdb3c.
+SERVE_STALE_LINES = ((1380, 1389), (1425, 1425), (1509, 1509), (1549, 1555), (1570, 1582), (1641, 1694))
+
+
 # Every part of the DNS code, which folder it is, and the cheapest project that
 # exercises it. "records" is the block the first sweep measured, with sweep.py.
 BLOCKS = {
@@ -235,10 +239,66 @@ BLOCKS = {
     # nothing about the rest of DNSClient. They are those of the revision measured.
     "serve-stale": dict(root=r"DNS\Client", exclude=(), judge="Client",
                         only=("DNSStaleRRsets.cs", "DNSClient.cs"),
-                        lines={"DNSClient.cs": ((1380, 1389), (1425, 1425), (1509, 1509), (1549, 1555), (1570, 1582), (1641, 1694))},
+                        lines={"DNSClient.cs": SERVE_STALE_LINES},
                         judge_classes=("ServeStaleTests",),
                         replay_classes=("ServeStaleTests",),
                         wide_bench=()),
+
+    # What the DNS code gained after the last sweep of its file, and nothing else of
+    # it: `since` names, for each file, the revision that measured it last, and only
+    # the lines git calls new or changed after that are mutated, white space aside. A
+    # file no revision measured is new in all its lines. The rest of each file has its
+    # verdict in the block that measured it. Measured first at b25cdb3c.
+    #
+    # The tests for what pass 1 left were written before pass 2 ran, so pass 2 asks the
+    # judge as well, and first (judge_again): a survivor the new tests catch needs no
+    # other project, and a replay would ask the same question a second time.
+    "client-changes": dict(root=r"DNS\Client", exclude=(), judge="Client", judge_again=True,
+                           since={"DNSClient.cs":           "3ec1d3ae",
+                                  "NameResolution.cs":      "3ec1d3ae",
+                                  "DNSPushWatcher.cs":      "258364b4",
+                                  "DNSPushClient.cs":       "258364b4",
+                                  "DNSTCPClient.cs":        "0f595ac4",
+                                  "DNSTLSClient.cs":        "0f595ac4",
+                                  "DNSStreamPipeline.cs":   "0f595ac4",
+                                  "DNSKeepalivePolicy.cs":  "0f595ac4",
+                                  "DNSDelegatedClient.cs":  "4cd6bd84",
+                                  "DNSServerConfig.cs":     "cf1e9954",
+                                  "IDNSClient.cs":          "cf1e9954",
+                                  "IDNSClientWithEDNS.cs":  "cf1e9954",
+                                  "IDNSDSOChannel.cs":      "cf1e9954"},
+                           # The serve-stale block has these.
+                           not_lines={"DNSClient.cs": SERVE_STALE_LINES}),
+    "server-changes": dict(root=r"DNS\Server", exclude=(), judge="Server", judge_again=True,
+                           since={"DNSServer.cs":                      "3ec1d3ae",
+                                  "InMemoryDNSZone.cs":                "3ec1d3ae",
+                                  "AuthoritativeDNSRequestHandler.cs": "3ec1d3ae",
+                                  "DNSStreamSession.cs":               "258364b4",
+                                  "IDNSZoneChangeNotifier.cs":         "38f6a355",
+                                  "DNSMessagePipeline.cs":             "38f6a355",
+                                  "DNSServerOptions.cs":               "38f6a355",
+                                  "DNSOverHTTPSResource.cs":           "38f6a355"}),
+    # HIP, KX, LP, L32, L64 and NID came as typed records after the records block.
+    "records-changes": dict(root="DNS", exclude=("Client", "Server", "Multicast", "DNSSEC", "TSIG", "DSO"),
+                            judge="ResourceRecords", judge_again=True,
+                            since={"HIP.cs":               "38f6a355",
+                                   "KX.cs":                "38f6a355",
+                                   "LP.cs":                "38f6a355",
+                                   "L32.cs":               "38f6a355",
+                                   "L64.cs":               "38f6a355",
+                                   "NID.cs":               "38f6a355",
+                                   "OPT.cs":               "38f6a355",
+                                   "DNSSRVEndpoint.cs":    "38f6a355",
+                                   "ADNSResourceRecord.cs": "cf1e9954",
+                                   "DNSTools.cs":          "38f6a355",
+                                   "DNSPacket.cs":         "38f6a355",
+                                   "DNSInfo.cs":           "38f6a355"}),
+    "dnssec-changes": dict(root=r"DNS\DNSSEC", exclude=(), judge="Dnssec", judge_again=True,
+                           since={"DNSSECCanonical.cs":  "38f6a355",
+                                  "DNSSECSigning.cs":    "38f6a355",
+                                  "DNSSECSigningKey.cs": "38f6a355"}),
+    "tsig-changes": dict(root=r"DNS\TSIG", exclude=(), judge="SecureTransports", judge_again=True,
+                         since={"TSIGSigner.cs": "38f6a355"}),
 
 }
 
@@ -463,6 +523,22 @@ def write(path, text, nl, bom):
         f.write(data)
 
 
+HUNK = re.compile(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", re.MULTILINE)
+
+
+def changed_since(rel, revision):
+    """The lines of a file that are new or changed after a revision, white space aside."""
+
+    hermod = os.path.join(ROOT, "libs", "Hermod")
+    diff   = subprocess.run(["git", "-C", hermod, "diff", "-U0", "-w", revision, "HEAD", "--", "Hermod/" + rel],
+                            capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if diff.returncode != 0:
+        sys.exit("no diff of %s since %s: %s" % (rel, revision, diff.stderr))
+
+    return {n for m in HUNK.finditer(diff.stdout)
+              for n in range(int(m.group(1)), int(m.group(1)) + int(m.group(2) or 1))}
+
+
 def mutants_in(block):
     """Every mutant in the block's folder, busiest file first — so a run cut
     short has covered the most-mutated file rather than the alphabetical one."""
@@ -478,17 +554,27 @@ def mutants_in(block):
         for filename in sorted(names):
             if "only" in block and filename not in block["only"]:
                 continue
+            if "since" in block and filename not in block["since"]:
+                continue
             if filename in block.get("skip", ()):
                 continue
             if filename.endswith(".cs"):
                 full = os.path.join(dirpath, filename)
                 rel  = os.path.relpath(full, SRCROOT).replace("\\", "/")
-                out.extend(genmut.mutants_for(full, rel))
+                found = genmut.mutants_for(full, rel)
+                if "since" in block:
+                    fresh = changed_since(rel, block["since"][filename])
+                    found = [m for m in found if m[1] in fresh]
+                out.extend(found)
 
     # A block may take a file in part: ranges of lines, of the revision it measures.
     parts = block.get("lines", {})
     out   = [m for m in out if os.path.basename(m[0]) not in parts or
                                any(first <= m[1] <= last for first, last in parts[os.path.basename(m[0])])]
+
+    apart = block.get("not_lines", {})
+    out   = [m for m in out if not any(first <= m[1] <= last
+                                       for first, last in apart.get(os.path.basename(m[0]), ()))]
 
     order = {}
     for rel, _, _, _, _ in out:

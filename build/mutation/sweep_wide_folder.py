@@ -145,8 +145,9 @@ def main():
 
     # A pass 1 that asked only some of the judge's classes (judge_classes) has
     # not heard the judge's whole answer: pass 2 asks it first, about every
-    # survivor, and the rest of the bench only where wide_only lets it.
-    partial = not replay and bool(block.get("judge_classes"))
+    # survivor, and the rest of the bench only where wide_only lets it. The same
+    # where the judge gained tests between the passes (judge_again).
+    partial = not replay and bool(block.get("judge_classes") or block.get("judge_again"))
     if partial:
         bench = [block["judge"]] + bench
 
