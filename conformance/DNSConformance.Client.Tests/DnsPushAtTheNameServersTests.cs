@@ -1612,6 +1612,64 @@ namespace DNSConformance.Client.Tests
 
         #endregion
 
+        #region A_Name_Watched_Within_A_Retry_Delay_Is_Subscribed_Once_It_Is_Over
+
+        /// <summary>
+        /// RFC 8490 §6.6.1 has the client note the reconnect delay for the server, not for the
+        /// subscriptions it had: a name first watched while the delay runs is not subscribed within
+        /// it either. White paper §6.3: it is "as soon as a name server accepts" - when the delay is
+        /// over, not at the next query, which is a minute away here.
+        /// </summary>
+        [Test]
+        [Property("RFC", "8490 §6.6.1, §7.2.1")]
+        public async Task A_Name_Watched_Within_A_Retry_Delay_Is_Subscribed_Once_It_Is_Over()
+        {
+
+            await using var only    = new NameServer("DoT");
+            await using var s       = NewStation(TimeSpan.FromMinutes(1), only);
+
+            var (_, connection)     = await Pushed(s, only);
+
+            await connection.SendMessage(RawDsoMessage.Unidirectional(RawDsoTlv.RetryDelay(3_000)));
+
+            var delayed = DateTime.UtcNow;
+
+            Assert.That(await Eventually(() => s.Watcher.SubscriptionsAt(only.Config) == 0), Is.True, "the Retry Delay ends the subscription");
+
+            var other   = await s.Watcher.WatchAsync(Service(Other), DNSResourceRecordTypes.A).WaitAsync(Step);
+
+            Assert.Multiple(() => {
+                Assert.That(DateTime.UtcNow - delayed, Is.LessThan(TimeSpan.FromSeconds(3)), "the other name is watched within the delay");
+                Assert.That(other.Mode,                Is.EqualTo(DNSPushWatchModes.Polling), "and asked for meanwhile");
+            });
+
+            // Both names come, in either order.
+            var names = new List<String>();
+
+            for (var i = 0; i < 2; i++)
+            {
+
+                var next   = await only.Next(TimeSpan.FromSeconds(3) + Step);
+                var after  = DateTime.UtcNow - delayed;
+
+                Assert.That(next, Is.Not.Null, $"both names are subscribed once the delay is over, not only {String.Join(", ", names)}");
+                Assert.That(after, Is.GreaterThan(TimeSpan.FromSeconds(2.9)), $"not before it is (RFC 8490 §6.6.1) - this came after {after.TotalSeconds:F1} s");
+
+                var data   = next!.Value.Message.PrimaryTlv!.Data;
+                var offset = 0;
+
+                names.Add(RawDnsReader.ReadName(data, ref offset).Canonical + ".");
+
+                await Respond(next.Value.Connection, next.Value.Message, NOERROR);
+
+            }
+
+            Assert.That(names, Is.EquivalentTo(new[] { Name, Other }));
+
+        }
+
+        #endregion
+
     }
 
 }
