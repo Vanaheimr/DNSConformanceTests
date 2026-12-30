@@ -1255,6 +1255,134 @@ namespace DNSConformance.Client.Tests
 
         }
 
+
+        /// <summary>
+        /// What a session's connection carries besides DSO: an answer nobody waits for any
+        /// more, a message too short to be one, an answer that cannot be read. Each is read
+        /// to its end, so the stream is still aligned, and none of them ends the session:
+        /// the server's next request is answered.
+        /// </summary>
+        [TestCase("an answer nobody waits for")]
+        [TestCase("a message shorter than a header")]
+        [TestCase("an answer that cannot be read")]
+        [Property("RFC", "8490 §6.3; 7766 §6.2.1.1, §8")]
+        public async Task A_Message_The_Client_Cannot_Use_Leaves_The_Session_Standing(String What)
+        {
+
+            await using var server = new ScriptedDsoServer();
+            await using var client = ClientOf(server);
+
+            var connection = await Established(server, client);
+
+            switch (What)
+            {
+
+                case "an answer nobody waits for":
+                    await connection.SendAsync(ScriptedDsoServer.AnswerTo(new RawDnsWriter().
+                                                                              Header(0x4D4D, RawDnsFlags.RD, 1, 0, 0, 0).
+                                                                              Question("dso.example.", RawDnsType.A, RawDnsClass.IN).
+                                                                              ToArray()));
+                    break;
+
+                case "a message shorter than a header":
+                    await connection.SendAsync([0x4D, 0x4D, 0x81, 0x80, 0x00]);
+                    break;
+
+                default:
+
+                    var query = client.Query(DNSServiceName.Parse("dso.example."), TypeA, Step);
+                    var raw   = await connection.ReceiveMessageAsync(Step);
+
+                    Assert.That(raw, Is.Not.Null, "the query reaches the server on the session's connection");
+
+                    // The answer announces one record, and ends in the middle of it.
+                    await connection.SendAsync(ScriptedDsoServer.AnswerTo(raw!)[..^6]);
+
+                    try { await query; } catch { }
+
+                    break;
+
+            }
+
+            await connection.SendAsync(RawDsoMessage.Request(0x3232, new RawDsoTlv(RawDsoType.Experimental, [1, 2])));
+
+            var answered = await connection.ReceiveMessageAsync(Step);
+
+            Assert.That(answered, Is.Not.Null, $"after {What} the client still reads the session");
+
+            var response = RawDsoMessage.Parse(answered!);
+
+            Assert.Multiple(() => {
+                Assert.That(response.MessageId,       Is.EqualTo(0x3232),                         "and answers what the server asks");
+                Assert.That(response.RCode,           Is.EqualTo(DSOTYPENI));
+                Assert.That(client.DSOSessionState,   Is.EqualTo(DSOSessionStates.Established),   "on the same session");
+                Assert.That(server.ConnectionsAccepted, Is.EqualTo(1),                            "and the same connection");
+            });
+
+        }
+
+
+        /// <summary>
+        /// The idle timeout an edns-tcp-keepalive option gave a connection before a session was
+        /// established on it does not end the session: from then on its inactivity timeout is the
+        /// Keepalive TLV's (RFC 8490 §7.1.2). Without a session the client closes the connection
+        /// before that idle timeout expires (RFC 7828 §3.2.2).
+        /// </summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        [Category(TestCategories.Slow)]
+        [Property("RFC", "8490 §6.2, §7.1.2; 7828 §3.2.2")]
+        public async Task An_Idle_Timeout_From_Before_The_Session_Does_Not_End_It(Boolean WithSession)
+        {
+
+            await using var server = new ScriptedDsoServer();
+            await using var client = ClientOf(server);
+
+            // An OPT record whose one option is edns-tcp-keepalive with a TIMEOUT of 3 seconds.
+            var opt        = new RawDnsWriter().Opt(1232, options: [0x00, 0x0B, 0x00, 0x02, 0x00, 0x1E]).ToArray();
+
+            var query      = client.Query(DNSServiceName.Parse("dso.example."), TypeA, Step);
+            var connection = await server.NextConnectionAsync(Step);
+
+            Assert.That(connection, Is.Not.Null, "the client connects");
+
+            var raw        = await connection!.ReceiveMessageAsync(Step);
+
+            Assert.That(raw, Is.Not.Null, "the query reaches the server");
+
+            await connection.SendAsync(ScriptedDsoServer.AnswerTo(raw!, opt));
+
+            Assert.That((await query).Answers, Is.Not.Empty, "and is answered, with an idle timeout of 3 s");
+
+            if (WithSession)
+            {
+
+                var establishing = client.EstablishDSOAsync();
+                var keepalive    = await connection.ReceiveMessageAsync(Step);
+
+                Assert.That(keepalive, Is.Not.Null, "the session is asked for on that connection");
+
+                await connection.SendAsync(RawDsoMessage.Build(RawDsoMessage.Parse(keepalive!).MessageId,
+                                                               [RawDsoTlv.Keepalive(60_000, 60_000)],
+                                                               QR: true));
+
+                Assert.That((await establishing.WaitAsync(Step)).IsEstablished, Is.True);
+
+            }
+
+            var after = await connection.ReceiveAsync(TimeSpan.FromMilliseconds(4500));
+
+            Assert.That(after.Outcome,
+                        Is.EqualTo(WithSession ? RawStreamOutcome.TimedOut : RawStreamOutcome.Closed),
+                        WithSession
+                            ? $"1.5 s after that idle timeout the session is still there: its inactivity timeout is a minute - this was {after}"
+                            : $"without a session the client closes the connection before the timeout expires - this was {after}");
+
+            if (WithSession)
+                await QueryAnswered(client, connection);
+
+        }
+
         #endregion
 
 
