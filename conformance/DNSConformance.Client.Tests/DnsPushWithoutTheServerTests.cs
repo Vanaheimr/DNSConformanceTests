@@ -212,6 +212,7 @@ namespace DNSConformance.Client.Tests
                 Assert.That(Info.IsTimeout,            Is.False,                      "and not the lack of one");
                 Assert.That(Info.AuthoritativeAnswer,  Is.False,                      "no authority said so just now");
                 Assert.That(Info.IsTruncated,          Is.False,                      "nothing was cut");
+                Assert.That(Info.RecursionRequested,   Is.True,                       "recursion was asked for, as by default");
                 Assert.That(Info.RecursionAvailable,   Is.False,                      "no server offered recursion");
                 Assert.That(Info.Origin.Transport,     Is.EqualTo(DNSTransport.TLS),  "it came from the push server, over TLS");
                 Assert.That(Info.Origin.Port,          Is.EqualTo(IPPort.Parse(PushPort)));
@@ -239,6 +240,7 @@ namespace DNSConformance.Client.Tests
                 Assert.That(Addresses(info), Is.EqualTo(new[] { ShortAddress }),
                             $"the record pushed lives for its TTL from the end of the session, and answers while no name server does: " +
                             $"{(info.IsTimeout ? "the query timed out" : $"RCODE {info.ResponseCode}, {info.Answers.Count()} answer(s)")}, the watch {watch.Mode}");
+                Assert.That(info.IsStale, Is.False, "and is not stale before that TTL ran out");
 
                 AssertToldFromMemory(info, resolver.PushPort);
 
