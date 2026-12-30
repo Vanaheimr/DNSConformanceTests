@@ -144,6 +144,61 @@ namespace DNSConformance.ResourceRecords.Tests
 
         #endregion
 
+        #region The_Root_As_Exchanger_Is_The_Shortest_KX()
+
+        [Test]
+        [Property("RFC", "2230 §3.1")]
+        public void The_Root_As_Exchanger_Is_The_Shortest_KX()
+        {
+
+            // Two octets of preference and a root label. BIND reads "\# 3 000a00" as
+            // "10 .".
+            var record = ADNSResourceRecord.ParseZoneFileString(@"probe.example. 300 IN KX \# 3 000a00") as KX;
+
+            Assert.That(record, Is.Not.Null);
+
+            Assert.Multiple(() => {
+                Assert.That(record!.UnparsedRData, Is.Null);
+                Assert.That(RDataText(record),     Is.EqualTo("10 ."));
+            });
+
+        }
+
+        #endregion
+
+        #region An_Exchanger_Of_255_Octets_Is_A_Name_And_One_Of_256_Is_Not()
+
+        [Test]
+        [Property("RFC", "1035 §2.3.4")]
+        public void An_Exchanger_Of_255_Octets_Is_A_Name_And_One_Of_256_Is_Not()
+        {
+
+            // "255 octets or less", length octets and root label included: three labels
+            // of 63 are 192 octets, the root label is one, and the label between them
+            // makes it 255 or 256. BIND refuses the longer one: "ran out of space".
+            static KX? Kx(Int32 LastLabel)
+            {
+
+                var labels = new[] { 63, 63, 63, LastLabel };
+                var hex    = "000a" + String.Concat(labels.Select(length => length.ToString("x2") + String.Concat(Enumerable.Repeat("61", length)))) + "00";
+
+                return ADNSResourceRecord.ParseZoneFileString($@"probe.example. 300 IN KX \# {hex.Length / 2} {hex}") as KX;
+
+            }
+
+            var longest = Kx(61);
+            var tooLong = Kx(62);
+
+            Assert.Multiple(() => {
+                Assert.That(longest!.UnparsedRData,             Is.Null);
+                Assert.That(longest. Exchanger.FullName.Length, Is.EqualTo(254), "one octet fewer than on the wire");
+                Assert.That(tooLong!.UnparsedRData,             Is.Not.Null.And.Length.EqualTo(2 + 256), "kept, and not read as a name");
+            });
+
+        }
+
+        #endregion
+
         #region Rdata_That_Is_Not_A_KX_Is_Kept_As_It_Arrived(Hex)
 
         [Test]
@@ -155,6 +210,8 @@ namespace DNSConformance.ResourceRecords.Tests
         [TestCase("000a",                 TestName = "Kx_kept__no_exchanger")]
         // A name that runs past the RDATA.
         [TestCase("000a046d6169",         TestName = "Kx_kept__exchanger_runs_off_the_end")]
+        // A name whose last label is whole and whose root label is missing.
+        [TestCase("000a046d61696c",       TestName = "Kx_kept__no_root_label")]
         // A name that ends before the RDATA does. BIND: "extra input data".
         [TestCase("000a046d61696c0000",   TestName = "Kx_kept__octets_after_the_exchanger")]
         public void Rdata_That_Is_Not_A_KX_Is_Kept_As_It_Arrived(String RDataHex)
