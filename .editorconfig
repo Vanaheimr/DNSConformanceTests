@@ -1,0 +1,11 @@
+# Vanaheimr house style, the part a tool can check.
+root = true
+
+[*.cs]
+# Namespaces are block-scoped, with the file contents indented inside them, as
+# in Styx, Hermod and the rest of the family. This repository was uniformly
+# file-scoped, all 231 of its C# files, until it was converted - consistent
+# with itself and with nothing else. The rule is written here so the two
+# shapes cannot start mixing, which is what Hermod did for 341 files while
+# nothing but prose said which one was meant.
+csharp_style_namespace_declarations = block_scoped:suggestion

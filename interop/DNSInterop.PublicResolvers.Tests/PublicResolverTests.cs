@@ -6,274 +6,277 @@ using org.GraphDefined.Vanaheimr.Hermod.HTTP;
 
 using DNSConformance.Core;
 
-namespace DNSInterop.PublicResolvers.Tests;
-
-/// <summary>
-/// Hermod's clients against the real public resolvers over every transport it
-/// implements. These prove the stack works against production peers that were
-/// never written with Hermod in mind.
-/// </summary>
-[TestFixture]
-[Category(TestCategories.Online)]
-public class PublicResolverTests
+namespace DNSInterop.PublicResolvers.Tests
 {
 
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
-
-    [SetUp]
-    public void RequireNetwork()
-        => TestEnvironment.RequireNetwork();
-
-
-    #region Udp_Resolves_Against(...)
-
-    [TestCase("1.1.1.1", TestName = "Udp_Resolves_Against_Cloudflare")]
-    [TestCase("8.8.8.8", TestName = "Udp_Resolves_Against_Google")]
-    [TestCase("9.9.9.9", TestName = "Udp_Resolves_Against_Quad9")]
-    public async Task Udp_Resolves_Against_Resolver(String resolver)
+    /// <summary>
+    /// Hermod's clients against the real public resolvers over every transport it
+    /// implements. These prove the stack works against production peers that were
+    /// never written with Hermod in mind.
+    /// </summary>
+    [TestFixture]
+    [Category(TestCategories.Online)]
+    public class PublicResolverTests
     {
 
-        await using var client = new DNSUDPClient(
-                                     IPv4Address.Parse(resolver),
-                                     QueryTimeout: Timeout
-                                 );
+        private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
-        var response = await client.Query<A>(DomainName.Parse("example.com"), Timeout);
+        [SetUp]
+        public void RequireNetwork()
+            => TestEnvironment.RequireNetwork();
 
-        Assert.Multiple(() => {
-            Assert.That(response.ResponseCode,   Is.EqualTo(DNSResponseCodes.NoError));
-            Assert.That(response.FilteredAnswers, Is.Not.Empty, $"{resolver} returned no A record for example.com");
-        });
 
-    }
+        #region Udp_Resolves_Against(...)
 
-    #endregion
+        [TestCase("1.1.1.1", TestName = "Udp_Resolves_Against_Cloudflare")]
+        [TestCase("8.8.8.8", TestName = "Udp_Resolves_Against_Google")]
+        [TestCase("9.9.9.9", TestName = "Udp_Resolves_Against_Quad9")]
+        public async Task Udp_Resolves_Against_Resolver(String resolver)
+        {
 
-    #region Tcp_Resolves_Against(...)
+            await using var client = new DNSUDPClient(
+                                         IPv4Address.Parse(resolver),
+                                         QueryTimeout: Timeout
+                                     );
 
-    [TestCase("1.1.1.1", TestName = "Tcp_Resolves_Against_Cloudflare")]
-    [TestCase("8.8.8.8", TestName = "Tcp_Resolves_Against_Google")]
-    [Property("RFC", "7766")]
-    public async Task Tcp_Resolves_Against_Resolver(String resolver)
-    {
+            var response = await client.Query<A>(DomainName.Parse("example.com"), Timeout);
 
-        await using var client = new DNSTCPClient(
-                                     IPv4Address.Parse(resolver),
-                                     QueryTimeout: Timeout
-                                 );
+            Assert.Multiple(() => {
+                Assert.That(response.ResponseCode,   Is.EqualTo(DNSResponseCodes.NoError));
+                Assert.That(response.FilteredAnswers, Is.Not.Empty, $"{resolver} returned no A record for example.com");
+            });
 
-        var response = await client.Query<A>(DomainName.Parse("example.com"), Timeout);
+        }
 
-        Assert.That(response.FilteredAnswers, Is.Not.Empty);
+        #endregion
 
-    }
+        #region Tcp_Resolves_Against(...)
 
-    #endregion
+        [TestCase("1.1.1.1", TestName = "Tcp_Resolves_Against_Cloudflare")]
+        [TestCase("8.8.8.8", TestName = "Tcp_Resolves_Against_Google")]
+        [Property("RFC", "7766")]
+        public async Task Tcp_Resolves_Against_Resolver(String resolver)
+        {
 
-    #region Dot_Resolves_Against(...)
+            await using var client = new DNSTCPClient(
+                                         IPv4Address.Parse(resolver),
+                                         QueryTimeout: Timeout
+                                     );
 
-    [TestCase("1.1.1.1", "cloudflare-dns.com", TestName = "Dot_Resolves_Against_Cloudflare")]
-    [TestCase("8.8.8.8", "dns.google",         TestName = "Dot_Resolves_Against_Google")]
-    [Property("RFC", "7858")]
-    public async Task Dot_Resolves_Against_Resolver(String resolver, String hostname)
-    {
+            var response = await client.Query<A>(DomainName.Parse("example.com"), Timeout);
 
-        await using var client = new DNSTLSClient(
-                                     IPv4Address.Parse(resolver),
-                                     TCPPort:       IPPort.Parse(853),
-                                     TLSHostname:   hostname,
-                                     QueryTimeout:  Timeout
-                                 );
+            Assert.That(response.FilteredAnswers, Is.Not.Empty);
 
-        var response = await client.Query<A>(DomainName.Parse("example.com"), Timeout);
+        }
 
-        Assert.Multiple(() => {
-            Assert.That(response.ResponseCode,    Is.EqualTo(DNSResponseCodes.NoError));
-            Assert.That(response.FilteredAnswers, Is.Not.Empty, $"DoT to {hostname} returned nothing");
-        });
+        #endregion
 
-    }
+        #region Dot_Resolves_Against(...)
 
-    #endregion
+        [TestCase("1.1.1.1", "cloudflare-dns.com", TestName = "Dot_Resolves_Against_Cloudflare")]
+        [TestCase("8.8.8.8", "dns.google",         TestName = "Dot_Resolves_Against_Google")]
+        [Property("RFC", "7858")]
+        public async Task Dot_Resolves_Against_Resolver(String resolver, String hostname)
+        {
 
-    #region Doh_Resolves_Against(...)
+            await using var client = new DNSTLSClient(
+                                         IPv4Address.Parse(resolver),
+                                         TCPPort:       IPPort.Parse(853),
+                                         TLSHostname:   hostname,
+                                         QueryTimeout:  Timeout
+                                     );
 
-    [TestCase("https://cloudflare-dns.com/dns-query", DNSHTTPSMode.POST, TestName = "Doh_Post_Resolves_Against_Cloudflare")]
-    [TestCase("https://cloudflare-dns.com/dns-query", DNSHTTPSMode.GET,  TestName = "Doh_Get_Resolves_Against_Cloudflare")]
-    [TestCase("https://dns.google/dns-query",         DNSHTTPSMode.POST, TestName = "Doh_Post_Resolves_Against_Google")]
-    [Property("RFC", "8484")]
-    public async Task Doh_Resolves_Against_Resolver(String url, DNSHTTPSMode mode)
-    {
+            var response = await client.Query<A>(DomainName.Parse("example.com"), Timeout);
 
-        await using var client = new DNSHTTPSClient(
-                                     URL.Parse(url),
-                                     Mode:          mode,
-                                     QueryTimeout:  Timeout
-                                 );
+            Assert.Multiple(() => {
+                Assert.That(response.ResponseCode,    Is.EqualTo(DNSResponseCodes.NoError));
+                Assert.That(response.FilteredAnswers, Is.Not.Empty, $"DoT to {hostname} returned nothing");
+            });
 
-        var response = await client.Query<A>(DomainName.Parse("example.com"), Timeout);
+        }
 
-        Assert.Multiple(() => {
-            Assert.That(response.ResponseCode,    Is.EqualTo(DNSResponseCodes.NoError));
-            Assert.That(response.FilteredAnswers, Is.Not.Empty, $"DoH {mode} to {url} returned nothing");
-        });
+        #endregion
 
-    }
+        #region Doh_Resolves_Against(...)
 
-    #endregion
+        [TestCase("https://cloudflare-dns.com/dns-query", DNSHTTPSMode.POST, TestName = "Doh_Post_Resolves_Against_Cloudflare")]
+        [TestCase("https://cloudflare-dns.com/dns-query", DNSHTTPSMode.GET,  TestName = "Doh_Get_Resolves_Against_Cloudflare")]
+        [TestCase("https://dns.google/dns-query",         DNSHTTPSMode.POST, TestName = "Doh_Post_Resolves_Against_Google")]
+        [Property("RFC", "8484")]
+        public async Task Doh_Resolves_Against_Resolver(String url, DNSHTTPSMode mode)
+        {
 
-    #region Doh_Json_Resolves_Against_Cloudflare()
+            await using var client = new DNSHTTPSClient(
+                                         URL.Parse(url),
+                                         Mode:          mode,
+                                         QueryTimeout:  Timeout
+                                     );
 
-    [Test]
-    public async Task Doh_Json_Resolves_Against_Cloudflare()
-    {
+            var response = await client.Query<A>(DomainName.Parse("example.com"), Timeout);
 
-        // The Google/Cloudflare application/dns-json API — not an IETF
-        // standard, but widely deployed and implemented by Hermod.
-        await using var client = new DNSHTTPSClient(
-                                     URL.Parse("https://cloudflare-dns.com/dns-query"),
-                                     Mode:          DNSHTTPSMode.JSON,
-                                     QueryTimeout:  Timeout
-                                 );
+            Assert.Multiple(() => {
+                Assert.That(response.ResponseCode,    Is.EqualTo(DNSResponseCodes.NoError));
+                Assert.That(response.FilteredAnswers, Is.Not.Empty, $"DoH {mode} to {url} returned nothing");
+            });
 
-        var response = await client.Query<A>(DomainName.Parse("example.com"), Timeout);
+        }
 
-        Assert.That(response.FilteredAnswers, Is.Not.Empty);
+        #endregion
 
-    }
+        #region Doh_Json_Resolves_Against_Cloudflare()
 
-    #endregion
+        [Test]
+        public async Task Doh_Json_Resolves_Against_Cloudflare()
+        {
 
-    #region Various_Record_Types_Resolve_In_The_Wild(...)
+            // The Google/Cloudflare application/dns-json API — not an IETF
+            // standard, but widely deployed and implemented by Hermod.
+            await using var client = new DNSHTTPSClient(
+                                         URL.Parse("https://cloudflare-dns.com/dns-query"),
+                                         Mode:          DNSHTTPSMode.JSON,
+                                         QueryTimeout:  Timeout
+                                     );
 
-    [Test]
-    [Property("RFC", "1035")]
-    public async Task Mx_Records_Resolve_In_The_Wild()
-    {
+            var response = await client.Query<A>(DomainName.Parse("example.com"), Timeout);
 
-        await using var client = new DNSUDPClient(IPv4Address.Parse("1.1.1.1"), QueryTimeout: Timeout);
+            Assert.That(response.FilteredAnswers, Is.Not.Empty);
 
-        var response = await client.Query<MX>(DomainName.Parse("google.com"), Timeout);
+        }
 
-        Assert.That(response.FilteredAnswers, Is.Not.Empty, "google.com must have MX records");
+        #endregion
 
-    }
+        #region Various_Record_Types_Resolve_In_The_Wild(...)
 
-    [Test]
-    [Property("RFC", "3596")]
-    public async Task Aaaa_Records_Resolve_In_The_Wild()
-    {
+        [Test]
+        [Property("RFC", "1035")]
+        public async Task Mx_Records_Resolve_In_The_Wild()
+        {
 
-        await using var client = new DNSUDPClient(IPv4Address.Parse("1.1.1.1"), QueryTimeout: Timeout);
+            await using var client = new DNSUDPClient(IPv4Address.Parse("1.1.1.1"), QueryTimeout: Timeout);
 
-        var response = await client.Query<AAAA>(DomainName.Parse("google.com"), Timeout);
+            var response = await client.Query<MX>(DomainName.Parse("google.com"), Timeout);
 
-        Assert.That(response.FilteredAnswers, Is.Not.Empty, "google.com must have AAAA records");
+            Assert.That(response.FilteredAnswers, Is.Not.Empty, "google.com must have MX records");
 
-    }
+        }
 
-    [Test]
-    [Property("RFC", "8659")]
-    public async Task Caa_Records_Resolve_In_The_Wild()
-    {
+        [Test]
+        [Property("RFC", "3596")]
+        public async Task Aaaa_Records_Resolve_In_The_Wild()
+        {
 
-        await using var client = new DNSUDPClient(IPv4Address.Parse("1.1.1.1"), QueryTimeout: Timeout);
+            await using var client = new DNSUDPClient(IPv4Address.Parse("1.1.1.1"), QueryTimeout: Timeout);
 
-        var response = await client.Query<CAA>(DomainName.Parse("google.com"), Timeout);
+            var response = await client.Query<AAAA>(DomainName.Parse("google.com"), Timeout);
 
-        Assert.That(response.FilteredAnswers, Is.Not.Empty, "google.com publishes CAA records");
+            Assert.That(response.FilteredAnswers, Is.Not.Empty, "google.com must have AAAA records");
 
-    }
+        }
 
-    [Test]
-    [Property("RFC", "9460")]
-    public async Task Https_Svcb_Records_Resolve_In_The_Wild()
-    {
+        [Test]
+        [Property("RFC", "8659")]
+        public async Task Caa_Records_Resolve_In_The_Wild()
+        {
 
-        // cloudflare.com publishes an HTTPS record whose answer is followed by
-        // an OPT record. Parsing it requires honoring RDLENGTH when reading the
-        // SvcParams; the offline reproduction of that boundary lives in
-        // DNSConformance.ResourceRecords.Tests.Https_Record_Followed_By_Another_Record_Does_Not_Overrun.
-        await using var client = new DNSUDPClient(IPv4Address.Parse("1.1.1.1"), QueryTimeout: Timeout);
+            await using var client = new DNSUDPClient(IPv4Address.Parse("1.1.1.1"), QueryTimeout: Timeout);
 
-        var response = await client.Query<HTTPS>(DomainName.Parse("cloudflare.com"), Timeout);
+            var response = await client.Query<CAA>(DomainName.Parse("google.com"), Timeout);
 
-        Assert.Multiple(() => {
-            Assert.That(response.ResponseCode,    Is.EqualTo(DNSResponseCodes.NoError),
-                        "the resolver answers NOERROR; SERVFAIL here means Hermod failed to parse the response");
-            Assert.That(response.FilteredAnswers, Is.Not.Empty, "cloudflare.com publishes HTTPS (SVCB) records");
-        });
+            Assert.That(response.FilteredAnswers, Is.Not.Empty, "google.com publishes CAA records");
 
-    }
+        }
 
-    #endregion
+        [Test]
+        [Property("RFC", "9460")]
+        public async Task Https_Svcb_Records_Resolve_In_The_Wild()
+        {
 
-    #region Large_Answer_Triggers_Truncation_Handling()
+            // cloudflare.com publishes an HTTPS record whose answer is followed by
+            // an OPT record. Parsing it requires honoring RDLENGTH when reading the
+            // SvcParams; the offline reproduction of that boundary lives in
+            // DNSConformance.ResourceRecords.Tests.Https_Record_Followed_By_Another_Record_Does_Not_Overrun.
+            await using var client = new DNSUDPClient(IPv4Address.Parse("1.1.1.1"), QueryTimeout: Timeout);
 
-    [Test]
-    [Property("RFC", "7766 §5")]
-    [Category(TestCategories.Slow)]
-    public async Task Large_Answer_Triggers_Truncation_Handling()
-    {
+            var response = await client.Query<HTTPS>(DomainName.Parse("cloudflare.com"), Timeout);
 
-        // The root DNSKEY RRset is large enough to exercise EDNS payload
-        // handling and, without EDNS, TC + TCP fallback in the real world.
-        await using var client = new DNSUDPClient(IPv4Address.Parse("1.1.1.1"), QueryTimeout: Timeout);
+            Assert.Multiple(() => {
+                Assert.That(response.ResponseCode,    Is.EqualTo(DNSResponseCodes.NoError),
+                            "the resolver answers NOERROR; SERVFAIL here means Hermod failed to parse the response");
+                Assert.That(response.FilteredAnswers, Is.Not.Empty, "cloudflare.com publishes HTTPS (SVCB) records");
+            });
 
-        var response = await client.Query<DNSKEY>(DomainName.Parse("."), Timeout);
+        }
 
-        Assert.Multiple(() => {
-            Assert.That(response.ResponseCode,    Is.EqualTo(DNSResponseCodes.NoError));
-            Assert.That(response.FilteredAnswers, Is.Not.Empty, "the root zone publishes DNSKEYs");
-            Assert.That(response.IsTruncated,     Is.False,     "a truncated answer must have been completed over TCP");
-        });
+        #endregion
 
-    }
+        #region Large_Answer_Triggers_Truncation_Handling()
 
-    #endregion
+        [Test]
+        [Property("RFC", "7766 §5")]
+        [Category(TestCategories.Slow)]
+        public async Task Large_Answer_Triggers_Truncation_Handling()
+        {
 
-    #region Nxdomain_Is_Reported_As_Nxdomain()
+            // The root DNSKEY RRset is large enough to exercise EDNS payload
+            // handling and, without EDNS, TC + TCP fallback in the real world.
+            await using var client = new DNSUDPClient(IPv4Address.Parse("1.1.1.1"), QueryTimeout: Timeout);
 
-    [Test]
-    [Property("RFC", "1035 §4.1.1")]
-    public async Task Nxdomain_Is_Reported_As_Nxdomain()
-    {
+            var response = await client.Query<DNSKEY>(DomainName.Parse("."), Timeout);
 
-        await using var client = new DNSUDPClient(IPv4Address.Parse("1.1.1.1"), QueryTimeout: Timeout);
+            Assert.Multiple(() => {
+                Assert.That(response.ResponseCode,    Is.EqualTo(DNSResponseCodes.NoError));
+                Assert.That(response.FilteredAnswers, Is.Not.Empty, "the root zone publishes DNSKEYs");
+                Assert.That(response.IsTruncated,     Is.False,     "a truncated answer must have been completed over TCP");
+            });
 
-        var response = await client.Query<A>(
-                           DomainName.Parse("this-name-should-never-exist-conformance-suite.example."),
-                           Timeout
-                       );
+        }
 
-        Assert.That(response.ResponseCode, Is.EqualTo(DNSResponseCodes.NameError));
+        #endregion
 
-    }
+        #region Nxdomain_Is_Reported_As_Nxdomain()
 
-    #endregion
+        [Test]
+        [Property("RFC", "1035 §4.1.1")]
+        public async Task Nxdomain_Is_Reported_As_Nxdomain()
+        {
 
-    #region Cname_Chain_Is_Followed()
+            await using var client = new DNSUDPClient(IPv4Address.Parse("1.1.1.1"), QueryTimeout: Timeout);
 
-    [Test]
-    [Property("RFC", "1034 §3.6.2")]
-    public async Task Cname_Chain_Is_Followed()
-    {
-
-        using var client = new DNSClient(
-                               IPv4Address.Parse("1.1.1.1"),
-                               QueryTimeout:   Timeout,
-                               UseQueryCache:  false
+            var response = await client.Query<A>(
+                               DomainName.Parse("this-name-should-never-exist-conformance-suite.example."),
+                               Timeout
                            );
 
-        // www.github.com is a CNAME to github.com — the resolver must deliver
-        // the A record at the end of the chain.
-        var response = await client.Query<A>(DomainName.Parse("www.github.com"), Timeout, ForceUpdate: true);
+            Assert.That(response.ResponseCode, Is.EqualTo(DNSResponseCodes.NameError));
 
-        Assert.That(response.FilteredAnswers, Is.Not.Empty,
-                    "the A record behind the CNAME chain must be returned");
+        }
+
+        #endregion
+
+        #region Cname_Chain_Is_Followed()
+
+        [Test]
+        [Property("RFC", "1034 §3.6.2")]
+        public async Task Cname_Chain_Is_Followed()
+        {
+
+            using var client = new DNSClient(
+                                   IPv4Address.Parse("1.1.1.1"),
+                                   QueryTimeout:   Timeout,
+                                   UseQueryCache:  false
+                               );
+
+            // www.github.com is a CNAME to github.com — the resolver must deliver
+            // the A record at the end of the chain.
+            var response = await client.Query<A>(DomainName.Parse("www.github.com"), Timeout, ForceUpdate: true);
+
+            Assert.That(response.FilteredAnswers, Is.Not.Empty,
+                        "the A record behind the CNAME chain must be returned");
+
+        }
+
+        #endregion
 
     }
-
-    #endregion
 
 }
