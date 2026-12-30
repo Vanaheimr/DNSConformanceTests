@@ -1,14 +1,17 @@
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading.Channels;
 
+using DNSConformance.Core.Fixtures;
 using DNSConformance.Core.RawDns;
 
 namespace DNSConformance.Core.Scripted
 {
 
     /// <summary>
-    /// A loopback TCP listener that hands every connection it accepts to the
+    /// A loopback listener, over TCP or TLS, that hands every connection it accepts to the
     /// test as a <see cref="RawStreamConnection"/>, so that a test plays a DSO
     /// server (RFC 8490) message by message: it reads what the client sends,
     /// answers or sends unasked, closes with a FIN or aborts with an RST, and
@@ -21,6 +24,7 @@ namespace DNSConformance.Core.Scripted
         private readonly Channel<RawStreamConnection>  accepted = Channel.CreateUnbounded<RawStreamConnection>();
         private readonly List<RawStreamConnection>     all      = [];
         private readonly CancellationTokenSource       stop     = new ();
+        private readonly X509Certificate2?             certificate;
         private readonly Task                          acceptLoop;
 
         private Int32 connections;
@@ -33,8 +37,11 @@ namespace DNSConformance.Core.Scripted
         public Int32 ConnectionsAccepted
             => Volatile.Read(ref connections);
 
-        public ScriptedDsoServer()
+        /// <param name="Tls">Whether every connection is DNS over TLS (RFC 7858), with a certificate of the suite's.</param>
+        public ScriptedDsoServer(Boolean Tls = false)
         {
+
+            certificate = Tls ? TestCertificate.CreateServerCertificate() : null;
 
             listener = new TcpListener(IPAddress.Loopback, 0);
             listener.Start();
@@ -51,19 +58,38 @@ namespace DNSConformance.Core.Scripted
                 while (!stop.IsCancellationRequested)
                 {
 
-                    var tcp        = await listener.AcceptTcpClientAsync(stop.Token);
-                    var connection = RawStreamConnection.Accepted(tcp);
+                    var tcp = await listener.AcceptTcpClientAsync(stop.Token);
 
-                    lock (all)
-                        all.Add(connection);
+                    if (certificate is null)
+                    {
+                        Add(RawStreamConnection.Accepted(tcp));
+                        continue;
+                    }
 
-                    Interlocked.Increment(ref connections);
-                    accepted.Writer.TryWrite(connection);
+                    try
+                    {
+                        Add(await RawStreamConnection.AcceptedOverTLSAsync(tcp, certificate, stop.Token));
+                    }
+                    catch (Exception e) when (e is AuthenticationException or IOException)
+                    {
+                        tcp.Dispose();
+                    }
 
                 }
             }
             catch (Exception e) when (e is OperationCanceledException or SocketException or ObjectDisposedException)
             { }
+        }
+
+        private void Add(RawStreamConnection Connection)
+        {
+
+            lock (all)
+                all.Add(Connection);
+
+            Interlocked.Increment(ref connections);
+            accepted.Writer.TryWrite(Connection);
+
         }
 
         /// <summary>

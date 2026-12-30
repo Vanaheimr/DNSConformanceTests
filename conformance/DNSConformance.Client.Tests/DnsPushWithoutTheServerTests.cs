@@ -200,6 +200,24 @@ namespace DNSConformance.Client.Tests
 
         }
 
+        /// <summary>
+        /// What an answer out of the records of a session that is gone says of itself: an answer,
+        /// from the push server over TLS that pushed them, and with no authority behind it now
+        /// (RFC 1035 §4.1.1, AA).
+        /// </summary>
+        private static void AssertToldFromMemory(DNSInfo Info, UInt16 PushPort)
+        {
+            Assert.Multiple(() => {
+                Assert.That(Info.IsValid,              Is.True,                       "it is an answer");
+                Assert.That(Info.IsTimeout,            Is.False,                      "and not the lack of one");
+                Assert.That(Info.AuthoritativeAnswer,  Is.False,                      "no authority said so just now");
+                Assert.That(Info.IsTruncated,          Is.False,                      "nothing was cut");
+                Assert.That(Info.RecursionAvailable,   Is.False,                      "no server offered recursion");
+                Assert.That(Info.Origin.Transport,     Is.EqualTo(DNSTransport.TLS),  "it came from the push server, over TLS");
+                Assert.That(Info.Origin.Port,          Is.EqualTo(IPPort.Parse(PushPort)));
+            });
+        }
+
         [Test]
         public async Task Once_The_Session_Is_Gone_The_Pushed_Records_Answer_For_Their_TTL()
         {
@@ -221,6 +239,8 @@ namespace DNSConformance.Client.Tests
                 Assert.That(Addresses(info), Is.EqualTo(new[] { ShortAddress }),
                             $"the record pushed lives for its TTL from the end of the session, and answers while no name server does: " +
                             $"{(info.IsTimeout ? "the query timed out" : $"RCODE {info.ResponseCode}, {info.Answers.Count()} answer(s)")}, the watch {watch.Mode}");
+
+                AssertToldFromMemory(info, resolver.PushPort);
 
             }
             finally
@@ -261,6 +281,8 @@ namespace DNSConformance.Client.Tests
                     Assert.That(info.Answers.Select(record => record.TimeToLive), Is.All.EqualTo(TimeSpan.FromSeconds(30)),
                                 "with the TTL of 30 seconds RFC 8767 §4 recommends");
                 });
+
+                AssertToldFromMemory(info, resolver.PushPort);
 
             }
             finally

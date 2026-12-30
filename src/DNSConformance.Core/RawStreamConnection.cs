@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading.Channels;
 
 namespace DNSConformance.Core
@@ -105,6 +106,29 @@ namespace DNSConformance.Core
         {
             Tcp.NoDelay = true;
             return new RawStreamConnection(Tcp, Tcp.GetStream());
+        }
+
+        /// <summary>
+        /// The server's end of a TLS connection a listener accepted, once its
+        /// handshake is done.
+        /// </summary>
+        public static async Task<RawStreamConnection> AcceptedOverTLSAsync(TcpClient          Tcp,
+                                                                           X509Certificate2   Certificate,
+                                                                           CancellationToken  CancellationToken = default)
+        {
+
+            Tcp.NoDelay = true;
+
+            var ssl = new SslStream(Tcp.GetStream(), false);
+
+            await ssl.AuthenticateAsServerAsync(new SslServerAuthenticationOptions {
+                                                    ServerCertificate          = Certificate,
+                                                    ClientCertificateRequired  = false
+                                                },
+                                                CancellationToken);
+
+            return new RawStreamConnection(Tcp, ssl);
+
         }
 
 

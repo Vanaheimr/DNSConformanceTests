@@ -615,6 +615,56 @@ namespace DNSConformance.Client.Tests
 
         #endregion
 
+        #region Two_Watches_Share_The_Connection_To_The_Push_Port
+
+        /// <summary>
+        /// RFC 8765 §6.1: a client that already has a DSO session with a server "SHOULD reuse that
+        /// existing DSO session for the new subscription" - on the port of DNS Push as well. The
+        /// second name goes out on the connection the first one made.
+        /// </summary>
+        [Test]
+        [Property("RFC", "8765 §6.1")]
+        public async Task Two_Watches_Share_The_Connection_To_The_Push_Port()
+        {
+
+            await using var ns    = new NameServer("DoT");
+            await using var push  = new NameServer("DoT");
+            await using var s     = NewStation(null, ns);
+
+            s.Watcher.PushPortOf = _ => IPPort.Parse((UInt16) push.Server.Port);
+
+            var watching                 = s.Watcher.WatchAsync(Service(Name), DNSResourceRecordTypes.A);
+            var (connection, subscribe)  = await ns.NextSubscribe();
+
+            await Respond(connection, subscribe, NOTIMP);
+
+            var (first, firstSubscribe)  = await push.NextSubscribe();
+
+            await Respond(first, firstSubscribe, NOERROR);
+            await Push(first, Change(Name, 300, "192.0.2.1"));
+            await watching.WaitAsync(Step);
+
+            var other                    = s.Watcher.WatchAsync(Service(Other), DNSResourceRecordTypes.A);
+            var (second, otherSubscribe) = await push.NextSubscribe(Other);
+
+            await Respond(second, otherSubscribe, NOERROR);
+            await Push(second, Change(Other, 300, "192.0.2.2"));
+
+            var watch = await other.WaitAsync(Step);
+
+            Assert.That(await Eventually(() => watch.Mode == DNSPushWatchModes.Pushed && Addresses(watch).Length == 1), Is.True,
+                        $"the second name is pushed over the push port too: {watch.Mode}");
+
+            Assert.Multiple(() => {
+                Assert.That(second.Number,                Is.EqualTo(first.Number), "on the connection of the first one");
+                Assert.That(push.Server.ConnectionCount,  Is.EqualTo(1),            "there is one to the push port");
+                Assert.That(s.Watcher.Sessions,           Is.EqualTo(1));
+            });
+
+        }
+
+        #endregion
+
         #region A_Session_On_The_Push_Port_That_Is_Reset_Comes_Back
 
         /// <summary>
@@ -1225,6 +1275,69 @@ namespace DNSConformance.Client.Tests
                 Assert.That(Addresses(watch), Is.Empty, "none is left");
                 Assert.That(watch.Mode,       Is.EqualTo(DNSPushWatchModes.Pushed), "and the watch is still pushed");
             });
+
+        }
+
+        #endregion
+
+        #region A_Record_Pushed_Away_Is_Not_Served_Stale_After_The_Session
+
+        /// <summary>
+        /// RFC 8767 §4 has a resolver serve stale what it could not refresh, not what it was told is
+        /// gone. The name was asked for before it was subscribed, its record was then pushed away,
+        /// and the name server is lost: the answer from before the subscription does not come back.
+        /// Another name asked for at the same time does - the positive control, with nobody left to
+        /// answer for either.
+        /// </summary>
+        [Test]
+        [Property("RFC", "8767 §4, 8765 §6.3.1")]
+        public async Task A_Record_Pushed_Away_Is_Not_Served_Stale_After_The_Session()
+        {
+
+            var             ns   = new NameServer("DoT");
+            var             lost = false;
+            await using var s    = NewStation(null, ns);
+
+            try
+            {
+
+                s.Resolver.ServeStale = TimeSpan.FromMinutes(1);
+                s.Resolver.MaxRetries = 0;
+
+                foreach (var name in new[] { Name, Other })
+                    Assert.That((await s.Resolver.Query(Service(name), [DNSResourceRecordTypes.A])).Answers.Count(), Is.EqualTo(1), $"{name} is answered");
+
+                var (watch, connection) = await Pushed(s, ns);
+
+                await Push(connection, Change(Name, 0xFFFFFFFF, "192.0.2.1"));
+
+                Assert.That(await Eventually(() => Addresses(watch).Length == 0), Is.True, "the record is pushed away");
+                Assert.That(watch.Mode, Is.EqualTo(DNSPushWatchModes.Pushed));
+
+                lost = true;
+                await ns.DisposeAsync();
+
+                Assert.That(await Eventually(() => watch.Mode != DNSPushWatchModes.Pushed, TimeSpan.FromSeconds(10)), Is.True, "the session is gone");
+
+                s.Resolver.RemoveFromCache(Service(Name));
+                s.Resolver.RemoveFromCache(Service(Other));
+
+                var control = await s.Resolver.Query(Service(Other), [DNSResourceRecordTypes.A]);
+                var info    = await s.Resolver.Query(Service(Name),  [DNSResourceRecordTypes.A]);
+
+                Assert.Multiple(() => {
+                    Assert.That(control.IsStale,          Is.True,    "the control: a name nobody took back is served stale");
+                    Assert.That(control.Answers.Count(),  Is.EqualTo(1));
+                    Assert.That(info.Answers,             Is.Empty,   "what was pushed away does not come back");
+                    Assert.That(info.IsStale,             Is.False);
+                });
+
+            }
+            finally
+            {
+                if (!lost)
+                    await ns.DisposeAsync();
+            }
 
         }
 
