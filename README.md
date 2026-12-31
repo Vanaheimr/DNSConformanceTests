@@ -940,7 +940,13 @@ of them races. The Client project is 686 ✅ · 0 ❌, the Server project 426 �
 offline suite 2873 ✅ · 0 ❌ · 4 skips (MUTATION.md, *The result: what changed since each
 file's last sweep*).
 
-The suite has found 131 RFC deviations in Hermod. All are fixed.
+Two rules of DNS Push the suite had tested only the easy way have five more cases, and all
+five are red. A push client that gives up on a SUBSCRIBE before its answer does not cancel it,
+and the next one for the name is a duplicate, which is finding 132. A PUSH that arrives
+between two push clients aborts the connection, which is finding 133. The five carry
+`KnownIssue`; the other counts stay.
+
+The suite has 133 RFC deviations of Hermod on record. All but the last two are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.
 

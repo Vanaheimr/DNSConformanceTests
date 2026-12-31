@@ -449,6 +449,81 @@ namespace DNSConformance.Client.Tests
 
         }
 
+        /// <summary>
+        /// RFC 8765 §6.4.1: "It is allowable for the client to issue an UNSUBSCRIBE message for a
+        /// previous SUBSCRIBE request for which the client has not yet received a SUBSCRIBE
+        /// response." Without one, the server that has accepted the first SUBSCRIBE gets a second
+        /// for the same name, and §6.2.1 has it abort the connection for that.
+        /// </summary>
+        [TestCase(false, TestName = "A_Name_Given_Up_On_In_Flight_Is_Unsubscribed_Before_It_Is_Subscribed_Again(by the same push client)")]
+        [TestCase(true,  TestName = "A_Name_Given_Up_On_In_Flight_Is_Unsubscribed_Before_It_Is_Subscribed_Again(by the next push client)")]
+        [Category(TestCategories.KnownIssue)]
+        [Property("RFC", "8765 §6.2.1")]
+        public async Task A_Name_Given_Up_On_In_Flight_Is_Unsubscribed_Before_It_Is_Subscribed_Again(Boolean ByTheNextPushClient)
+        {
+
+            await using var s = NewSession();
+
+            using var cancel = new CancellationTokenSource();
+
+            var subscribing = s.Push.SubscribeAsync(DNSServiceName.Parse(Name), DNSResourceRecordTypes.A, CancellationToken: cancel.Token);
+            var first       = await ReadSubscribe(s);
+
+            // Given up on while the server's answer is on its way.
+            DNSPushClient? next = null;
+
+            if (ByTheNextPushClient)
+            {
+                await s.Push.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+                next = new DNSPushClient(s.Client);
+            }
+            else
+            {
+                cancel.Cancel();
+                Assert.That(async () => await subscribing, Throws.InstanceOf<OperationCanceledException>());
+            }
+
+            try
+            {
+
+                var again = (next ?? s.Push).SubscribeAsync(DNSServiceName.Parse(Name), DNSResourceRecordTypes.A);
+                var raw   = await s.Connection!.ReceiveMessageAsync(Step);
+
+                Assert.That(raw, Is.Not.Null, "the client sends something");
+
+                var unsubscribe = RawDsoMessage.Parse(raw!);
+
+                Assert.That(unsubscribe.PrimaryTlv?.Type, Is.EqualTo(RawDsoType.Unsubscribe),
+                            $"a client MUST NOT send a SUBSCRIBE message that duplicates the name, type and class of an existing active subscription (§6.2.1): the server may have accepted the first one, so its UNSUBSCRIBE comes before the second - this was {unsubscribe}");
+
+                Assert.Multiple(() => {
+                    Assert.That(unsubscribe.MessageId,        Is.Zero, "an UNSUBSCRIBE is unidirectional: its MESSAGE ID MUST be zero (§6.4.1)");
+                    Assert.That(unsubscribe.PrimaryTlv!.Data, Is.EqualTo(new[] { (Byte) (first.MessageId >> 8), (Byte) first.MessageId }),
+                                "it names the SUBSCRIBE that was given up on (§6.4.1)");
+                });
+
+                var second = await ReadSubscribe(s);
+
+                // Both are accepted: the answer to the first one is late, and still an expected one.
+                await s.Connection.SendAsync(RawDsoMessage.Build(first. MessageId, [], QR: true, RCode: NOERROR));
+                await s.Connection.SendAsync(RawDsoMessage.Build(second.MessageId, [], QR: true, RCode: NOERROR));
+
+                var subscription = await again.WaitAsync(Step);
+
+                await s.Connection.SendAsync(Push(Change(Whole(Name), RawDnsType.A, RawDnsClass.IN, 300, IPv4("192.0.2.7"))));
+
+                Assert.That(await Eventually(() => Addresses(subscription).SequenceEqual(new[] { "192.0.2.7" })), Is.True,
+                            "the second subscription is active, on the same session, and is pushed to");
+
+            }
+            finally
+            {
+                if (next is not null)
+                    await next.DisposeAsync();
+            }
+
+        }
+
 
         [Test]
         [Category(TestCategories.Slow)]
@@ -681,6 +756,50 @@ namespace DNSConformance.Client.Tests
 
             Assert.That(await Eventually(() => Addresses(stays).SequenceEqual(new[] { "192.0.2.8" })), Is.True,
                         "the session and the other subscription go on");
+
+        }
+
+
+        /// <summary>
+        /// The same rule where nobody is left to ignore it: the push client is gone, its DNS
+        /// client and the session stay, and a PUSH was in flight.
+        /// </summary>
+        [Test]
+        [Category(TestCategories.KnownIssue)]
+        [Property("RFC", "8765 §6")]
+        public async Task A_Push_After_The_Push_Client_Is_Gone_Is_Ignored()
+        {
+
+            await using var s = NewSession();
+
+            await Subscribed(s);
+
+            await s.Push.DisposeAsync();
+
+            var raw = await s.Connection!.ReceiveMessageAsync(Step);
+
+            Assert.That(raw, Is.Not.Null, "the client sends an UNSUBSCRIBE");
+            Assert.That(RawDsoMessage.Parse(raw!).PrimaryTlv?.Type, Is.EqualTo(RawDsoType.Unsubscribe));
+
+            await s.Connection.SendAsync(Push(Change(Whole(Name), RawDnsType.A, RawDnsClass.IN, 300, IPv4("192.0.2.9"))));
+
+            Assert.That((await s.Connection.ReceiveAsync(Silence)).Outcome, Is.EqualTo(RawStreamOutcome.TimedOut),
+                        "a client MUST be prepared to receive (and silently ignore) Push Notifications for subscriptions it has previously removed (§6)");
+
+            // The control: the session goes on, and the next push client subscribes on it.
+            await using var next = new DNSPushClient(s.Client);
+
+            var subscribing = next.SubscribeAsync(DNSServiceName.Parse(Name), DNSResourceRecordTypes.A);
+            var subscribe   = await ReadSubscribe(s);
+
+            await s.Connection.SendAsync(RawDsoMessage.Build(subscribe.MessageId, [], QR: true, RCode: NOERROR));
+
+            var subscription = await subscribing.WaitAsync(Step);
+
+            await s.Connection.SendAsync(Push(Change(Whole(Name), RawDnsType.A, RawDnsClass.IN, 300, IPv4("192.0.2.8"))));
+
+            Assert.That(await Eventually(() => Addresses(subscription).SequenceEqual(new[] { "192.0.2.8" })), Is.True,
+                        "the next push client is pushed to on the same session, and the PUSH before it left nothing behind");
 
         }
 
