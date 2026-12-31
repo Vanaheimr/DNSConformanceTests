@@ -798,14 +798,9 @@ namespace DNSConformance.Client.Tests
         public async Task A_Server_That_Takes_No_Connection_Has_Said_Nothing_About_DSO()
         {
 
-            // Nobody listens there: a port that was free a moment ago.
-            var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
-            listener.Start();
-            var port     = ((System.Net.IPEndPoint) listener.LocalEndpoint).Port;
-            listener.Stop();
-
+            using var       nobody = new RefusedTcpPort();
             await using var client = new DNSTCPClient(IPv4Address.Localhost,
-                                                      Port:          IPPort.Parse((UInt16) port),
+                                                      Port:          IPPort.Parse(nobody.Port),
                                                       QueryTimeout:  Step);
 
             var result = await client.EstablishDSOAsync().WaitAsync(TimeSpan.FromSeconds(15));

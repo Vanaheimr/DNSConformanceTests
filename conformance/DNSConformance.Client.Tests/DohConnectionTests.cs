@@ -51,16 +51,6 @@ namespace DNSConformance.Client.Tests
                     QueryTimeout:  Timeout);
 
 
-        /// <summary>A loopback port nothing listens on, found by binding one and letting it go.</summary>
-        private static Int32 ClosedPort()
-        {
-            var probe = new TcpListener(System.Net.IPAddress.Loopback, 0);
-            probe.Start();
-            var port  = ((IPEndPoint) probe.LocalEndpoint).Port;
-            probe.Stop();
-            return port;
-        }
-
         #endregion
 
 
@@ -165,7 +155,8 @@ namespace DNSConformance.Client.Tests
             // seconds of SYN retries, and the margin is for that, not for Hermod.
             var deadline = TimeSpan.FromSeconds(6);
 
-            await using var client = new DNSHTTPSClient(URL.Parse($"http://127.0.0.1:{ClosedPort()}/dns-query"),
+            using var       nobody = new RefusedTcpPort();
+            await using var client = new DNSHTTPSClient(URL.Parse($"http://127.0.0.1:{nobody.Port}/dns-query"),
                                                         QueryTimeout: deadline);
 
             var clock = System.Diagnostics.Stopwatch.StartNew();
