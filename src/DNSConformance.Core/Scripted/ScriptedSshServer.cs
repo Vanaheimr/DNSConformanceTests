@@ -93,6 +93,9 @@ namespace DNSConformance.Core.Scripted
         /// <summary>The SSH connection the channel is on, in the order they were accepted, from 1; 0 where it could not be told.</summary>
         public Int32                    ConnectionNumber   => link?.Number ?? 0;
 
+        /// <summary>How many octets the client has sent on that connection, those of SSH included.</summary>
+        public Int64                    ConnectionReceived => link?.Received ?? 0;
+
         /// <summary>Who signed in on that connection.</summary>
         public String                   Login              { get; }
 
@@ -266,6 +269,7 @@ namespace DNSConformance.Core.Scripted
 
             private readonly TcpClient client;
             private readonly TcpClient upstream;
+            private          Int64     received;
 
             internal Link(Int32 Number, TcpClient Client, TcpClient Upstream)
             {
@@ -276,6 +280,25 @@ namespace DNSConformance.Core.Scripted
 
             /// <summary>The connection's place in the order they were accepted, from 1.</summary>
             public Int32 Number { get; }
+
+            /// <summary>How many octets the client has sent on it, those of SSH included.</summary>
+            public Int64 Received => Interlocked.Read(ref received);
+
+            /// <summary>What the client sends, to the SSH server.</summary>
+            internal async Task Forward(CancellationToken CancellationToken)
+            {
+
+                var from    = client.  GetStream();
+                var to      = upstream.GetStream();
+                var octets  = new Byte[64 * 1024];
+
+                while (await from.ReadAsync(octets, CancellationToken) is var read and > 0)
+                {
+                    await to.WriteAsync(octets.AsMemory(0, read), CancellationToken);
+                    Interlocked.Add(ref received, read);
+                }
+
+            }
 
             /// <summary>Close the connection: a FIN to the client.</summary>
             public void Close()
@@ -714,12 +737,9 @@ namespace DNSConformance.Core.Scripted
 
                 await upstream.ConnectAsync(System.Net.IPAddress.Loopback, sshPort, cts.Token);
 
-                var down  = Client.  GetStream();
-                var up    = upstream.GetStream();
-
                 await Task.WhenAny(
-                          down.CopyToAsync(up,   cts.Token),
-                          up.  CopyToAsync(down, cts.Token)
+                          link.Forward(cts.Token),
+                          upstream.GetStream().CopyToAsync(Client.GetStream(), cts.Token)
                       );
 
             }
