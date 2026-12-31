@@ -1,0 +1,50 @@
+DNS/Helpers/DNSTools.cs	718	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/Helpers/DNSTools.cs	729	ge-to-greater	KILLED-ELSEWHERE	ResourceRecords: 3 of 728 failed	0
+DNS/Helpers/DNSTools.cs	730	false-to-true	KILLED-ELSEWHERE	ResourceRecords: 1 of 728 failed	0
+DNS/Helpers/DNSTools.cs	744	greater-to-ge	SURVIVED-EVERYWHERE		0
+DNS/Helpers/DNSTools.cs	752	greater-to-ge	KILLED-ELSEWHERE	ResourceRecords: 1 of 728 failed	0
+DNS/Helpers/DNSTools.cs	753	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Helpers/DNSTools.cs	765	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Helpers/DNSTools.cs	822	le-to-less	KILLED-ELSEWHERE	ResourceRecords: 2 of 728 failed	0
+DNS/Helpers/DNSTools.cs	823	ge-to-greater	KILLED-ELSEWHERE	ResourceRecords: 1 of 728 failed	0
+DNS/Helpers/DNSTools.cs	824	ge-to-greater	KILLED-ELSEWHERE	ResourceRecords: 1 of 728 failed	0
+DNS/Helpers/DNSTools.cs	892	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/Helpers/DNSTools.cs	909	greater-to-ge	KILLED-ELSEWHERE	ResourceRecords: 2 of 728 failed	0
+DNS/Helpers/DNSTools.cs	920	greater-to-ge	KILLED-ELSEWHERE	ResourceRecords: 1 of 728 failed	0
+DNS/Helpers/DNSTools.cs	927	greater-to-ge	KILLED-ELSEWHERE	ResourceRecords: 1 of 728 failed	0
+DNS/ResourceRecords/HIP.cs	177	less-to-less-or-equal	KILLED-ELSEWHERE	ResourceRecords: 5 of 728 failed	0
+DNS/ResourceRecords/HIP.cs	177	greater-to-ge	KILLED-ELSEWHERE	ResourceRecords: 2 of 728 failed	0
+DNS/ResourceRecords/HIP.cs	180	less-to-less-or-equal	KILLED-ELSEWHERE	ResourceRecords: 3 of 728 failed	0
+DNS/ResourceRecords/HIP.cs	180	greater-to-ge	KILLED-ELSEWHERE	ResourceRecords: 1 of 728 failed	0
+DNS/ResourceRecords/HIP.cs	212	less-to-less-or-equal	SURVIVED-EVERYWHERE		0
+DNS/ResourceRecords/HIP.cs	223	greater-to-ge	KILLED-ELSEWHERE	ResourceRecords: 1 of 728 failed	0
+DNS/ResourceRecords/HIP.cs	298	logical-or-to-and	KILLED-ELSEWHERE	ResourceRecords: 2 of 728 failed	0
+DNS/ResourceRecords/HIP.cs	298	less-to-less-or-equal	KILLED-ELSEWHERE	ResourceRecords: 2 of 728 failed	0
+DNS/ResourceRecords/HIP.cs	298	greater-to-ge	KILLED-ELSEWHERE	ResourceRecords: 1 of 728 failed	0
+DNS/ResourceRecords/HIP.cs	299	less-to-less-or-equal	KILLED-ELSEWHERE	ResourceRecords: 2 of 728 failed	0
+DNS/ResourceRecords/HIP.cs	299	greater-to-ge	SURVIVED-EVERYWHERE		0
+DNS/ResourceRecords/HIP.cs	330	le-to-less	KILLED-ELSEWHERE	ResourceRecords: 1 of 728 failed	0
+DNS/ResourceRecords/HIP.cs	347	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/ResourceRecords/HIP.cs	366	greater-to-ge	KILLED-ELSEWHERE	ResourceRecords: 1 of 728 failed	0
+DNS/ResourceRecords/HIP.cs	374	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/ResourceRecords/HIP.cs	383	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/ResourceRecords/HIP.cs	404	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/ResourceRecords/HIP.cs	406	greater-to-ge	KILLED-ELSEWHERE	ResourceRecords: 1 of 728 failed	0
+DNS/ResourceRecords/KX.cs	155	ge-to-greater	KILLED-ELSEWHERE	ResourceRecords: 1 of 728 failed	0
+DNS/ResourceRecords/KX.cs	262	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/ResourceRecords/KX.cs	271	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/ResourceRecords/KX.cs	293	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/ResourceRecords/LP.cs	114	ge-to-greater	KILLED-ELSEWHERE	ResourceRecords: 1 of 728 failed	0
+DNS/ResourceRecords/LP.cs	234	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/ResourceRecords/LP.cs	243	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/ResourceRecords/LP.cs	263	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/ResourceRecords/L32.cs	213	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/ResourceRecords/L32.cs	222	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/ResourceRecords/L64.cs	198	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/ResourceRecords/L64.cs	207	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/ResourceRecords/NID.cs	206	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/ResourceRecords/NID.cs	215	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/DNSInfo.cs	547	false-to-true	KILLED-ELSEWHERE	Client: 2 of 682 failed	0
+DNS/DNSInfo.cs	554	true-to-false	KILLED-ELSEWHERE	Client: 12 of 682 failed	0
+DNS/ResourceRecords/ADNSResourceRecord.cs	614	equality-to-inequality	KILLED-ELSEWHERE	Server: 4 of 415 failed	0
+DNS/ResourceRecords/OTP/OPT.cs	60	inequality-to-equality	KILLED-ELSEWHERE	Dnssec: 24 of 485 failed	0

@@ -727,7 +727,7 @@ namespace DNSConformance.Client.Tests
 
             var queries = WindowFilling(client);
 
-            await Task.Delay(TimeSpan.FromSeconds(1));
+            await Eventually(() => server.Channels is [ var channel, .. ] && IsWindowFull(channel), "The full window");
 
             var clock = Stopwatch.StartNew();
             end.SetResult();
@@ -761,7 +761,9 @@ namespace DNSConformance.Client.Tests
         {
 
             await using var server = new ScriptedSshServer(async (channel, token) => {
-                                         await Task.Delay(TimeSpan.FromSeconds(1), token);
+                                         while (!IsWindowFull(channel))
+                                             await Task.Delay(10, token);
+
                                          channel.ResetConnection();
                                      });
 
@@ -783,6 +785,13 @@ namespace DNSConformance.Client.Tests
         /// server's takes before it is read from, and 34 are less.
         /// </summary>
         private const Int32 QueriesPerWindow = 35;
+
+        /// <summary>
+        /// Whether the last of these queries is being written and waits for the window. After
+        /// a fixed time a client short of a processor may have begun a few of them alone.
+        /// </summary>
+        private static Boolean IsWindowFull(ScriptedSshChannel Channel)
+            => Channel.ConnectionReceived >= 2 * 1024 * 1024;
 
         private static Task<DNSInfo>[] WindowFilling(DNSSSHClient Client)
         {
@@ -965,7 +974,7 @@ namespace DNSConformance.Client.Tests
             var queries = WindowFull ? WindowFilling(client) : [];
 
             if (WindowFull)
-                await Task.Delay(TimeSpan.FromSeconds(1));
+                await Eventually(() => server.Channels is [ var channel, .. ] && IsWindowFull(channel), "The full window");
 
             var clock = Stopwatch.StartNew();
             delay.SetResult();
@@ -1021,7 +1030,7 @@ namespace DNSConformance.Client.Tests
 
             var queries   = WindowFilling(client);
 
-            await Task.Delay(TimeSpan.FromSeconds(1));
+            await Eventually(() => server.Channels is [ var channel, .. ] && IsWindowFull(channel), "The full window");
 
             var reconfirm = push.ReconfirmAsync(new A(DomainName.Parse("one.example."), DNSQueryClasses.IN, TimeSpan.FromMinutes(5), IPv4Address.Parse("192.0.2.1")));
 

@@ -640,9 +640,10 @@ namespace DNSConformance.Server.Tests
         [TestCase("a request answered FORMERR")]
         [TestCase("a SUBSCRIBE answered REFUSED")]
         [TestCase("an UNSUBSCRIBE of nothing")]
+        [TestCase("an ordinary query")]
         [Category(TestCategories.Slow)]
         [Property("RFC", "8490 §6.3, §6.4.1")]
-        public async Task Any_Other_DSO_Message_Keeps_A_Session_Active(String What)
+        public async Task Any_Other_Message_Keeps_A_Session_Active(String What)
         {
 
             Func<UInt16, Byte[]> message = What switch {
@@ -654,6 +655,9 @@ namespace DNSConformance.Server.Tests
 
                 // Plain TCP, where the server refuses DNS Push (RFC 8765 §5).
                 "a SUBSCRIBE answered REFUSED"  => id => RawDsoMessage.Request(id, RawDsoTlv.Subscribe(ZoneFixtures.AName, RawDnsType.A)),
+
+                // No DSO message at all, and a complete DNS message.
+                "an ordinary query"             => id => RawDnsWriter.Query(id, ZoneFixtures.AName, RawDnsType.A),
 
                 // Silently ignored (RFC 8765 §6.4.1), and a DSO message all the same.
                 _                               => id => RawDsoMessage.Unidirectional(RawDsoTlv.Unsubscribe(id))

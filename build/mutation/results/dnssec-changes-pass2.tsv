@@ -1,0 +1,23 @@
+DNS/DNSSEC/DNSSECCanonical.cs	217	less-to-less-or-equal	KILLED-ELSEWHERE	Dnssec: 2 of 485 failed	1
+DNS/DNSSEC/DNSSECCanonical.cs	241	logical-and-to-or	KILLED-ELSEWHERE	Dnssec: 1 of 485 failed	0
+DNS/DNSSEC/DNSSECCanonical.cs	241	greater-to-ge	KILLED-ELSEWHERE	Dnssec: 1 of 485 failed	0
+DNS/DNSSEC/DNSSECCanonical.cs	241	greater-to-ge	SURVIVED-EVERYWHERE		1
+DNS/DNSSEC/DNSSECCanonical.cs	241	le-to-less	KILLED-ELSEWHERE	Dnssec: 1 of 485 failed	0
+DNS/DNSSEC/DNSSECCanonical.cs	271	less-to-less-or-equal	KILLED-ELSEWHERE	Dnssec: 1 of 485 failed	0
+DNS/DNSSEC/DNSSECCanonical.cs	274	less-to-less-or-equal	KILLED-ELSEWHERE	Dnssec: 4 of 485 failed	0
+DNS/DNSSEC/DNSSECCanonical.cs	290	less-to-less-or-equal	KILLED-ELSEWHERE	Dnssec: 2 of 485 failed	0
+DNS/DNSSEC/DNSSECSigning.cs	151	false-to-true	KILLED-ELSEWHERE	Dnssec: 2 of 485 failed	0
+DNS/DNSSEC/DNSSECSigning.cs	155	logical-and-to-or	KILLED-ELSEWHERE	Dnssec: 3 of 485 failed	0
+DNS/DNSSEC/DNSSECSigning.cs	158	true-to-false	KILLED-ELSEWHERE	Dnssec: 6 of 485 failed	0
+DNS/DNSSEC/DNSSECSigning.cs	166	true-to-false	KILLED-ELSEWHERE	Dnssec: 1 of 485 failed	0
+DNS/DNSSEC/DNSSECSigning.cs	171	true-to-false	KILLED-ELSEWHERE	Dnssec: 1 of 485 failed	0
+DNS/DNSSEC/DNSSECSigning.cs	177	true-to-false	KILLED-ELSEWHERE	Dnssec: 2 of 485 failed	0
+DNS/DNSSEC/DNSSECSigning.cs	183	true-to-false	KILLED-ELSEWHERE	Dnssec: 2 of 485 failed	0
+DNS/DNSSEC/DNSSECSigning.cs	187	true-to-false	KILLED-ELSEWHERE	Dnssec: 2 of 485 failed	0
+DNS/DNSSEC/DNSSECSigning.cs	191	true-to-false	KILLED-ELSEWHERE	Dnssec: 1 of 485 failed	0
+DNS/DNSSEC/DNSSECSigning.cs	194	false-to-true	KILLED-ELSEWHERE	Dnssec: 6 of 485 failed	0
+DNS/DNSSEC/DNSSECSigningKey.cs	146	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/DNSSEC/DNSSECSigningKey.cs	156	false-to-true	KILLED-ELSEWHERE	Dnssec: 1 of 485 failed	0
+DNS/DNSSEC/DNSSECSigningKey.cs	216	equality-to-inequality	KILLED-ELSEWHERE	Dnssec: 9 of 485 failed	0
+DNS/DNSSEC/DNSSECSigningKey.cs	217	inequality-to-equality	KILLED-ELSEWHERE	Dnssec: 9 of 485 failed	0
+DNS/DNSSEC/DNSSECSigningKey.cs	249	false-to-true	KILLED-ELSEWHERE	Dnssec: 1 of 485 failed	0

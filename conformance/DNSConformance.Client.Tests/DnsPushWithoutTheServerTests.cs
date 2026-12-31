@@ -200,6 +200,25 @@ namespace DNSConformance.Client.Tests
 
         }
 
+        /// <summary>
+        /// What an answer out of the records of a session that is gone says of itself: an answer,
+        /// from the push server over TLS that pushed them, and with no authority behind it now
+        /// (RFC 1035 §4.1.1, AA).
+        /// </summary>
+        private static void AssertToldFromMemory(DNSInfo Info, UInt16 PushPort)
+        {
+            Assert.Multiple(() => {
+                Assert.That(Info.IsValid,              Is.True,                       "it is an answer");
+                Assert.That(Info.IsTimeout,            Is.False,                      "and not the lack of one");
+                Assert.That(Info.AuthoritativeAnswer,  Is.False,                      "no authority said so just now");
+                Assert.That(Info.IsTruncated,          Is.False,                      "nothing was cut");
+                Assert.That(Info.RecursionRequested,   Is.True,                       "recursion was asked for, as by default");
+                Assert.That(Info.RecursionAvailable,   Is.False,                      "no server offered recursion");
+                Assert.That(Info.Origin.Transport,     Is.EqualTo(DNSTransport.TLS),  "it came from the push server, over TLS");
+                Assert.That(Info.Origin.Port,          Is.EqualTo(IPPort.Parse(PushPort)));
+            });
+        }
+
         [Test]
         public async Task Once_The_Session_Is_Gone_The_Pushed_Records_Answer_For_Their_TTL()
         {
@@ -221,6 +240,9 @@ namespace DNSConformance.Client.Tests
                 Assert.That(Addresses(info), Is.EqualTo(new[] { ShortAddress }),
                             $"the record pushed lives for its TTL from the end of the session, and answers while no name server does: " +
                             $"{(info.IsTimeout ? "the query timed out" : $"RCODE {info.ResponseCode}, {info.Answers.Count()} answer(s)")}, the watch {watch.Mode}");
+                Assert.That(info.IsStale, Is.False, "and is not stale before that TTL ran out");
+
+                AssertToldFromMemory(info, resolver.PushPort);
 
             }
             finally
@@ -262,12 +284,76 @@ namespace DNSConformance.Client.Tests
                                 "with the TTL of 30 seconds RFC 8767 §4 recommends");
                 });
 
+                AssertToldFromMemory(info, resolver.PushPort);
+
             }
             finally
             {
                 await watcher.DisposeAsync();
                 await client.DisposeAsync();
             }
+
+        }
+
+        [Test]
+        [Property("RFC", "8767 §4")]
+        public async Task What_The_Name_Server_Said_After_The_Session_Is_Served_Stale_And_Not_What_Was_Pushed()
+        {
+
+            // The session is gone, and the name server answers once: with another address than
+            // the one that was pushed. When it falls silent as well, the answer served stale is
+            // its, the newer one - RFC 8767 §4: an answer with NoError "MUST be considered to
+            // have refreshed the data at the resolver" -, and it says where it came from.
+            const String newer = "192.0.2.72";
+
+            await using var resolver = new Resolver();
+
+            var zone = ZoneFixtures.CreateStandardZone();
+            zone.Add(new org.GraphDefined.Vanaheimr.Hermod.DNS.A(DomainName.Parse(Short), DNSQueryClasses.IN, TimeSpan.FromSeconds(3), IPv4Address.Parse(ShortAddress)));
+
+            var push = await HermodServerFixture.StartAsync(new HermodServerFixtureOptions { EnableTls = true, Zone = zone, DSORetryDelayOnStop = TimeSpan.FromMinutes(10) });
+
+            resolver.PushPort = push.TlsPort;
+
+            await using var client   = new DNSClient(IPv4Address.Localhost,
+                                                     IPPort.Parse((UInt16) resolver.Port),
+                                                     QueryTimeout:   QueryTimeout,
+                                                     UseQueryCache:  true) {
+                                           ServeStale = TimeSpan.FromMinutes(1)
+                                       };
+
+            await using var watcher  = new DNSPushWatcher(client) {
+                                           CertificateValidator  = AcceptAll,
+                                           QueryTimeout          = QueryTimeout,
+                                           RetryDelay            = TimeSpan.FromMinutes(10)
+                                       };
+
+            var watch = await watcher.WatchAsync(DNSServiceName.Parse(Short), DNSResourceRecordTypes.A);
+
+            Assert.That(await Eventually(() => watch.Mode == DNSPushWatchModes.Pushed && Addresses(watch).Contains(ShortAddress), TimeSpan.FromSeconds(3)), Is.True,
+                        "the record is pushed");
+
+            resolver.Address[Short] = (newer, 1);
+
+            await push.DisposeAsync();
+
+            Assert.That(await Eventually(() => Addresses(watch).SequenceEqual([ newer ]), TimeSpan.FromSeconds(10)), Is.True,
+                        $"with the session gone the name server is asked: the watch {watch.Mode}, records {String.Join(", ", Addresses(watch))}");
+
+            resolver.Silent = true;
+
+            // Asked again two seconds after the TTL ran out, and not answered: the record goes.
+            Assert.That(await Eventually(() => Addresses(watch).Length == 0, TimeSpan.FromSeconds(10)), Is.True,
+                        "nobody answers any more, and the record's TTL is over");
+
+            var info  = await client.Query(DNSServiceName.Parse(Short), [ DNSResourceRecordTypes.A ], QueryTimeout);
+
+            Assert.Multiple(() => {
+                Assert.That(Addresses(info),        Is.EqualTo(new[] { newer }),   "what the name server said last");
+                Assert.That(info.IsStale,           Is.True,                       "as a stale answer");
+                Assert.That(info.Origin.Transport,  Is.EqualTo(DNSTransport.UDP),  "from the name server, not from the push server");
+                Assert.That(info.Origin.Port,       Is.EqualTo(IPPort.Parse((UInt16) resolver.Port)));
+            });
 
         }
 

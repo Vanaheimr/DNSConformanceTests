@@ -795,13 +795,14 @@ namespace DNSConformance.Server.Tests
 
         /// <summary>
         /// White paper §4.3: "There is no Keepalive TLV: the WebSocket's pings and OCPP's
-        /// heartbeats keep the connection". A carried session over which nothing is said for
-        /// longer than DSO's default inactivity timeout of fifteen seconds (RFC 8490 §6.2) is not
-        /// ended - no Retry Delay comes -, and a change afterwards is still pushed.
+        /// heartbeats keep the connection". On a connection of its own a session nothing is said
+        /// over is aborted after twice its keepalive interval (RFC 8490 §6.5.1), thirty seconds
+        /// where the default of fifteen applies (§6.2). A carried one is not ended - no Retry Delay
+        /// comes -, and a change afterwards is still pushed.
         /// </summary>
         [Test]
         [Category(TestCategories.Slow)]
-        [Property("RFC", "8490 §6.2, §7.1")]
+        [Property("RFC", "8490 §6.2, §6.5.1")]
         public async Task A_Quiet_Carried_Session_Is_Kept()
         {
 
@@ -810,14 +811,43 @@ namespace DNSConformance.Server.Tests
             AssertSubscribeResponse((await Send(carried, Subscribe(1, Multi)))[0], 1, NOERROR);
             Assert.That(await PushedAddresses(carried.Station, Multi), Is.EqualTo(ZoneFixtures.MultiAddresses));
 
-            Assert.That(await carried.Station.Next(TimeSpan.FromSeconds(17)), Is.Null,
-                        "seventeen seconds without a word: no Retry Delay, nothing at all");
+            Assert.That(await carried.Station.Next(TimeSpan.FromSeconds(32)), Is.Null,
+                        "thirty-two seconds without a word: no Retry Delay, nothing at all");
 
             Assert.That(carried.Server.DNSPushSubscriptionsOf(Identity), Is.EqualTo(1));
 
             carried.Zone.Add(ARecord(Multi, "192.0.2.13"));
 
             Assert.That(await PushedAddresses(carried.Station, Multi), Is.EqualTo(new[] { "192.0.2.13" }));
+
+        }
+
+        #endregion
+
+        #region A_Keepalive_On_A_Carried_Session_Is_Granted_No_Timer
+
+        /// <summary>
+        /// A client that sends a Keepalive all the same is answered what is so: neither timer runs.
+        /// RFC 8490 §6.4.2 and §6.5.2: a value of 0xFFFFFFFF "represents 'infinity'", for the
+        /// inactivity timeout as for the keepalive interval.
+        /// </summary>
+        [Test]
+        [Property("RFC", "8490 §6.4.2, §6.5.2, §7.1")]
+        public async Task A_Keepalive_On_A_Carried_Session_Is_Granted_No_Timer()
+        {
+
+            await using var carried = Open();
+
+            var answers = await Send(carried, RawDsoMessage.Request(1, RawDsoTlv.Keepalive(15_000, 15_000)));
+
+            Assert.That(answers, Has.Count.EqualTo(1));
+
+            Assert.Multiple(() => {
+                Assert.That(answers[0].RCode,                Is.EqualTo(NOERROR));
+                Assert.That(answers[0].PrimaryTlv?.Type,     Is.EqualTo(RawDsoType.Keepalive));
+                Assert.That(answers[0].PrimaryTlv?.U32At(0), Is.EqualTo(UInt32.MaxValue), "the inactivity timeout");
+                Assert.That(answers[0].PrimaryTlv?.U32At(4), Is.EqualTo(UInt32.MaxValue), "the keepalive interval");
+            });
 
         }
 

@@ -1,0 +1,6 @@
+# Every mutant of the 'dnssec-changes' block that survived every project,
+# classified against Hermod b25cdb3c — the revision the sweep measured.
+# Line numbers move; this file does not.
+# file	line	operator	kind	source	occurrence
+DNS/DNSSEC/DNSSECCanonical.cs	241	greater-to-ge	boundary	if (canonical.Length > 0 && canonical[0] is > 0 and <= 128)	1
+DNS/DNSSEC/DNSSECSigningKey.cs	146	false-to-true	noise-region	#region (static) Import(Zone, Algorithm, PrivateKey, KeySigningKey = false, TimeToLive = null)	0

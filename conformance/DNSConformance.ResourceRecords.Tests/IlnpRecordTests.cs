@@ -64,6 +64,9 @@ namespace DNSConformance.ResourceRecords.Tests
         [TestCase("10 0016:6fff:ff22:ee66",  "10 16:6fff:ff22:ee66",  TestName = "Nid_example__host2_10")]
         // Capitals in, lowercase out (RFC 5952 §4.3).
         [TestCase("10 0014:4FFF:FF20:EE64",  "10 14:4fff:ff20:ee64",  TestName = "Nid__capitals")]
+        // Every hexadecimal digit there is, in either case.
+        [TestCase("10 0123:4567:89ab:cdef",  "10 123:4567:89ab:cdef", TestName = "Nid__all_digits")]
+        [TestCase("10 0123:4567:89AB:CDEF",  "10 123:4567:89ab:cdef", TestName = "Nid__all_digits_in_capitals")]
         // A group of one digit is a group.
         [TestCase("10 14:4fff:ff20:ee64",    "10 14:4fff:ff20:ee64",  TestName = "Nid__short_group")]
         // All zero, and all ones: no group shrinks to nothing and none to "::".
@@ -190,6 +193,9 @@ namespace DNSConformance.ResourceRecords.Tests
         [TestCase("20 10.1.4.0",  "20 10.1.4.0",  TestName = "L32_example__host1_20")]
         [TestCase("10 10.1.8.0",  "10 10.1.8.0",  TestName = "L32_example__host2_10")]
         [TestCase("0 0.0.0.0",    "0 0.0.0.0",    TestName = "L32__all_zero")]
+        // Numbers of three digits, the digit nine, and the largest number of all.
+        [TestCase("10 192.169.99.254",         "10 192.169.99.254",         TestName = "L32__three_digits")]
+        [TestCase("65535 255.255.255.255",     "65535 255.255.255.255",     TestName = "L32__all_ones")]
         public void An_L32_Is_Read_And_Written_As_Bind_Writes_It(String Written, String Expected)
         {
 
@@ -297,6 +303,26 @@ namespace DNSConformance.ResourceRecords.Tests
         #endregion
 
 
+        #region The_Root_As_Fqdn_Is_The_Shortest_Lp()
+
+        [Test]
+        [Property("RFC", "6742 §2.4.1")]
+        public void The_Root_As_Fqdn_Is_The_Shortest_Lp()
+        {
+
+            var record = ADNSResourceRecord.ParseZoneFileString(@"host1.example.com. 300 IN LP \# 3 000a00") as LP;
+
+            Assert.That(record, Is.Not.Null);
+
+            Assert.Multiple(() => {
+                Assert.That(record!.UnparsedRData, Is.Null);
+                Assert.That(RDataText(record),     Is.EqualTo("10 ."));
+            });
+
+        }
+
+        #endregion
+
         #region Rdata_That_Is_Not_The_Type_It_Claims_Is_Kept_As_It_Arrived(Type, Hex)
 
         [Test]
@@ -311,6 +337,8 @@ namespace DNSConformance.ResourceRecords.Tests
         // An LP whose FQDN is a pointer (§2.4.1.2), missing, or followed by an octet.
         [TestCase("LP",  "000ac00c",                 TestName = "Lp_kept__compressed_fqdn")]
         [TestCase("LP",  "00",                       TestName = "Lp_kept__one_octet")]
+        [TestCase("LP",  "000a",                     TestName = "Lp_kept__no_fqdn")]
+        [TestCase("LP",  "000a046d61696c",           TestName = "Lp_kept__no_root_label")]
         [TestCase("LP",  "000a046d61696c0000",       TestName = "Lp_kept__octets_after_the_fqdn")]
         public void Rdata_That_Is_Not_The_Type_It_Claims_Is_Kept_As_It_Arrived(String Type, String RDataHex)
         {

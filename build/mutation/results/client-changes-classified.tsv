@@ -1,0 +1,82 @@
+# Every mutant of the 'client-changes' block that survived every project,
+# classified against Hermod b25cdb3c — the revision the sweep measured.
+# Line numbers move; this file does not.
+# file	line	operator	kind	source	occurrence
+DNS/Client/DNSClient.cs	464	less-to-less-or-equal	boundary	catch (ArgumentException) when (read < ReadsOfTheInterfaces)	0
+DNS/Client/DNSClient.cs	663	logical-and-to-or	branch	=> !disposedValue                                              &&	0
+DNS/Client/DNSClient.cs	664	logical-and-to-or	branch	CarriesDSO(DNSServer)                                       &&	0
+DNS/Client/DNSClient.cs	679	logical-and-to-or	branch	=> !disposedValue                              &&	0
+DNS/Client/DNSClient.cs	680	logical-and-to-or	branch	DNSServer.Transport == DNSTransport.TLS     &&	0
+DNS/Client/DNSClient.cs	728	logical-and-to-or	branch	=> !disposedValue                                              &&	0
+DNS/Client/DNSClient.cs	729	logical-and-to-or	branch	DNSServers.Contains(DNSServer)                              &&	0
+DNS/Client/DNSClient.cs	977	false-to-true	branch	if (UseCache && !(ForceUpdate ?? false) && !DnssecOK &&	0
+DNS/Client/DNSClient.cs	1075	false-to-true	branch	else if (UseCache && !(ForceUpdate ?? false) &&	0
+DNS/Client/DNSClient.cs	1857	logical-and-to-or	branch	if ((DNSServer.Transport == DNSTransport.SSH       && DNSServer.DomainName is not null) ||	0
+DNS/Client/DNSClient.cs	1858	logical-and-to-or	branch	(DNSServer.Transport == DNSTransport.Delegated && DNSServer.Delegate   is not null))	0
+DNS/Client/DNSClient.cs	1930	equality-to-inequality	branch	if (DNSServer.Transport == DNSTransport.UDP)	0
+DNS/Client/DNSPushWatcher.cs	952	ge-to-greater	boundary	Environment.TickCount64 >= resubscribeAt)	0
+DNS/Client/DNSPushWatcher.cs	1024	logical-and-to-or	branch	if (answer is null && Watch.AgesWhenUnanswered)	0
+DNS/Client/DNSPushWatcher.cs	1040	less-to-less-or-equal	boundary	var until = Watch.resubscribeAt is Int64 again && again < nextPoll.Value	0
+DNS/Client/DNSPushWatcher.cs	1125	false-to-true	host-only	var (taken, answered) = await TrySubscribeAtAsync(Watch, session, key, null, nameServer, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1391	logical-or-to-and	branch	if (Watch.mode != DNSPushWatchModes.Pushed || !Watch.pushedYet || Watch.agingFrom is not null)	0
+DNS/Client/DNSPushWatcher.cs	1391	logical-or-to-and	branch	if (Watch.mode != DNSPushWatchModes.Pushed || !Watch.pushedYet || Watch.agingFrom is not null)	1
+DNS/Client/DNSPushWatcher.cs	1439	false-to-true	branch	IsTimeout:              false,	0
+DNS/Client/DNSPushWatcher.cs	1942	false-to-true	host-only	await lettingGo().ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	1944	false-to-true	host-only	await Session.Push.DisposeAsync().ConfigureAwait(false);	0
+DNS/Client/DNSPushWatcher.cs	2170	greater-to-ge	boundary	Where (entry => entry.Record.Class == DNSQueryClasses.IN && entry.ExpiresAt > now).	0
+DNS/Client/DNSTLSClient.cs	600	logical-and-to-or	branch	var withoutEDNSKeepalive  = carriesEDNSKeepalive && dso.SuppressesEDNSKeepalive(Volatile.Read(ref connection));	0
+DNS/Client/DNSTLSClient.cs	619	greater-to-ge	boundary	options.Length > 0 ? options : null,	0
+DNS/Client/DNSTLSClient.cs	1118	false-to-true	host-only	await tlsStreamLock.WaitAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSTLSClient.cs	1131	false-to-true	host-only	await pipeline.Drained.WaitAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSTLSClient.cs	1132	false-to-true	host-only	await CloseConnection().ConfigureAwait(false);	0
+DNS/Client/DNSTLSClient.cs	1135	logical-or-to-and	branch	if (!IsConnected || tcpClient is null)	0
+DNS/Client/DNSTLSClient.cs	1142	false-to-true	host-only	var connectionResult = await ReconnectAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSTLSClient.cs	1167	logical-or-to-and	branch	if (current is null || current.Number != Volatile.Read(ref connection) || !IsConnected)	0
+DNS/Client/DNSTLSClient.cs	1167	logical-or-to-and	branch	if (current is null || current.Number != Volatile.Read(ref connection) || !IsConnected)	1
+DNS/Client/DNSTLSClient.cs	1173	false-to-true	branch	return (current.Number, false);	0
+DNS/Client/DNSTLSClient.cs	1180	false-to-true	host-only	await current.Stream.WriteAsync(framed, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSTLSClient.cs	1181	false-to-true	host-only	await current.Stream.FlushAsync(CancellationToken).      ConfigureAwait(false);	0
+DNS/Client/DNSTLSClient.cs	1215	false-to-true	host-only	if (!await tlsStreamLock.WaitAsync(LockWait).ConfigureAwait(false))	0
+DNS/Client/DNSTLSClient.cs	1216	false-to-true	rejection	return false;	0
+DNS/Client/DNSTLSClient.cs	1224	logical-or-to-and	branch	if (current is null || current.Number != Connection)	0
+DNS/Client/DNSTLSClient.cs	1225	true-to-false	branch	return true;	0
+DNS/Client/DNSTLSClient.cs	1228	false-to-true	rejection	return false;	0
+DNS/Client/DNSTLSClient.cs	1236	false-to-true	host-only	ConfigureAwait(false);	0
+DNS/Client/DNSTLSClient.cs	1245	true-to-false	branch	return true;	0
+DNS/Client/DNSTLSClient.cs	1268	logical-or-to-and	branch	if (current is null || current.Number != Connection)	0
+DNS/Client/DNSTCPClient.cs	383	logical-and-to-or	branch	var withoutEDNSKeepalive  = carriesEDNSKeepalive && dso.SuppressesEDNSKeepalive(Volatile.Read(ref connection));	0
+DNS/Client/DNSTCPClient.cs	400	greater-to-ge	boundary	options.Length > 0 ? options : null,	0
+DNS/Client/DNSTCPClient.cs	804	false-to-true	host-only	await tcpStreamLock.WaitAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSTCPClient.cs	817	false-to-true	host-only	await pipeline.Drained.WaitAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSTCPClient.cs	818	false-to-true	host-only	await CloseConnection().ConfigureAwait(false);	0
+DNS/Client/DNSTCPClient.cs	821	logical-or-to-and	branch	if (!IsConnected || tcpClient is null)	0
+DNS/Client/DNSTCPClient.cs	828	false-to-true	host-only	await ReconnectAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSTCPClient.cs	840	logical-or-to-and	branch	if (current is null || current.Number != Volatile.Read(ref connection) || !IsConnected)	0
+DNS/Client/DNSTCPClient.cs	840	logical-or-to-and	branch	if (current is null || current.Number != Volatile.Read(ref connection) || !IsConnected)	1
+DNS/Client/DNSTCPClient.cs	846	false-to-true	branch	return (current.Number, false);	0
+DNS/Client/DNSTCPClient.cs	855	false-to-true	host-only	await stream.WriteAsync(framed, CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSTCPClient.cs	856	false-to-true	host-only	await stream.FlushAsync(CancellationToken).      ConfigureAwait(false);	0
+DNS/Client/DNSTCPClient.cs	885	false-to-true	host-only	if (!await tcpStreamLock.WaitAsync(LockWait).ConfigureAwait(false))	0
+DNS/Client/DNSTCPClient.cs	886	false-to-true	rejection	return false;	0
+DNS/Client/DNSTCPClient.cs	894	logical-or-to-and	branch	if (current is null || current.Number != Connection)	0
+DNS/Client/DNSTCPClient.cs	895	true-to-false	branch	return true;	0
+DNS/Client/DNSTCPClient.cs	898	false-to-true	rejection	return false;	0
+DNS/Client/DNSTCPClient.cs	906	true-to-false	branch	return true;	0
+DNS/Client/DNSTCPClient.cs	929	logical-or-to-and	branch	if (current is null || current.Number != Connection)	0
+DNS/Client/DNSStreamPipeline.cs	392	false-to-true	host-only	await readTurn.WaitAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Client/DNSStreamPipeline.cs	398	false-to-true	rejection	return false;	0
+DNS/Client/DNSStreamPipeline.cs	405	true-to-false	branch	return true;	0
+DNS/Client/DNSStreamPipeline.cs	409	false-to-true	host-only	ConfigureAwait(false))	0
+DNS/Client/DNSStreamPipeline.cs	420	false-to-true	rejection	return false;	0
+DNS/Client/DNSStreamPipeline.cs	450	false-to-true	rejection	return false;	0
+DNS/Client/DNSStreamPipeline.cs	481	false-to-true	rejection	return false;	0
+DNS/Client/DNSStreamPipeline.cs	493	false-to-true	rejection	return false;	0
+DNS/Client/DNSStreamPipeline.cs	510	false-to-true	host-only	if (intercept is not null && await intercept(Connection, buffer).ConfigureAwait(false))	0
+DNS/Client/DNSPushClient.cs	860	false-to-true	noise-region	#region (private) Failed(Subscription, Attempt, ResponseCode, Until, Delay, RetryDelayed = false)	0
+DNS/Client/DNSPushClient.cs	871	false-to-true	branch	Boolean              RetryDelayed   = false)	0
+DNS/Client/DNSPushClient.cs	1021	greater-to-ge	boundary	var retryDelayed    = retryNotBefore > DateTimeOffset.UtcNow;	0
+DNS/Client/DNSServerConfig.cs	351	inequality-to-equality	branch	if (Transport != DNSTransport.TLS)	0
+DNS/Client/DNSServerConfig.cs	356	equality-to-inequality	branch	if (chain.Length == 0)	0
+DNS/Client/DNSDelegatedClient.cs	472	less-to-less-or-equal	boundary	if (!unlimited && timeout < TimeSpan.FromSeconds(1))	0
+DNS/Client/NameResolution.cs	196	false-to-true	host-only	await Socket.ConnectAsync([.. addresses], Port.ToInt32(), CancellationToken).ConfigureAwait(false);	0
+DNS/Client/NameResolution.cs	222	false-to-true	host-only	await TCPClient.ConnectAsync([.. addresses], Port.ToInt32(), CancellationToken).ConfigureAwait(false);	0

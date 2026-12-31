@@ -38,7 +38,8 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from sweep_folder import (BLOCKS, SRCROOT, ROOT, project, assembly, read, write,
-                          run, run_groups, shard_of, TIMEOUT, TIMED_OUT, BUILD_FLAGS)
+                          run, run_groups, shard_of, failed_tests, failing_again,
+                          TIMEOUT, TIMED_OUT, BUILD_FLAGS)
 
 # Every conformance project that needs neither Docker nor WSL. The interop lane
 # is left out on purpose: its judges live outside this machine's control, and a
@@ -117,12 +118,35 @@ REPLAY_CLASSES = ()
 # What the last test run printed, kept for a baseline that is not clean.
 LAST_OUTPUT = ""
 
+# A kill by this many tests or fewer is asked for again, those tests alone.
+FEW = 20
+
 
 def run_tests(name, timeout=1800):
 
     global LAST_OUTPUT
     counted, LAST_OUTPUT = run_groups(name, timeout, REPLAY_CLASSES)
     return counted
+
+
+def judge(name, timeout=1800):
+    """What a project says about the mutant in place: its count, and the tests that
+    noticed. A failure no test repeats is taken for the machine's, not the mutant's."""
+
+    counted, printed = run_groups(name, timeout, REPLAY_CLASSES)
+
+    if counted is TIMEOUT or counted is None or not 0 < counted[0] <= FEW:
+        return counted, []
+
+    first = failed_tests(printed)
+    again = failing_again(name, first, timeout) if first else None
+
+    if again is None:
+        return counted, first
+    if not again:
+        print("  not repeated: %s: %s" % (name, "; ".join(first)), flush=True)
+        return (0, counted[1]), []
+    return counted, again
 
 
 def main():
@@ -145,8 +169,9 @@ def main():
 
     # A pass 1 that asked only some of the judge's classes (judge_classes) has
     # not heard the judge's whole answer: pass 2 asks it first, about every
-    # survivor, and the rest of the bench only where wide_only lets it.
-    partial = not replay and bool(block.get("judge_classes"))
+    # survivor, and the rest of the bench only where wide_only lets it. The same
+    # where the judge gained tests between the passes (judge_again).
+    partial = not replay and bool(block.get("judge_classes") or block.get("judge_again"))
     if partial:
         bench = [block["judge"]] + bench
 
@@ -282,6 +307,7 @@ def main():
 
     started = time.time()
     counts  = {}
+    witnesses = {}
     ran     = 0
 
     for rel, line_no, op, occurrence in survivors:
@@ -367,12 +393,12 @@ def main():
 
             def answers():
                 for b in first:
-                    yield b, run_tests(b, timeout=caps[(b, REPLAY_CLASSES)])
+                    yield b, judge(b, timeout=caps[(b, REPLAY_CLASSES)])
                 if others:
                     with ThreadPoolExecutor(len(others)) as pool:
-                        yield from zip(others, pool.map(lambda b: run_tests(b, timeout=caps[(b, REPLAY_CLASSES)]), others))
+                        yield from zip(others, pool.map(lambda b: judge(b, timeout=caps[(b, REPLAY_CLASSES)]), others))
 
-            for b, counted in answers():
+            for b, (counted, noticed) in answers():
 
                 if counted is TIMEOUT:
                     verdict = "TIMED-OUT"
@@ -387,6 +413,9 @@ def main():
                 if failed > 0:
                     verdict = killed
                     detail  = "%s: %d of %d failed" % (b, failed, total)
+                    if noticed:
+                        detail += ": " + "; ".join(noticed[:3]) + (" ..." if len(noticed) > 3 else "")
+                        witnesses.setdefault(b, set()).update(noticed)
                     break
 
                 if total != expected[(b, REPLAY_CLASSES)]:
@@ -410,6 +439,12 @@ def main():
 
     for b in bench:
         build(project(b))
+
+    # A test that fails on its own without any mutant says nothing about one: its first
+    # connection may take longer in a process of its own than the time the test gives it.
+    for b, tests in sorted(witnesses.items()):
+        for t in failing_again(b, sorted(tests)) or []:
+            print("  fails without a mutant as well, its kills prove nothing: %s: %s" % (b, t))
 
     print("\nran %d in %.0f min" % (ran, (time.time() - started) / 60.0))
     for k, v in sorted(counts.items()):

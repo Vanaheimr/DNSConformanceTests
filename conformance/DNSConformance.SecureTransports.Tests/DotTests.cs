@@ -232,15 +232,21 @@ namespace DNSConformance.SecureTransports.Tests
                                          RemoteCertificateValidator:  (_, _, _, _, _) => TLSValidationResult.Success()
                                      );
 
+            // The TLS session is made before anything is timed: a handshake that took the
+            // 400 ms would be what times out, and the next query would need a second one.
+            var warm  = await client.Query<A>(DomainName.Parse("warm.example."), Timeout: TimeSpan.FromSeconds(10));
+
+            Assert.That(warm.FilteredAnswers.Any(), Is.True, "the session is there");
+
             var first = await client.Query<A>(DomainName.Parse("slow.example."), Timeout: TimeSpan.FromMilliseconds(400));
 
             Assert.That(first.IsTimeout, Is.True, "the first query must time out for this test to be about anything");
 
             var deadline = DateTime.UtcNow.AddSeconds(5);
-            while (server.ResponsesWritten < 1 && DateTime.UtcNow < deadline)
+            while (server.ResponsesWritten < 2 && DateTime.UtcNow < deadline)
                 await Task.Delay(25);
 
-            Assert.That(server.ResponsesWritten, Is.GreaterThanOrEqualTo(1),
+            Assert.That(server.ResponsesWritten, Is.GreaterThanOrEqualTo(2),
                         "the late answer was never written — nothing is waiting on the session");
 
             await Task.Delay(TimeSpan.FromMilliseconds(250));

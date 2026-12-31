@@ -1,0 +1,9 @@
+DNS/TSIG/TSIGSigner.cs	155	less-to-less-or-equal	SURVIVED	0 of 167 failed	0
+DNS/TSIG/TSIGSigner.cs	196	logical-or-to-and	SURVIVED	0 of 167 failed	0
+DNS/TSIG/TSIGSigner.cs	197	logical-or-to-and	SURVIVED	0 of 167 failed	0
+DNS/TSIG/TSIGSigner.cs	204	inequality-to-equality	SURVIVED	0 of 167 failed	0
+DNS/TSIG/TSIGSigner.cs	219	logical-and-to-or	BUILD-FAILED	not a viable mutant	0
+DNS/TSIG/TSIGSigner.cs	219	less-to-less-or-equal	SURVIVED	0 of 167 failed	0
+DNS/TSIG/TSIGSigner.cs	223	greater-to-ge	SURVIVED	0 of 167 failed	0
+DNS/TSIG/TSIGSigner.cs	227	greater-to-ge	SURVIVED	0 of 167 failed	0
+DNS/TSIG/TSIGSigner.cs	248	greater-to-ge	SURVIVED	0 of 167 failed	0

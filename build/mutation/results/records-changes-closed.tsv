@@ -1,0 +1,15 @@
+# Gaps of the 'records-changes' block that are no longer gaps, keyed to the same
+# revision as the verdicts.
+# 'killed' means a mutation taken from this sweep's output now fails a test.
+# 'equivalent' means the mutation is real and the program is the same either way.
+# 'superseded' means the line the verdict belongs to was replaced by a fix.
+# file	line	operator	state	round	why	occurrence
+DNS/Helpers/DNSTools.cs	744	greater-to-ge	equivalent		index + length >= RData.Length: a label that ends where the RDATA does is refused at once, instead of in the next turn of the loop for want of a root label	0
+DNS/Helpers/DNSTools.cs	753	false-to-true	killed	round 1		0
+DNS/Helpers/DNSTools.cs	765	false-to-true	equivalent		The catch behind DomainName.FromWire. The walk above has refused every name the reader could throw at: pointers, reserved label types, labels that run past the end, names over 255 octets	0
+DNS/ResourceRecords/HIP.cs	212	less-to-less-or-equal	equivalent		Length <= 4: four octets are the fixed header alone. Its HIT and its key have to have an octet each at least, so such RDATA is refused by the comparison of line 223 anyway	0
+DNS/ResourceRecords/HIP.cs	299	greater-to-ge	equivalent		A key of 65535 octets. With four octets of header and one of HIT it exceeds RDLENGTH, and the check of the whole RDATA refuses it	0
+DNS/ResourceRecords/HIP.cs	347	false-to-true	equivalent		true for UseCompression, with null for the offsets. DomainName.Serialize begins an empty table then, so the only name that could be pointed at is the one being written: nothing is compressed	0
+DNS/ResourceRecords/HIP.cs	404	false-to-true	equivalent		true for UseCompression, with null for the offsets. DomainName.Serialize begins an empty table then, so the only name that could be pointed at is the one being written: nothing is compressed	0
+DNS/ResourceRecords/KX.cs	293	false-to-true	equivalent		true for UseCompression, with null for the offsets. DomainName.Serialize begins an empty table then, so the only name that could be pointed at is the one being written: nothing is compressed	0
+DNS/ResourceRecords/LP.cs	263	false-to-true	equivalent		true for UseCompression, with null for the offsets. DomainName.Serialize begins an empty table then, so the only name that could be pointed at is the one being written: nothing is compressed	0

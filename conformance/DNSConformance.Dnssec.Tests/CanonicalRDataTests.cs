@@ -203,6 +203,104 @@ namespace DNSConformance.Dnssec.Tests
 
         #endregion
 
+        #region An_A6_Prefix_Of_Zero_Bits_Has_No_Name()
+
+        [Test]
+        [Property("RFC", "3597 §7")]
+        [Property("RFC", "2874 §3.1")]
+        public void An_A6_Prefix_Of_Zero_Bits_Has_No_Name()
+        {
+
+            // "The domain name component SHALL NOT be present if the prefix length is
+            // zero." Octets behind the address are not one then, whatever they look
+            // like, and a signature is over them as they are.
+            var rdata = new RawDnsWriter().U8(0).Bytes("ABCDEFGHIJKLMNOP"u8.ToArray()).Bytes(Name("Prefix.Example.")).ToArray();
+
+            Assert.That(Canonical(38, rdata), Is.EqualTo(Hex(rdata)));
+
+        }
+
+        #endregion
+
+        #region An_A6_Prefix_Of_128_Bits_Leaves_No_Suffix()
+
+        [Test]
+        [Property("RFC", "3597 §7")]
+        [Property("RFC", "2874 §3.1")]
+        public void An_A6_Prefix_Of_128_Bits_Leaves_No_Suffix()
+        {
+
+            // "The address suffix component SHALL NOT be present if the prefix length
+            // is 128": the name follows the length at once. One bit less, and an octet
+            // of suffix stands between them - here an 'A'.
+            var all      = new RawDnsWriter().U8(128).Bytes(Name("Prefix.Example.")).ToArray();
+            var most     = new RawDnsWriter().U8(127).U8(0x41).Bytes(Name("Prefix.Example.")).ToArray();
+
+            Assert.Multiple(() => {
+                Assert.That(Canonical(38, all),  Is.EqualTo("80"   + Hex(Name("prefix.example."))));
+                Assert.That(Canonical(38, most), Is.EqualTo("7f41" + Hex(Name("prefix.example."))));
+            });
+
+        }
+
+        #endregion
+
+        #region What_Follows_The_Last_Name_Is_Not_Another_Name()
+
+        [Test]
+        [Property("RFC", "4034 §6.2")]
+        public void What_Follows_The_Last_Name_Is_Not_Another_Name()
+        {
+
+            // Octets behind the names that would pass for one more: 03 'A' 'B' 'C' is
+            // a label. A signature starts like that one time in four, a serial number
+            // whenever it is below 2^30, and one name too many would change either.
+            // In the tests above both begin with a letter, which is no label length.
+            var label       = new Byte[] { 0x03, 0x41, 0x42, 0x43 };
+
+            var fixedFields = new RawDnsWriter().U16(RawDnsType.A).U8(8).U8(2).U32(3600).U32(0).U32(0).U16(4711).ToArray();
+            var rrsig       = new RawDnsWriter().Bytes(fixedFields).Bytes(Name("Example.COM.")).Bytes(label).ToArray();
+
+            var timers      = new RawDnsWriter().Bytes(label).U32(0).U32(0).U32(0).U32(0).ToArray();
+            var soa         = new RawDnsWriter().Bytes(Name("NS1.Example.")).Bytes(Name("Hostmaster.Example.")).Bytes(timers).ToArray();
+
+            Assert.Multiple(() => {
+
+                Assert.That(Canonical(RawDnsType.RRSIG, rrsig),
+                            Is.EqualTo(Hex(fixedFields) + Hex(Name("example.com.")) + Hex(label)));
+
+                Assert.That(Canonical(RawDnsType.SOA, soa),
+                            Is.EqualTo(Hex(Name("ns1.example.")) + Hex(Name("hostmaster.example.")) + Hex(timers)));
+
+            });
+
+        }
+
+        #endregion
+
+        #region Rdata_That_Ends_Too_Early_Is_Walked_To_Its_End_And_No_Further(Type, RDataHex, Expected)
+
+        [Test]
+        [Property("RFC", "4034 §6.2")]
+        // Such RDATA has no canonical form, and no signature over it can be right. But
+        // it is what a stranger sent, and the walk over it has to end where it ends:
+        // the answer is "bogus", not an exception out of the validator.
+        [TestCase((UInt16)  2, "",               "",               TestName = "Rdata_cut__NS_empty")]
+        [TestCase((UInt16)  2, "024142",         "026162",         TestName = "Rdata_cut__NS_without_a_root_label")]
+        [TestCase((UInt16)  2, "054142",         "056162",         TestName = "Rdata_cut__NS_within_a_label")]
+        [TestCase((UInt16) 15, "4d",             "4d",             TestName = "Rdata_cut__MX_within_the_preference")]
+        [TestCase((UInt16) 35, "41424344",       "41424344",       TestName = "Rdata_cut__NAPTR_before_its_strings")]
+        [TestCase((UInt16) 35, "414243440155",   "414243440155",   TestName = "Rdata_cut__NAPTR_after_the_first_string")]
+        [TestCase((UInt16) 38, "",               "",               TestName = "Rdata_cut__A6_empty")]
+        public void Rdata_That_Ends_Too_Early_Is_Walked_To_Its_End_And_No_Further(UInt16 Type, String RDataHex, String Expected)
+        {
+
+            Assert.That(Canonical(Type, Convert.FromHexString(RDataHex)), Is.EqualTo(Expected));
+
+        }
+
+        #endregion
+
         #region Only_The_Letters_A_To_Z_Are_Changed()
 
         [Test]

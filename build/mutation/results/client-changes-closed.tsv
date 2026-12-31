@@ -1,0 +1,41 @@
+# Gaps of the 'client-changes' block that are no longer gaps, keyed to the same
+# revision as the verdicts.
+# 'killed' means a mutation taken from this sweep's output now fails a test.
+# 'equivalent' means the mutation is real and the program is the same either way.
+# 'superseded' means the line the verdict belongs to was replaced by a fix.
+# file	line	operator	state	round	why	occurrence
+DNS/Client/DNSClient.cs	464	less-to-less-or-equal	equivalent		read <= ReadsOfTheInterfaces: an interface configuration that cannot be read is read once more before the clause below gives it up	0
+DNS/Client/DNSClient.cs	663	logical-and-to-or	equivalent		`!disposedValue && CarriesDSO(...) && Contains(...)`, with || first: the watcher, the only caller, takes the server from this client's list and asks CarriesDSO before it comes here	0
+DNS/Client/DNSClient.cs	664	logical-and-to-or	equivalent		as line 663: the caller has asked both	0
+DNS/Client/DNSClient.cs	679	logical-and-to-or	equivalent		as line 663, for the port of DNS Push: the caller has a server over TLS from this client's list	0
+DNS/Client/DNSClient.cs	680	logical-and-to-or	equivalent		as line 679	0
+DNS/Client/DNSClient.cs	728	logical-and-to-or	killed	round 1		0
+DNS/Client/DNSClient.cs	729	logical-and-to-or	killed	round 1		0
+DNS/Client/DNSClient.cs	977	false-to-true	killed	round 1		0
+DNS/Client/DNSClient.cs	1075	false-to-true	killed	round 1		0
+DNS/Client/DNSClient.cs	1857	logical-and-to-or	equivalent		`Transport == SSH && DomainName is not null`, with ||: a server over SSH has a name where it has no address, and one over another transport with a name alone is refused by AddressOf, here or when its client is made	0
+DNS/Client/DNSClient.cs	1858	logical-and-to-or	equivalent		`Transport == Delegated && Delegate is not null`, with ||: a server has a delegate exactly when it is asked through one, and a list with one that has none is refused	0
+DNS/Client/DNSPushWatcher.cs	952	ge-to-greater	equivalent		`TickCount64 >= resubscribeAt`, with >: one tick of the clock: only the case of equal times changes sides	0
+DNS/Client/DNSPushWatcher.cs	1024	logical-and-to-or	killed	round 1		0
+DNS/Client/DNSPushWatcher.cs	1040	less-to-less-or-equal	equivalent		`again < nextPoll`, with <=: where they are equal, both arms are	0
+DNS/Client/DNSPushWatcher.cs	1391	logical-or-to-and	killed	round 1		0
+DNS/Client/DNSPushWatcher.cs	1439	false-to-true	equivalent		the `false` handed on as IsTimeout: AsStale, which every answer goes through on its way out, sets it to false itself	0
+DNS/Client/DNSPushWatcher.cs	2170	greater-to-ge	equivalent		`ExpiresAt > now`, with >=: one tick of the clock: only the case of equal times changes sides, and a record would be told with a TTL of zero	0
+DNS/Client/DNSTLSClient.cs	600	logical-and-to-or	equivalent		as DNSTCPClient 383	0
+DNS/Client/DNSTLSClient.cs	619	greater-to-ge	equivalent		as DNSTCPClient 400	0
+DNS/Client/DNSTLSClient.cs	1225	true-to-false	equivalent		as DNSTCPClient 895	0
+DNS/Client/DNSTLSClient.cs	1245	true-to-false	equivalent		as DNSTCPClient 906	0
+DNS/Client/DNSTCPClient.cs	383	logical-and-to-or	equivalent		`carriesEDNSKeepalive && Suppresses...`, with ||: where no such option is carried, leaving it out changes nothing	0
+DNS/Client/DNSTCPClient.cs	400	greater-to-ge	equivalent		`options.Length > 0`, with >=: an empty list of options in place of none, and the OPT record is the same	0
+DNS/Client/DNSTCPClient.cs	895	true-to-false	equivalent		the `true` of a session gone already: on false the DSO half aborts the connection, and finds it gone as well	0
+DNS/Client/DNSTCPClient.cs	906	true-to-false	equivalent		the `true` of a session closed gracefully: on false the DSO half aborts the connection, whose socket is disposed of already, or arms the timer of a session it no longer has	0
+DNS/Client/DNSStreamPipeline.cs	398	false-to-true	equivalent		as line 420, asked again once the turn to read is there	0
+DNS/Client/DNSStreamPipeline.cs	405	true-to-false	killed	round 1		0
+DNS/Client/DNSStreamPipeline.cs	420	false-to-true	equivalent		the `false` of a connection no longer read for the session: on true the DSO half ends that session, which End finds is not the one there is	0
+DNS/Client/DNSStreamPipeline.cs	450	false-to-true	equivalent		as line 481	0
+DNS/Client/DNSStreamPipeline.cs	481	false-to-true	equivalent		the `false` of a connection that ended: on true the loop turns once more, finds no stream for the connection closed two lines above, and says so then	0
+DNS/Client/DNSStreamPipeline.cs	493	false-to-true	equivalent		as line 481	0
+DNS/Client/DNSPushClient.cs	1021	greater-to-ge	equivalent		`retryNotBefore > UtcNow`, with >=: one tick of the clock: only the case of equal times changes sides	0
+DNS/Client/DNSServerConfig.cs	351	inequality-to-equality	killed	round 1		0
+DNS/Client/DNSServerConfig.cs	356	equality-to-inequality	killed	round 1		0
+DNS/Client/DNSDelegatedClient.cs	472	less-to-less-or-equal	equivalent		`timeout < one second`, with <=: one second is set to one second	0

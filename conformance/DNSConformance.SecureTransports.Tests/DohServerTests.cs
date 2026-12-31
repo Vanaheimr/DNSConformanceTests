@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 using NUnit.Framework;
 
 using org.GraphDefined.Vanaheimr.Hermod;
@@ -1225,6 +1227,48 @@ namespace DNSConformance.SecureTransports.Tests
 
         #endregion
 
+
+        #region A_Request_Handler_Is_Told_That_A_Request_Came_Over_HTTP()
+
+        /// <summary>The zone, and a note of what each request was said to have come over.</summary>
+        private sealed class Noting(AuthoritativeDNSRequestHandler Zone, ConcurrentQueue<Boolean> OverHTTP) : IDNSRequestHandler
+        {
+            public Task<DNSResponse?> ProcessDNSRequest(DNSPacket Request, CancellationToken CancellationToken = default)
+            {
+                OverHTTP.Enqueue(Request.OverHTTP);
+                return Zone.ProcessDNSRequest(Request, CancellationToken);
+            }
+        }
+
+        [Test]
+        [Property("RFC", "8484 §6")]
+        public async Task A_Request_Handler_Is_Told_That_A_Request_Came_Over_HTTP()
+        {
+
+            // No datagram bounds an answer over HTTP. A handler of the caller's own
+            // can only know that when it is told; that UDP and TCP say no is
+            // FramedStreamTests' to show.
+            var seen = new ConcurrentQueue<Boolean>();
+
+            await using var server = await HermodDoHFixture.StartAsync(
+                                               new HermodDoHFixtureOptions {
+                                                   HTTP2    = http2,
+                                                   Handler  = zone => new Noting(zone, seen)
+                                               }
+                                           );
+
+            var result = await RawDoHProbe.PostAsync(
+                                   server.Url,
+                                   RawDnsWriter.Query(0x0501, ZoneFixtures.AName, RawDnsType.A),
+                                   HTTPClient: server.Http
+                               );
+
+            Assert.That(result.Status, Is.EqualTo(200), () => RawDoHProbe.Describe(result));
+            Assert.That(seen,          Is.EqualTo(new[] { true }));
+
+        }
+
+        #endregion
 
         #region Server_Answers_Over_Tls_As_A_DnsServer_Listener()
 

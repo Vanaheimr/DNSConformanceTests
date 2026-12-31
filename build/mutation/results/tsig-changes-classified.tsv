@@ -1,0 +1,7 @@
+# Every mutant of the 'tsig-changes' block that survived every project,
+# classified against Hermod b25cdb3c — the revision the sweep measured.
+# Line numbers move; this file does not.
+# file	line	operator	kind	source	occurrence
+DNS/TSIG/TSIGSigner.cs	196	logical-or-to-and	branch	if (!TryStripTSIG(SignedMessage, out var unsigned, out var tsig) ||	0
+DNS/TSIG/TSIGSigner.cs	197	logical-or-to-and	branch	tsig is null || unsigned is null)	0
+DNS/TSIG/TSIGSigner.cs	223	greater-to-ge	boundary	var skew = now > tsig.TimeSigned	0

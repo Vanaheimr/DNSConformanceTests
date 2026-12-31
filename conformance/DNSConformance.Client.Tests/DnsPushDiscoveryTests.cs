@@ -165,18 +165,6 @@ namespace DNSConformance.Client.Tests
             => DNSServiceName.Parse(Name);
 
         /// <summary>
-        /// A TCP port on loopback that nothing listens on.
-        /// </summary>
-        private static UInt16 ClosedPort()
-        {
-            var listener = new TcpListener(System.Net.IPAddress.Loopback, 0);
-            listener.Start();
-            var port = (UInt16) ((IPEndPoint) listener.LocalEndpoint).Port;
-            listener.Stop();
-            return port;
-        }
-
-        /// <summary>
         /// A push server over TLS: Hermod's server with the suite's standard zone,
         /// conformance.test., or with an empty zone of another name.
         /// </summary>
@@ -576,11 +564,12 @@ namespace DNSConformance.Client.Tests
         public async Task An_Unreachable_Server_Is_Followed_By_The_Next()
         {
 
+            using var       dead     = new RefusedTcpPort();
             await using var push     = await PushServer();
             await using var resolver = new Resolver();
 
             resolver.Apexes.Add(Zone);
-            resolver.Srv[Push]                       = [ ( 0, 0, ClosedPort(), "dead.conformance.test."),
+            resolver.Srv[Push]                       = [ ( 0, 0, dead.Port,    "dead.conformance.test."),
                                                          (10, 0, push.TlsPort, "push.conformance.test.") ];
             resolver.Address["dead.conformance.test."] = ("127.0.0.1", 300);
             resolver.Address["push.conformance.test."] = ("127.0.0.1", 300);
