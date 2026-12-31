@@ -455,6 +455,37 @@ def expressions(name, classes=()):
     return out
 
 
+# A test that failed, as the console logger names it: "  Fehler Its_Name(1) [23 ms]".
+FAILED_TEST = re.compile(r"^\s+(?:Fehler|Failed)\s+(\S.*?)(?:\s+\[[^\]]*\])?\s*$", re.MULTILINE)
+
+
+def failed_tests(printed):
+    """The names of the tests that failed in what a run printed."""
+    return sorted(set(FAILED_TEST.findall(printed)))
+
+
+def failing_again(name, tests, timeout=1800):
+    """Those of the tests named that fail once more, or None if none of them ran.
+
+    On a machine other work keeps busy a test that waits for a timer can fail for want
+    of a processor, and be taken for a kill: 24 of 54 kills by five tests or fewer were
+    not repeatable when "client-changes" was measured. Cases are asked with their siblings:
+    a filter cannot carry every argument."""
+
+    methods = sorted({t.split("(")[0] for t in tests})
+    alone   = any(c in EXCLUSIVE for g in GROUPS.get(name, ()) for c in g)
+
+    with (machine_wide("link") if alone else contextlib.nullcontext()):
+        r = run(["dotnet", "test", project(name), "--no-build", "--nologo",
+                 "--logger", "console;verbosity=minimal", "--filter",
+                 "TestCategory!=KnownIssue&(" + "|".join("Name~" + m for m in methods) + ")"], timeout=timeout)
+
+    if not TOTAL.search(r.stdout or ""):
+        return None
+
+    return [t for t in failed_tests(r.stdout) if t in tests]
+
+
 def run_groups(name, timeout=1800, classes=()):
     """(failed, total) over all of a project's groups, TIMEOUT or None, and what
     they printed."""
@@ -462,7 +493,8 @@ def run_groups(name, timeout=1800, classes=()):
     def one(part):
         expression, alone = part
         with (machine_wide("link") if alone else contextlib.nullcontext()):
-            return run(["dotnet", "test", project(name), "--no-build", "-v", "q", "--nologo",
+            return run(["dotnet", "test", project(name), "--no-build", "--nologo",
+                        "--logger", "console;verbosity=minimal",
                         "--filter", expression], timeout=timeout)
 
     parts = expressions(name, classes)
@@ -477,11 +509,12 @@ def run_groups(name, timeout=1800, classes=()):
 
     failed = total = 0
     for r in results:
-        f, t = FAILED.search(r.stdout or ""), TOTAL.search(r.stdout or "")
+        # The summary comes last, after what a failed test may have said.
+        f, t = FAILED.findall(r.stdout or ""), TOTAL.findall(r.stdout or "")
         if not (f and t):
             return None, printed
-        failed += int(f.group(1))
-        total  += int(t.group(1))
+        failed += int(f[-1])
+        total  += int(t[-1])
 
     return (failed, total), printed
 

@@ -59,6 +59,11 @@ POLICY_DEFAULTS = {
     ("DNS/Multicast/MulticastDNSMessage.cs", "UnicastResponseRequested"),
     ("DNS/Multicast/MulticastDNSMessage.cs", "Truncated"),
     ("DNS/Multicast/MulticastDNSMessage.cs", "CacheFlush"),
+    # ServeFramedStreamAsync is public: what the stream of a caller gets that does
+    # not say. Whether a length no message has ends it, and whether it counts as
+    # secure: DNS Push is served on nothing else (RFC 8765 section 5).
+    ("DNS/Server/DNSServer.cs", "EndOnProtocolError"),
+    ("DNS/Server/DNSServer.cs", "Secure"),
 }
 
 
