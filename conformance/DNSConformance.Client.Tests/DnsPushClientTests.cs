@@ -457,7 +457,6 @@ namespace DNSConformance.Client.Tests
         /// </summary>
         [TestCase(false, TestName = "A_Name_Given_Up_On_In_Flight_Is_Unsubscribed_Before_It_Is_Subscribed_Again(by the same push client)")]
         [TestCase(true,  TestName = "A_Name_Given_Up_On_In_Flight_Is_Unsubscribed_Before_It_Is_Subscribed_Again(by the next push client)")]
-        [Category(TestCategories.KnownIssue)]
         [Property("RFC", "8765 §6.2.1")]
         public async Task A_Name_Given_Up_On_In_Flight_Is_Unsubscribed_Before_It_Is_Subscribed_Again(Boolean ByTheNextPushClient)
         {
@@ -765,7 +764,6 @@ namespace DNSConformance.Client.Tests
         /// client and the session stay, and a PUSH was in flight.
         /// </summary>
         [Test]
-        [Category(TestCategories.KnownIssue)]
         [Property("RFC", "8765 §6")]
         public async Task A_Push_After_The_Push_Client_Is_Gone_Is_Ignored()
         {
