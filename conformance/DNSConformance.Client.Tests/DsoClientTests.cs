@@ -795,6 +795,31 @@ namespace DNSConformance.Client.Tests
 
         [Test]
         [Property("RFC", "8490 §5.1.1")]
+        public async Task A_Server_That_Takes_No_Connection_Has_Said_Nothing_About_DSO()
+        {
+
+            // Nobody listens there: a port that was free a moment ago.
+            var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            listener.Start();
+            var port     = ((System.Net.IPEndPoint) listener.LocalEndpoint).Port;
+            listener.Stop();
+
+            await using var client = new DNSTCPClient(IPv4Address.Localhost,
+                                                      Port:          IPPort.Parse((UInt16) port),
+                                                      QueryTimeout:  Step);
+
+            var result = await client.EstablishDSOAsync().WaitAsync(TimeSpan.FromSeconds(15));
+
+            Assert.Multiple(() => {
+                Assert.That(result.Result,                Is.EqualTo(DSOEstablishmentResults.ConnectionFailed));
+                Assert.That(client.DSONotSupportedUntil,  Is.Null, "a server that was not reached is not marked as not supporting DSO");
+            });
+
+        }
+
+
+        [Test]
+        [Property("RFC", "8490 §5.1.1")]
         public async Task A_Server_That_Drops_The_Connection_Is_Marked_As_Not_Supporting_DSO()
         {
 
@@ -1318,6 +1343,48 @@ namespace DNSConformance.Client.Tests
                 Assert.That(client.DSOSessionState,   Is.EqualTo(DSOSessionStates.Established),   "on the same session");
                 Assert.That(server.ConnectionsAccepted, Is.EqualTo(1),                            "and the same connection");
             });
+
+        }
+
+
+        /// <summary>
+        /// The server closes the connection while a query, and not the session, was reading it:
+        /// the session is over all the same. RFC 8490 §5.3: "A DSO Session is terminated when
+        /// the underlying connection is closed." A session believed in beyond that would keep
+        /// the records it was pushed from ever aging.
+        /// </summary>
+        [Test]
+        [Property("RFC", "8490 §5.3; 8765 §6.3.1")]
+        public async Task A_Connection_Closed_While_A_Query_Reads_It_Ends_The_Session()
+        {
+
+            await using var server = new ScriptedDsoServer();
+            await using var client = ClientOf(server);
+
+            var connection = await Established(server, client);
+
+            var query = client.Query(DNSServiceName.Parse("dso.example."), TypeA, Step);
+
+            Assert.That(await connection.ReceiveMessageAsync(Step), Is.Not.Null, "the query reaches the server on the session's connection");
+
+            // The query waits for its turn to read. The session, which has it, gives it up
+            // with the next message: a Keepalive that changes nothing.
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+            await connection.SendAsync(RawDsoMessage.Unidirectional(RawDsoTlv.Keepalive(60_000, 60_000)));
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+
+            Assert.That(client.DSOSessionState, Is.EqualTo(DSOSessionStates.Established), "until the connection is closed");
+
+            await connection.DisposeAsync();
+
+            var deadline = DateTime.UtcNow + Step;
+
+            while (client.DSOSessionState == DSOSessionStates.Established && DateTime.UtcNow < deadline)
+                await Task.Delay(25);
+
+            Assert.That(client.DSOSessionState, Is.Not.EqualTo(DSOSessionStates.Established), "the session is over with its connection");
+
+            try { await query; } catch { }
 
         }
 

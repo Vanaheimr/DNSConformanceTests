@@ -89,6 +89,9 @@ namespace DNSConformance.Server.Tests
                  {{LongExchangers[1]}}  IN  AAAA  2001:db8::22
                  {{LongExchangers[2]}}  IN  A     192.0.2.23
                  {{LongExchangers[2]}}  IN  AAAA  2001:db8::23
+
+                 crowd     IN  KX    10 crowded
+                 {{String.Join(Environment.NewLine, Enumerable.Range(1, 40).Select(host => $"crowded IN A 198.51.100.{host}"))}}
                  """;
 
         private HermodServerFixture  server  = null!;
@@ -297,6 +300,58 @@ namespace DNSConformance.Server.Tests
                             Is.True,
                             "whatever additional data remains belongs to the exchangers asked about");
 
+            });
+
+        }
+
+        #endregion
+
+        #region The_Only_Additional_RRset_Is_Left_Out_Whole()
+
+        [Test]
+        [Property("RFC", "2181 §9")]
+        public async Task The_Only_Additional_RRset_Is_Left_Out_Whole()
+        {
+
+            // Forty addresses of one exchanger are one RRset of over 512 octets. §9:
+            // "the entire RRSet that will not fit in the response should be omitted,
+            // and the reply sent as is, with the TC bit clear" - also where nothing
+            // else is left in the section then.
+            var response = await AskKX("crowd");
+
+            Assert.Multiple(() => {
+                Assert.That(response.Wire.Length,                                     Is.LessThanOrEqualTo(512));
+                Assert.That(response.TC,                                              Is.False, "nothing asked for is missing");
+                Assert.That(response.Answers.Count(rr => rr.Type == RawDnsType.KX),   Is.EqualTo(1));
+                Assert.That(Addresses(response),                                      Is.Empty, "and no part of the RRset is sent");
+            });
+
+        }
+
+        #endregion
+
+        #region What_Is_Exactly_As_Long_As_The_Client_Takes_Is_Sent()
+
+        [Test]
+        [Property("RFC", "6891 §6.2.3")]
+        [Property("RFC", "2181 §9")]
+        public async Task What_Is_Exactly_As_Long_As_The_Client_Takes_Is_Sent()
+        {
+
+            // One octet too few for all of it, and an RRset goes. A client that takes
+            // exactly as many octets as what is left then gets it, and not less.
+            var whole    = await AskKX("many", EdnsPayloadSize: 1232);
+            var trimmed  = await AskKX("many", EdnsPayloadSize: (UInt16) (whole.Wire.Length - 1));
+
+            Assert.That(Addresses(trimmed), Has.Length.EqualTo(Addresses(whole).Length - 1), "one RRset, here one address, is left out");
+            Assert.That(trimmed.Wire.Length, Is.GreaterThanOrEqualTo(512), "or the size asked for next would mean 512 (RFC 6891 §6.2.3)");
+
+            var exact    = await AskKX("many", EdnsPayloadSize: (UInt16) trimmed.Wire.Length);
+
+            Assert.Multiple(() => {
+                Assert.That(exact.Wire.Length,  Is.EqualTo(trimmed.Wire.Length));
+                Assert.That(Addresses(exact),   Is.EqualTo(Addresses(trimmed)));
+                Assert.That(exact.TC,           Is.False);
             });
 
         }

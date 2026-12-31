@@ -99,6 +99,9 @@ namespace DNSConformance.Client.Tests
             AssertNoData(await client.Query(Host, TypeAAAA));
             AssertNoData(await client.Query(Host, TypeAAAA, RecursionDesired: false), RecursionDesired: false);
 
+            // Nothing said about an update is no wish for one.
+            AssertNoData(await client.Query(Host, TypeAAAA, ForceUpdate: null));
+
             Assert.That(ns.Asked, Is.Zero, "no name server is asked for what the cache says there is none of");
 
             // The control: the same name server, asked for a type nothing is kept of.

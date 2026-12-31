@@ -203,6 +203,25 @@ namespace DNSConformance.Dnssec.Tests
 
         #endregion
 
+        #region An_A6_Prefix_Of_Zero_Bits_Has_No_Name()
+
+        [Test]
+        [Property("RFC", "3597 §7")]
+        [Property("RFC", "2874 §3.1")]
+        public void An_A6_Prefix_Of_Zero_Bits_Has_No_Name()
+        {
+
+            // "The domain name component SHALL NOT be present if the prefix length is
+            // zero." Octets behind the address are not one then, whatever they look
+            // like, and a signature is over them as they are.
+            var rdata = new RawDnsWriter().U8(0).Bytes("ABCDEFGHIJKLMNOP"u8.ToArray()).Bytes(Name("Prefix.Example.")).ToArray();
+
+            Assert.That(Canonical(38, rdata), Is.EqualTo(Hex(rdata)));
+
+        }
+
+        #endregion
+
         #region An_A6_Prefix_Of_128_Bits_Leaves_No_Suffix()
 
         [Test]

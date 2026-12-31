@@ -1008,10 +1008,13 @@ namespace DNSConformance.Client.Tests
 
             var before  = Queries();
             var pushed  = await s.Resolver.Query(Service(Name), [DNSResourceRecordTypes.A]);
+            var unsaid  = await s.Resolver.Query(Service(Name), [DNSResourceRecordTypes.A], ForceUpdate: null);
 
             Assert.Multiple(() => {
                 Assert.That(pushed.Answers.OfType<A>().Select(record => record.IPv4Address.ToString()), Is.EqualTo(new[] { "192.0.2.1" }),
                             "while pushed, the pushed record is the answer");
+                Assert.That(unsaid.Answers.OfType<A>().Select(record => record.IPv4Address.ToString()), Is.EqualTo(new[] { "192.0.2.1" }),
+                            "as it is to a query that says nothing about an update");
                 Assert.That(Queries(), Is.EqualTo(before), "and the query does not go out");
             });
 
@@ -1453,6 +1456,58 @@ namespace DNSConformance.Client.Tests
                 Assert.That(watch.Mode,                           Is.EqualTo(DNSPushWatchModes.Pushed));
                 Assert.That(watch.NameServer,                     Is.EqualTo(ns.Config));
                 Assert.That(s.Watcher.SubscriptionsAt(ns.Config), Is.EqualTo(1));
+            });
+
+        }
+
+        /// <summary>
+        /// The connection is closed by the station itself, to have the name server judged anew
+        /// (<c>CloseConnection</c>, once its certificate is held to something else): the
+        /// subscription goes with it, and is made again on the connection the queries go out on
+        /// then - decision Q3, one connection for both -, not a retry delay later.
+        /// </summary>
+        [Test]
+        [Property("RFC", "8765 §6.1; 8490 §5.3")]
+        public async Task A_Connection_The_Client_Lets_Go_Of_Takes_The_Subscription_To_The_Next_One()
+        {
+
+            await using var ns = new NameServer("DoT");
+            await using var s  = NewStation(null, ns);
+
+            var (watch, connection) = await Pushed(s, ns);
+
+            Assert.That(s.Resolver.CloseConnection(ns.Config), Is.True, "there was a connection to close");
+
+            // The watch may see that the connection is let go of before it is closed, and take
+            // its subscription back on it: an UNSUBSCRIBE, which is what it owes the server.
+            var message = await ns.Next();
+
+            if (message?.Message.PrimaryTlv?.Type == RawDsoType.Unsubscribe)
+            {
+                Assert.That(message.Value.Connection.Number, Is.EqualTo(connection.Number), "taken back where it was made");
+                message = await ns.Next();
+            }
+
+            Assert.That(message, Is.Not.Null, "the subscription is made again");
+
+            var (next, again) = message!.Value;
+
+            AssertSubscribe(again);
+
+            Assert.That(next.Number, Is.Not.EqualTo(connection.Number), "on a new connection");
+
+            await Respond(next, again, NOERROR);
+            await Push(next, Change(Name, 300, "192.0.2.9"));
+
+            Assert.That(await Eventually(() => Addresses(watch).Contains("192.0.2.9")), Is.True,
+                        $"pushed again: {watch.Mode}, {String.Join(", ", Addresses(watch))}");
+
+            var asked = await s.Resolver.Query(Service(Other), [DNSResourceRecordTypes.A]);
+
+            Assert.Multiple(() => {
+                Assert.That(asked.Answers.OfType<A>().Select(record => record.IPv4Address.ToString()), Is.EqualTo(new[] { Asked }));
+                Assert.That(ns.Server.ConnectionCount, Is.EqualTo(2), "the queries and the subscription share the new connection");
+                Assert.That(watch.NameServer,          Is.EqualTo(ns.Config));
             });
 
         }

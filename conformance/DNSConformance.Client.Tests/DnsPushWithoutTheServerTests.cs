@@ -295,6 +295,68 @@ namespace DNSConformance.Client.Tests
 
         }
 
+        [Test]
+        [Property("RFC", "8767 §4")]
+        public async Task What_The_Name_Server_Said_After_The_Session_Is_Served_Stale_And_Not_What_Was_Pushed()
+        {
+
+            // The session is gone, and the name server answers once: with another address than
+            // the one that was pushed. When it falls silent as well, the answer served stale is
+            // its, the newer one - RFC 8767 §4: an answer with NoError "MUST be considered to
+            // have refreshed the data at the resolver" -, and it says where it came from.
+            const String newer = "192.0.2.72";
+
+            await using var resolver = new Resolver();
+
+            var zone = ZoneFixtures.CreateStandardZone();
+            zone.Add(new org.GraphDefined.Vanaheimr.Hermod.DNS.A(DomainName.Parse(Short), DNSQueryClasses.IN, TimeSpan.FromSeconds(3), IPv4Address.Parse(ShortAddress)));
+
+            var push = await HermodServerFixture.StartAsync(new HermodServerFixtureOptions { EnableTls = true, Zone = zone, DSORetryDelayOnStop = TimeSpan.FromMinutes(10) });
+
+            resolver.PushPort = push.TlsPort;
+
+            await using var client   = new DNSClient(IPv4Address.Localhost,
+                                                     IPPort.Parse((UInt16) resolver.Port),
+                                                     QueryTimeout:   QueryTimeout,
+                                                     UseQueryCache:  true) {
+                                           ServeStale = TimeSpan.FromMinutes(1)
+                                       };
+
+            await using var watcher  = new DNSPushWatcher(client) {
+                                           CertificateValidator  = AcceptAll,
+                                           QueryTimeout          = QueryTimeout,
+                                           RetryDelay            = TimeSpan.FromMinutes(10)
+                                       };
+
+            var watch = await watcher.WatchAsync(DNSServiceName.Parse(Short), DNSResourceRecordTypes.A);
+
+            Assert.That(await Eventually(() => watch.Mode == DNSPushWatchModes.Pushed && Addresses(watch).Contains(ShortAddress), TimeSpan.FromSeconds(3)), Is.True,
+                        "the record is pushed");
+
+            resolver.Address[Short] = (newer, 1);
+
+            await push.DisposeAsync();
+
+            Assert.That(await Eventually(() => Addresses(watch).SequenceEqual([ newer ]), TimeSpan.FromSeconds(10)), Is.True,
+                        $"with the session gone the name server is asked: the watch {watch.Mode}, records {String.Join(", ", Addresses(watch))}");
+
+            resolver.Silent = true;
+
+            // Asked again two seconds after the TTL ran out, and not answered: the record goes.
+            Assert.That(await Eventually(() => Addresses(watch).Length == 0, TimeSpan.FromSeconds(10)), Is.True,
+                        "nobody answers any more, and the record's TTL is over");
+
+            var info  = await client.Query(DNSServiceName.Parse(Short), [ DNSResourceRecordTypes.A ], QueryTimeout);
+
+            Assert.Multiple(() => {
+                Assert.That(Addresses(info),        Is.EqualTo(new[] { newer }),   "what the name server said last");
+                Assert.That(info.IsStale,           Is.True,                       "as a stale answer");
+                Assert.That(info.Origin.Transport,  Is.EqualTo(DNSTransport.UDP),  "from the name server, not from the push server");
+                Assert.That(info.Origin.Port,       Is.EqualTo(IPPort.Parse((UInt16) resolver.Port)));
+            });
+
+        }
+
         #endregion
 
 

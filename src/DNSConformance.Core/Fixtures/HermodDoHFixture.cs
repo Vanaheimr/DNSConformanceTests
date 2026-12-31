@@ -42,6 +42,13 @@ namespace DNSConformance.Core.Fixtures
         public IDNSZoneStore?     Zone         { get; init; }
 
         /// <summary>
+        /// What answers the queries, for a server that is more than its zone: it is
+        /// given the authoritative handler of <see cref="Zone"/> and returns the one
+        /// the server gets. Null for the authoritative handler itself.
+        /// </summary>
+        public Func<AuthoritativeDNSRequestHandler, IDNSRequestHandler>?  Handler  { get; init; }
+
+        /// <summary>
         /// The path to answer on. Null takes Hermod's default, <c>/dns-query</c>.
         /// </summary>
         public HTTPPath?          Path         { get; init; }
@@ -146,7 +153,8 @@ namespace DNSConformance.Core.Fixtures
 
             var zone         = Options.Zone ?? ZoneFixtures.CreateStandardZone();
             var path         = Options.Path ?? DNSOverHTTPSServer.DefaultDNSQueryPath;
-            var handler      = new AuthoritativeDNSRequestHandler(zone);
+            var zoneHandler  = new AuthoritativeDNSRequestHandler(zone);
+            var handler      = Options.Handler?.Invoke(zoneHandler) ?? zoneHandler;
 
             var certificate  = Options.Secured
                                    ? TestCertificate.CreateServerCertificate()

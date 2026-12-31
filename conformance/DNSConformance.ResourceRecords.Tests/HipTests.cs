@@ -363,6 +363,40 @@ namespace DNSConformance.ResourceRecords.Tests
 
         #endregion
 
+        #region A_Server_Name_Of_255_Octets_Is_A_Name_And_One_Of_256_Is_Not()
+
+        [Test]
+        [Property("RFC", "1035 §2.3.4")]
+        [Property("RFC", "8005 §5.6")]
+        public void A_Server_Name_Of_255_Octets_Is_A_Name_And_One_Of_256_Is_Not()
+        {
+
+            // "255 octets or less", length octets and root label included. Three labels
+            // of 63 are 192 octets, the root label is one, and the last label makes it
+            // 255 or 256.
+            static HIP? Hip(Int32 LastLabel)
+            {
+
+                var name = String.Concat(new[] { 63, 63, 63, LastLabel }.Select(length => length.ToString("x2") + String.Concat(Enumerable.Repeat("61", length)))) + "00";
+                var hex  = "01020002ab0102" + name;
+
+                return ADNSResourceRecord.ParseZoneFileString($@"www.example.com. 300 IN HIP \# {hex.Length / 2} {hex}") as HIP;
+
+            }
+
+            var longest = Hip(61);
+            var tooLong = Hip(62);
+
+            Assert.Multiple(() => {
+                Assert.That(longest!.UnparsedRData,            Is.Null);
+                Assert.That(longest. RendezvousServers,        Has.Count.EqualTo(1));
+                Assert.That(tooLong!.UnparsedRData,            Is.Not.Null.And.Length.EqualTo(7 + 256), "kept, and not read as a name");
+            });
+
+        }
+
+        #endregion
+
 
         #region The_Mnemonic_Is_Known_In_Both_Directions()
 
