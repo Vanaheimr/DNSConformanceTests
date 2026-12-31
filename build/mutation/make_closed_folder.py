@@ -2630,6 +2630,277 @@ DSO_CLIENT_EQUIVALENT = {
 DSO_CLIENT_SUPERSEDED = {}
 
 
+# ---------------------------------------------------------------------------
+# The lines changed since each file's last sweep, measured at b25cdb3c: the
+# blocks "tsig-changes", "dnssec-changes", "records-changes", "server-changes" and
+# "client-changes", one per judge. The killed ones were planted again by hand, each
+# with the tests written after pass 2, and fail the one meant for them.
+# ---------------------------------------------------------------------------
+
+TSIG_CHANGES_KILLED = {}
+
+TSIG_CHANGES_EQUIVALENT = {
+
+    "DNS/TSIG/TSIGSigner.cs": {
+
+        (196, 'logical-or-to-and'): "!TryStripTSIG(...) && tsig is null. TryStripTSIG "
+                                    "sets both of its results exactly when it returns "
+                                    "true, so the three operands are never different",
+
+        (197, 'logical-or-to-and'): "tsig is null && unsigned is null: as line 196, one "
+                                    "is null exactly when the other is",
+
+        (223, 'greater-to-ge'): "now >= TimeSigned: only the case of equal times "
+                                "changes sides, and there the difference is zero "
+                                "either way",
+
+    },
+
+}
+
+TSIG_CHANGES_SUPERSEDED = {}
+
+
+DNSSEC_CHANGES_KILLED = {
+
+    "round 1": {
+        "DNS/DNSSEC/DNSSECCanonical.cs": [(241, 'greater-to-ge', 1)],
+    },
+
+}
+
+DNSSEC_CHANGES_EQUIVALENT = {}
+
+DNSSEC_CHANGES_SUPERSEDED = {}
+
+
+UNCOMPRESSED = ("true for UseCompression, with null for the offsets. DomainName.Serialize "
+                "begins an empty table then, so the only name that could be pointed at is "
+                "the one being written: nothing is compressed")
+
+RECORDS_CHANGES_KILLED = {
+
+    "round 1": {
+        "DNS/Helpers/DNSTools.cs": [753],
+    },
+
+}
+
+RECORDS_CHANGES_EQUIVALENT = {
+
+    "DNS/Helpers/DNSTools.cs": {
+
+        (744, 'greater-to-ge'): "index + length >= RData.Length: a label that ends where "
+                                "the RDATA does is refused at once, instead of in the "
+                                "next turn of the loop for want of a root label",
+
+        (765, 'false-to-true'): "The catch behind DomainName.FromWire. The walk above has "
+                                "refused every name the reader could throw at: pointers, "
+                                "reserved label types, labels that run past the end, names "
+                                "over 255 octets",
+
+    },
+
+    "DNS/ResourceRecords/HIP.cs": {
+
+        (212, 'less-to-less-or-equal'): "Length <= 4: four octets are the fixed header "
+                                        "alone. Its HIT and its key have to have an octet "
+                                        "each at least, so such RDATA is refused by the "
+                                        "comparison of line 223 anyway",
+
+        (299, 'greater-to-ge'): "A key of 65535 octets. With four octets of header and "
+                                "one of HIT it exceeds RDLENGTH, and the check of the "
+                                "whole RDATA refuses it",
+
+        (347, 'false-to-true'): UNCOMPRESSED,
+        (404, 'false-to-true'): UNCOMPRESSED,
+
+    },
+
+    "DNS/ResourceRecords/KX.cs": {
+        (293, 'false-to-true'): UNCOMPRESSED,
+    },
+
+    "DNS/ResourceRecords/LP.cs": {
+        (263, 'false-to-true'): UNCOMPRESSED,
+    },
+
+}
+
+RECORDS_CHANGES_SUPERSEDED = {}
+
+
+SERVER_CHANGES_KILLED = {
+
+    "round 1": {
+        "DNS/Server/DNSServer.cs": [1274, 1275, 1319, 1375, 1376, 1416, 1466, 1481, 1548],
+        "DNS/Server/DNSMessagePipeline.cs": [680, 701],
+        "DNS/Server/DNSOverHTTPSResource.cs": [374],
+    },
+
+}
+
+SERVER_CHANGES_EQUIVALENT = {
+
+    "DNS/Server/DNSMessagePipeline.cs": {
+
+        (322, 'logical-and-to-or'): "TSIGKey is not null || priorMAC is not null. A prior "
+                                    "MAC exists only under a key, and under a key the "
+                                    "first message of the answer was signed a few lines "
+                                    "above, so it has one",
+
+        (326, 'less-to-less-or-equal'): "now <= lastTimeSigned: where they are equal, "
+                                        "both arms are the same number",
+
+    },
+
+    "DNS/Server/DNSServer.cs": {
+
+        (849, 'false-to-true'): "DualMode = true on the IPv6 listener beside an IPv4 one "
+                                "on the same port. The IPv4 listener gets the IPv4 "
+                                "connections, so nothing reaches the IPv6 one that did "
+                                "not before; the comment there says so. The UDP twin is "
+                                "the same",
+
+        (1000, 'true-to-false'): "ownsSocket: false. The using around it disposes of the "
+                                 "socket at the same place",
+
+        (1317, 'true-to-false'): "EndOnProtocolError for a carried session. "
+                                 "DNSDelegatedDSOSession refuses what is no DSO message "
+                                 "before it frames it, so no length below twelve is ever "
+                                 "on this stream",
+
+        (1417, 'false-to-true'): "The default of Secure. The callers of TCP and TLS give "
+                                 "it, and so do the three others",
+
+        (1643, 'logical-or-to-and'): "!EnableDSO && !EnableDNSPush. Without DSO no "
+                                     "SUBSCRIBE is read, and without DNS Push the session "
+                                     "answers one with DSOTYPENI before it looks at its "
+                                     "source: a source that is there is never asked",
+
+    },
+
+    "DNS/Server/DNSStreamSession.cs": {
+
+        (1037, 'false-to-true'): "longLived = true in DisposeAsync. The session is "
+                                 "aborted, its writer gone and the watchdog disposed of "
+                                 "right after: nobody asks for a deadline again",
+
+    },
+
+}
+
+SERVER_CHANGES_SUPERSEDED = {}
+
+
+SAME_TICK = "one tick of the clock: only the case of equal times changes sides"
+
+CLIENT_CHANGES_KILLED = {
+
+    # Written after pass 2, each planted by hand and seen to fail one named test.
+    "round 1": {
+        "DNS/Client/DNSServerConfig.cs": [351, 356],
+        "DNS/Client/DNSStreamPipeline.cs": [(405, 'true-to-false')],
+        "DNS/Client/DNSClient.cs": [728, 729, 977, 1075],
+        "DNS/Client/DNSPushWatcher.cs": [1024, (1391, 'logical-or-to-and', 0)],
+    },
+
+}
+
+CLIENT_CHANGES_EQUIVALENT = {
+
+    "DNS/Client/DNSClient.cs": {
+
+        464: "read <= ReadsOfTheInterfaces: an interface configuration that cannot be read "
+             "is read once more before the clause below gives it up",
+
+        663: "`!disposedValue && CarriesDSO(...) && Contains(...)`, with || first: the "
+             "watcher, the only caller, takes the server from this client's list and asks "
+             "CarriesDSO before it comes here",
+
+        664: "as line 663: the caller has asked both",
+
+        679: "as line 663, for the port of DNS Push: the caller has a server over TLS from "
+             "this client's list",
+
+        680: "as line 679",
+
+        1857: "`Transport == SSH && DomainName is not null`, with ||: a server over SSH has "
+              "a name where it has no address, and one over another transport with a name "
+              "alone is refused by AddressOf, here or when its client is made",
+
+        1858: "`Transport == Delegated && Delegate is not null`, with ||: a server has a "
+              "delegate exactly when it is asked through one, and a list with one that has "
+              "none is refused",
+
+    },
+
+    "DNS/Client/DNSTCPClient.cs": {
+
+        383: "`carriesEDNSKeepalive && Suppresses...`, with ||: where no such option is "
+             "carried, leaving it out changes nothing",
+
+        400: "`options.Length > 0`, with >=: an empty list of options in place of none, "
+             "and the OPT record is the same",
+
+        895: "the `true` of a session gone already: on false the DSO half aborts the "
+             "connection, and finds it gone as well",
+
+        906: "the `true` of a session closed gracefully: on false the DSO half aborts the "
+             "connection, whose socket is disposed of already, or arms the timer of a "
+             "session it no longer has",
+
+    },
+
+    "DNS/Client/DNSTLSClient.cs": {
+
+        600:  "as DNSTCPClient 383",
+        619:  "as DNSTCPClient 400",
+        1225: "as DNSTCPClient 895",
+        1245: "as DNSTCPClient 906",
+
+    },
+
+    "DNS/Client/DNSStreamPipeline.cs": {
+
+        398: "as line 420, asked again once the turn to read is there",
+
+        420: "the `false` of a connection no longer read for the session: on true the DSO "
+             "half ends that session, which End finds is not the one there is",
+
+        450: "as line 481",
+
+        481: "the `false` of a connection that ended: on true the loop turns once more, "
+             "finds no stream for the connection closed two lines above, and says so then",
+
+        493: "as line 481",
+
+    },
+
+    "DNS/Client/DNSDelegatedClient.cs": {
+        472: "`timeout < one second`, with <=: one second is set to one second",
+    },
+
+    "DNS/Client/DNSPushClient.cs": {
+        1021: "`retryNotBefore > UtcNow`, with >=: " + SAME_TICK,
+    },
+
+    "DNS/Client/DNSPushWatcher.cs": {
+
+        952:  "`TickCount64 >= resubscribeAt`, with >: " + SAME_TICK,
+        1040: "`again < nextPoll`, with <=: where they are equal, both arms are",
+        1439: "the `false` handed on as IsTimeout: AsStale, which every answer goes through "
+              "on its way out, sets it to false itself",
+        (2170, 'greater-to-ge'): "`ExpiresAt > now`, with >=: " + SAME_TICK + ", and a "
+                                 "record would be told with a TTL of zero",
+
+    },
+
+}
+
+CLIENT_CHANGES_SUPERSEDED = {}
+
+
 LEDGERS = {
     "core": (CORE_KILLED, CORE_EQUIVALENT, CORE_SUPERSEDED),
     "tsig": (TSIG_KILLED, TSIG_EQUIVALENT, TSIG_SUPERSEDED),
@@ -2650,6 +2921,11 @@ LEDGERS = {
     "delegated-client": (DELEGATED_CLIENT_KILLED, DELEGATED_CLIENT_EQUIVALENT, DELEGATED_CLIENT_SUPERSEDED),
     "serve-stale": (SERVE_STALE_KILLED, SERVE_STALE_EQUIVALENT, SERVE_STALE_SUPERSEDED),
     "dso-client": (DSO_CLIENT_KILLED, DSO_CLIENT_EQUIVALENT, DSO_CLIENT_SUPERSEDED),
+    "tsig-changes": (TSIG_CHANGES_KILLED, TSIG_CHANGES_EQUIVALENT, TSIG_CHANGES_SUPERSEDED),
+    "dnssec-changes": (DNSSEC_CHANGES_KILLED, DNSSEC_CHANGES_EQUIVALENT, DNSSEC_CHANGES_SUPERSEDED),
+    "records-changes": (RECORDS_CHANGES_KILLED, RECORDS_CHANGES_EQUIVALENT, RECORDS_CHANGES_SUPERSEDED),
+    "server-changes": (SERVER_CHANGES_KILLED, SERVER_CHANGES_EQUIVALENT, SERVER_CHANGES_SUPERSEDED),
+    "client-changes": (CLIENT_CHANGES_KILLED, CLIENT_CHANGES_EQUIVALENT, CLIENT_CHANGES_SUPERSEDED),
 }
 
 

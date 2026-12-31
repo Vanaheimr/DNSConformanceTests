@@ -1,0 +1,26 @@
+# Gaps of the 'server-changes' block that are no longer gaps, keyed to the same
+# revision as the verdicts.
+# 'killed' means a mutation taken from this sweep's output now fails a test.
+# 'equivalent' means the mutation is real and the program is the same either way.
+# 'superseded' means the line the verdict belongs to was replaced by a fix.
+# file	line	operator	state	round	why	occurrence
+DNS/Server/DNSServer.cs	849	false-to-true	equivalent		DualMode = true on the IPv6 listener beside an IPv4 one on the same port. The IPv4 listener gets the IPv4 connections, so nothing reaches the IPv6 one that did not before; the comment there says so. The UDP twin is the same	0
+DNS/Server/DNSServer.cs	1000	true-to-false	equivalent		ownsSocket: false. The using around it disposes of the socket at the same place	0
+DNS/Server/DNSServer.cs	1274	false-to-true	killed	round 1		0
+DNS/Server/DNSServer.cs	1275	false-to-true	killed	round 1		0
+DNS/Server/DNSServer.cs	1317	true-to-false	equivalent		EndOnProtocolError for a carried session. DNSDelegatedDSOSession refuses what is no DSO message before it frames it, so no length below twelve is ever on this stream	0
+DNS/Server/DNSServer.cs	1319	true-to-false	killed	round 1		0
+DNS/Server/DNSServer.cs	1375	true-to-false	killed	round 1		0
+DNS/Server/DNSServer.cs	1376	true-to-false	killed	round 1		0
+DNS/Server/DNSServer.cs	1416	false-to-true	killed	round 1		0
+DNS/Server/DNSServer.cs	1417	false-to-true	equivalent		The default of Secure. The callers of TCP and TLS give it, and so do the three others	0
+DNS/Server/DNSServer.cs	1466	less-to-less-or-equal	killed	round 1		0
+DNS/Server/DNSServer.cs	1481	false-to-true	killed	round 1		0
+DNS/Server/DNSServer.cs	1548	true-to-false	killed	round 1		0
+DNS/Server/DNSServer.cs	1643	logical-or-to-and	equivalent		!EnableDSO && !EnableDNSPush. Without DSO no SUBSCRIBE is read, and without DNS Push the session answers one with DSOTYPENI before it looks at its source: a source that is there is never asked	0
+DNS/Server/DNSMessagePipeline.cs	322	logical-and-to-or	equivalent		TSIGKey is not null || priorMAC is not null. A prior MAC exists only under a key, and under a key the first message of the answer was signed a few lines above, so it has one	0
+DNS/Server/DNSMessagePipeline.cs	326	less-to-less-or-equal	equivalent		now <= lastTimeSigned: where they are equal, both arms are the same number	0
+DNS/Server/DNSMessagePipeline.cs	680	ge-to-greater	killed	round 1		0
+DNS/Server/DNSMessagePipeline.cs	701	le-to-less	killed	round 1		0
+DNS/Server/DNSStreamSession.cs	1037	false-to-true	equivalent		longLived = true in DisposeAsync. The session is aborted, its writer gone and the watchdog disposed of right after: nobody asks for a deadline again	0
+DNS/Server/DNSOverHTTPSResource.cs	374	true-to-false	killed	round 1		0

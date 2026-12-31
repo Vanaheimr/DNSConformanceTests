@@ -49,8 +49,13 @@ test project that exercises each:
 | `ssh-client` | `DNSSSHClient.cs` in `DNS/Client` | Client | 109 | a slice, measured once, **3 open** |
 | `delegated-client` | `DNSDelegatedClient.cs` in `DNS/Client` | Client | 45 | a slice, measured once, **closed** |
 | `serve-stale` | `DNSStaleRRsets.cs`, and the lines of `DNSClient.cs` that use it, in `DNS/Client` | Client | 82 | a slice, measured once, **6 open**, 1 that never finishes |
+| `client-changes` | the lines changed since their last sweep in thirteen files of `DNS/Client` | Client | 209 | a slice, measured once, **19 open** |
+| `server-changes` | the same in eight files of `DNS/Server` | Server | 117 | a slice, measured once, **1 open**, 2 that never finish |
+| `records-changes` | the same in twelve files of `DNS`, `DNS/Helpers` and `DNS/ResourceRecords` | ResourceRecords | 113 | a slice, measured once, **closed** |
+| `dnssec-changes` | the same in three files of `DNS/DNSSEC` | Dnssec | 30 | a slice, measured once, **closed** |
+| `tsig-changes` | the same in `TSIGSigner.cs` | SecureTransports | 9 | a slice, measured once, **closed** |
 
-The last thirteen rows are not blocks. They are the files a fix rewrote after its
+The last eighteen rows are not blocks. They are the files a fix rewrote after its
 block had been measured, swept again at the fix's revision with the block's
 judge, and given ledgers of their own: findings 88 and 89 rewrote the SvcParam
 presentation, and finding 87 the TCP and TLS clients' queries. Findings 90 to
@@ -68,8 +73,11 @@ as `push-proxy` at `a69263c9`. The server that forwards and DNS over SSH are
 as new: `forwarding` was measured at `b63844fa` and again at `e5a50491`,
 `ssh-client` at `b63844fa`, and the client that asks through another protocol as
 `delegated-client` at `4cd6bd84`. Findings 130 and 131 rewrote what is kept for
-serving stale, and `serve-stale` was measured at the fix, `b25cdb3c`. The counts in
-the table are each slice's latest measurement. See *The result: serving stale*,
+serving stale, and `serve-stale` was measured at the fix, `b25cdb3c`. The five
+`-changes` slices take no file whole: they are the lines that changed since a file was
+last measured, at `b25cdb3c`. The counts in
+the table are each slice's latest measurement. See *The result: what changed since each
+file's last sweep*, *The result: serving stale*,
 *The result: DNS through another protocol*, *The result: a server that forwards, and DNS over SSH*, *The result: the push proxy*, *The result: DSO and DNS
 Push*, *The result: the
 special-use names of findings 101 to
@@ -1162,6 +1170,109 @@ the two `ForceUpdate` defaults and `UseCompression`. A fourth is their empty lis
 EDNS options. The other three are a delay of zero that is waited for, a second that
 is set to a second, and which of two catches takes an exception when both do the
 same. Pass 2 ran in three worktrees side by side.
+
+## The result: what changed since each file's last sweep
+
+A finding is fixed, a feature arrives, and lines nobody has mutated stand between lines
+that were measured long ago. The slices above are one answer: sweep the whole file again.
+This is another. A block may now say, for each file, at which revision it was last
+measured (`since`), and only the mutants on lines that changed after it are planted. Five
+such blocks, one for each judge, took the 37 files in which Hermod had such lines at
+`b25cdb3c`. The lines `serve-stale` has are left out (`not_lines`).
+
+| | `tsig-` | `dnssec-` | `records-` | `server-` | `client-changes` | |
+|---|---:|---:|---:|---:|---:|---:|
+| mutants | 9 | 30 | 113 | 117 | 209 | **478** |
+| not viable | 1 | 1 | 7 | 22 | 48 | 79 |
+| killed in pass 1 | 0 | 6 | 56 | 42 | 54 | 158 |
+| killed in pass 2 | 5 | 21 | 27 | 16 | 29 | 98 |
+| never finishes | 0 | 0 | 0 | 2 | 0 | 2 |
+| survived everywhere | 3 | 2 | 23 | 35 | 78 | 141 |
+| host-only | 0 | 0 | 0 | 14 | 23 | 37 |
+| attributes, regions, defaults | 0 | 1 | 14 | 0 | 1 | 16 |
+| real gaps | 3 | 1 | 9 | 21 | 54 | 88 |
+| killed by new cases, planted again | 0 | 1 | 1 | 12 | 9 | 23 |
+| equivalent | 3 | 0 | 8 | 8 | 26 | 45 |
+| open | 0 | 0 | 0 | 1 | 19 | **20** |
+
+Pass 1 left whole paths without a test, and the cases for them were written between the
+passes. So pass 2 asks the judge once more, and first (`judge_again`); most of its kills
+are those cases at work: the import of a stored signing key, the TSIGs of a response of
+several messages, DSO on the TLS client, DNS Push at a name server asked through a
+delegate. What pass 2 left was read again, and more cases came of it. Hermod had none of
+it wrong, and no finding came of the round.
+
+### A kill that nothing repeats
+
+The machine was busy with other work throughout, and a test that waits for a timer can
+fail for want of a processor. The sweep took that for a kill. Of 54 kills in pass 1 of
+`client-changes` that rested on five tests or fewer, 24 did not come again when the same
+tests were asked alone. They went to pass 2 as survivors (`UNCONFIRMED`), where 19
+survived. The 17 of the server's first pass that were as weak all came again.
+
+Pass 2 now asks for itself. A project where twenty tests or fewer failed runs those once
+more, and a failure none of them repeats is no kill. The names of the tests stand beside
+the verdict. And at the end every test a kill rests on runs without a mutant: one that
+fails then as well has proved nothing.
+
+The run began before the harness asked for itself, so 22 of its weaker kills on the server
+and the client were planted again by hand and put to the project that had noticed them. 20
+were noticed again, each by a test that is about the line. Two were not: `DNSPushWatcher`
+1040, which is an equivalent, and `DNSPushClient` 871. Five more had been taken for kills on
+lines no test can notice: three `ConfigureAwait`, a `#region`, and the default of a parameter
+its method ignores. All seven count as survivors, and `*-pass2.as-measured.tsv` keeps what
+the run said.
+
+Three of the seven rested on `An_Answer_That_Arrives_After_The_Timeout_Is_Skipped_Over_Dot`,
+which gave the TLS handshake and the first answer 400 milliseconds together. It now has its
+session before it counts. Whether that was the cause is not proved: the old version passed
+43 times when it was asked again, 36 of them beside the rest of the suite.
+
+That default, planted again, failed a test once more, and again one it cannot reach:
+`A_Server_That_Takes_No_Connection_Has_Said_Nothing_About_DSO` had bound a port and let it
+go, to have one that nobody listens on. Hermod reported a connection that was dropped, which
+it says only after it has written to one, so somebody had been given the port meanwhile.
+`RefusedTcpPort` holds it, bound and not listening, for this case and two older ones that
+did the same.
+
+### Tests that asked too little
+
+- **A quiet session was not quiet for long enough.** The case that a carried session is
+  not ended for its silence waited 17 seconds, and a session on a connection of its own is
+  ended after 30. It waits 32 now.
+- **Nobody left a parameter unsaid.** `ForceUpdate` may be null, which is no wish for an
+  update. Every case said false or true, or took the default, so what null means could be
+  turned around unnoticed. Two cases pass null now.
+- **A server that serves a stream** was measured through its own listeners alone. What
+  `ServeFramedStreamAsync` does for a caller's stream, and for a channel of SSH, had no
+  case: `FramedStreamTests` and `DnsOverSshServerTests` are new. Two of its defaults
+  decide what a caller gets who does not say, so they are policy and not noise
+  (`POLICY_DEFAULTS`).
+
+### Two that never finish
+
+**507 and 834** in `DNSServer.cs`, `>=` for `>` on the number of inherited sockets: the
+server takes an empty list of sockets for its listeners, and never listens. Every test that
+starts one waits for ever. Both passes ran out of time, and so did `FramedStreamTests`
+alone after 150 seconds, which need a quarter of a second without the mutant.
+
+### Twenty left open
+
+- **Twelve are races.** `DNSTCPClient` 821, 840 (two), 894 and 929 and `DNSTLSClient` 1135,
+  1167 (two), 1224 and 1268 ask whether the connection in hand is still the one that was
+  meant, and `DNSClient` 1930 whether the servers were changed since a query began. Only a
+  thread that stops between two statements gives them another answer. `DNSPushWatcher` 1391,
+  the second `||`, is close to them: records of an earlier session do not age if the next
+  subscription ends before its first PUSH.
+- **Six are the `false` a client reports when it did not send or did not close**:
+  `DNSTCPClient` 846, 886 and 898, and `DNSTLSClient` 1173, 1216 and 1228. Each is the
+  answer to a caller that no longer wants the message, or could not have the lock.
+- **871** in `DNSPushClient.cs`: with the default turned round, a name whose subscription
+  was refused is asked for again as soon as the delay is over, not at the first query after
+  it. RFC 8765 §6.2.2 names the delay and says nothing about how soon after it.
+- **1086** in `DNSServer.cs`: a TLS listener on `[::]` serves both families only where the
+  address was given as "any". With an IPv6 address of that value it serves IPv6 alone, while
+  UDP and TCP serve both. No RFC says which, so it has no number.
 
 ## The result: serving stale
 

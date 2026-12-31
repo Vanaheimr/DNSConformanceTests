@@ -1,0 +1,53 @@
+DNS/Server/DNSServer.cs	463	true-to-false	KILLED-ELSEWHERE	Server: 2 of 415 failed	0
+DNS/Server/DNSServer.cs	473	greater-to-ge	KILLED-ELSEWHERE	Server: 1 of 415 failed	1
+DNS/Server/DNSServer.cs	488	false-to-true	KILLED-ELSEWHERE	Server: 1 of 415 failed	0
+DNS/Server/DNSServer.cs	507	greater-to-ge	TIMED-OUT	Server was still running after 539 s	0
+DNS/Server/DNSServer.cs	834	greater-to-ge	TIMED-OUT	Server was still running after 539 s	0
+DNS/Server/DNSServer.cs	849	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	927	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	949	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1000	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1086	logical-and-to-or	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1086	equality-to-inequality	KILLED-ELSEWHERE	Server: 1 of 415 failed	0
+DNS/Server/DNSServer.cs	1087	true-to-false	KILLED-ELSEWHERE	Server: 1 of 415 failed	0
+DNS/Server/DNSServer.cs	1134	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1274	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1275	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1317	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1319	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1375	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1376	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1377	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1397	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1416	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1417	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1429	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1466	less-to-less-or-equal	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1474	greater-to-ge	KILLED-ELSEWHERE	Server: 1 of 415 failed	0
+DNS/Server/DNSServer.cs	1481	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1496	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1504	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1539	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1548	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1578	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	1643	logical-or-to-and	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	2002	inequality-to-equality	KILLED-ELSEWHERE	Server: 2 of 415 failed	0
+DNS/Server/DNSServer.cs	2008	inequality-to-equality	KILLED-ELSEWHERE	Server: 2 of 415 failed	0
+DNS/Server/DNSServer.cs	2014	logical-or-to-and	KILLED-ELSEWHERE	Server: 2 of 415 failed	0
+DNS/Server/DNSServer.cs	2015	less-to-less-or-equal	KILLED-ELSEWHERE	Server: 1 of 415 failed	0
+DNS/Server/DNSServer.cs	2078	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	2201	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	2208	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSServer.cs	2213	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/InMemoryDNSZone.cs	1118	true-to-false	KILLED-ELSEWHERE	Server: 3 of 415 failed	0
+DNS/Server/InMemoryDNSZone.cs	1171	logical-or-to-and	KILLED-ELSEWHERE	Server: 1 of 415 failed	0
+DNS/Server/InMemoryDNSZone.cs	1262	true-to-false	KILLED-ELSEWHERE	Server: 1 of 415 failed	0
+DNS/Server/DNSMessagePipeline.cs	292	true-to-false	KILLED-ELSEWHERE	SecureTransports: 1 of 167 failed	0
+DNS/Server/DNSMessagePipeline.cs	297	equality-to-inequality	KILLED-ELSEWHERE	Server: 4 of 415 failed	0
+DNS/Server/DNSMessagePipeline.cs	322	logical-and-to-or	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSMessagePipeline.cs	326	less-to-less-or-equal	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSMessagePipeline.cs	680	ge-to-greater	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSMessagePipeline.cs	701	le-to-less	SURVIVED-EVERYWHERE		0
+DNS/Server/AuthoritativeDNSRequestHandler.cs	640	true-to-false	KILLED-ELSEWHERE	Server: 1 of 415 failed	0
+DNS/Server/DNSStreamSession.cs	1037	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Server/DNSOverHTTPSResource.cs	374	true-to-false	SURVIVED-EVERYWHERE		0

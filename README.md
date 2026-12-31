@@ -931,6 +931,15 @@ of it right. Six gaps stay open, four of them about how much is kept. The Client
 is 659 ✅ · 0 ❌, and the offline suite 2715 ✅ · 0 ❌ · 4 skips (MUTATION.md, *The result:
 serving stale*).
 
+Then the sweep took the lines that had changed since each file was last mutated, 478
+mutants in 37 files, and 158 more cases came of it. Among them are the import of a stored
+signing key, the TSIGs of a response of several messages, DSO on the TLS client, DNS Push
+at a name server asked through a delegate, a NODATA the cache holds alone, and DNS on a
+stream the caller hands over. Hermod had all of it right. Twenty gaps stay open, twelve
+of them races. The Client project is 686 ✅ · 0 ❌, the Server project 426 ✅ · 0 ❌, and the
+offline suite 2873 ✅ · 0 ❌ · 4 skips (MUTATION.md, *The result: what changed since each
+file's last sweep*).
+
 The suite has found 131 RFC deviations in Hermod. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.

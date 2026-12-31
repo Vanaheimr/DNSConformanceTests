@@ -1,0 +1,107 @@
+DNS/Client/DNSClient.cs	464	less-to-less-or-equal	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSClient.cs	538	logical-and-to-or	KILLED-ELSEWHERE	Client: 5 of 682 failed: A_Server_Behind_A_Delegate_Has_A_Client_Cookie_Of_Its_Own; A_Server_That_Resets_Every_Connection_Under_A_Full_Window_Is_Asked_Twice	0
+DNS/Client/DNSClient.cs	663	logical-and-to-or	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSClient.cs	664	logical-and-to-or	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSClient.cs	679	logical-and-to-or	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSClient.cs	680	logical-and-to-or	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSClient.cs	719	logical-and-to-or	KILLED-ELSEWHERE	Client: 1 of 682 failed: A_Delegate_Without_DSO_Is_Polled_And_Not_Asked_To_Subscribe	0
+DNS/Client/DNSClient.cs	719	equality-to-inequality	KILLED-ELSEWHERE	Client: 1 of 682 failed: A_Watch_Subscribes_Through_A_Delegate_That_Carries_DSO	0
+DNS/Client/DNSClient.cs	728	logical-and-to-or	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSClient.cs	729	logical-and-to-or	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSClient.cs	977	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSClient.cs	1075	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSClient.cs	1085	equality-to-inequality	KILLED-ELSEWHERE	Client: 1 of 682 failed: The_NoData_Response_That_Was_Kept_Is_Handed_Out_Again	0
+DNS/Client/DNSClient.cs	1094	greater-to-ge	KILLED-ELSEWHERE	Client: 1 of 682 failed: A_Client_Without_A_Name_Server_Answers_A_Kept_NoData_For_A_Link_Local_Name	0
+DNS/Client/DNSClient.cs	1101	false-to-true	KILLED-ELSEWHERE	Client: 3 of 682 failed: A_Client_Without_A_Name_Server_Answers_A_Kept_NoData_For_A_Link_Local_Name; A_NoData_Kept_Without_An_Entry_For_The_Name_Is_The_Answer; Every_Type_Asked_For_Must_Be_Known_To_Have_None	0
+DNS/Client/DNSClient.cs	1102	false-to-true	KILLED-ELSEWHERE	Client: 3 of 682 failed: A_Client_Without_A_Name_Server_Answers_A_Kept_NoData_For_A_Link_Local_Name; A_NoData_Kept_Without_An_Entry_For_The_Name_Is_The_Answer; Every_Type_Asked_For_Must_Be_Known_To_Have_None	0
+DNS/Client/DNSClient.cs	1104	false-to-true	KILLED-ELSEWHERE	Client: 3 of 682 failed: A_Client_Without_A_Name_Server_Answers_A_Kept_NoData_For_A_Link_Local_Name; A_NoData_Kept_Without_An_Entry_For_The_Name_Is_The_Answer; Every_Type_Asked_For_Must_Be_Known_To_Have_None	0
+DNS/Client/DNSClient.cs	1109	true-to-false	KILLED-ELSEWHERE	Client: 3 of 682 failed: A_Client_Without_A_Name_Server_Answers_A_Kept_NoData_For_A_Link_Local_Name; A_NoData_Kept_Without_An_Entry_For_The_Name_Is_The_Answer; Every_Type_Asked_For_Must_Be_Known_To_Have_None	0
+DNS/Client/DNSClient.cs	1110	false-to-true	KILLED-ELSEWHERE	Client: 3 of 682 failed: A_Client_Without_A_Name_Server_Answers_A_Kept_NoData_For_A_Link_Local_Name; A_NoData_Kept_Without_An_Entry_For_The_Name_Is_The_Answer; Every_Type_Asked_For_Must_Be_Known_To_Have_None	0
+DNS/Client/DNSClient.cs	1857	logical-and-to-or	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSClient.cs	1857	equality-to-inequality	KILLED-ELSEWHERE	Client: 1 of 682 failed: A_Server_On_A_Handed_Over_Ssh_Connection_Is_Asked_By_Its_Name	0
+DNS/Client/DNSClient.cs	1858	logical-and-to-or	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSClient.cs	1930	equality-to-inequality	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSPushWatcher.cs	952	ge-to-greater	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSPushWatcher.cs	988	equality-to-inequality	KILLED-ELSEWHERE	Client: 2 of 682 failed	0
+DNS/Client/DNSPushWatcher.cs	1024	logical-and-to-or	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSPushWatcher.cs	1040	less-to-less-or-equal	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSPushWatcher.cs	1125	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSPushWatcher.cs	1391	logical-or-to-and	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSPushWatcher.cs	1391	logical-or-to-and	SURVIVED-EVERYWHERE		1
+DNS/Client/DNSPushWatcher.cs	1400	greater-to-ge	KILLED-ELSEWHERE	Client: 1 of 682 failed: A_Record_Pushed_Away_Is_Not_Served_Stale_After_The_Session	0
+DNS/Client/DNSPushWatcher.cs	1430	false-to-true	KILLED-ELSEWHERE	Client: 1 of 682 failed: After_Their_TTL_The_Records_Of_A_Session_That_Is_Gone_Are_Served_Stale	0
+DNS/Client/DNSPushWatcher.cs	1432	true-to-false	KILLED-ELSEWHERE	Client: 1 of 682 failed: After_Their_TTL_The_Records_Of_A_Session_That_Is_Gone_Are_Served_Stale	0
+DNS/Client/DNSPushWatcher.cs	1438	true-to-false	KILLED-ELSEWHERE	Client: 1 of 682 failed: After_Their_TTL_The_Records_Of_A_Session_That_Is_Gone_Are_Served_Stale	0
+DNS/Client/DNSPushWatcher.cs	1439	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSPushWatcher.cs	1605	logical-or-to-and	KILLED-ELSEWHERE	Client: 1 of 682 failed: Two_Watches_Share_The_Connection_To_The_Push_Port	0
+DNS/Client/DNSPushWatcher.cs	1942	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSPushWatcher.cs	1944	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSPushWatcher.cs	2170	equality-to-inequality	KILLED-ELSEWHERE	Client: 1 of 682 failed: Once_The_Session_Is_Gone_The_Pushed_Records_Answer_For_Their_TTL	0
+DNS/Client/DNSPushWatcher.cs	2170	greater-to-ge	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSPushWatcher.cs	2189	false-to-true	KILLED-ELSEWHERE	Client: 1 of 682 failed: Once_The_Session_Is_Gone_The_Pushed_Records_Answer_For_Their_TTL	0
+DNS/Client/DNSPushWatcher.cs	2194	true-to-false	KILLED-ELSEWHERE	Client: 1 of 682 failed: Once_The_Session_Is_Gone_The_Pushed_Records_Answer_For_Their_TTL	0
+DNS/Client/DNSTLSClient.cs	600	logical-and-to-or	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTLSClient.cs	619	greater-to-ge	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTLSClient.cs	719	inequality-to-equality	KILLED-ELSEWHERE	Client: 6 of 682 failed: The_Edns_Tcp_Keepalive_Option_Is_Left_Out_On_A_Session_And_Nowhere_Else	0
+DNS/Client/DNSTLSClient.cs	1118	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTLSClient.cs	1131	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTLSClient.cs	1132	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTLSClient.cs	1135	logical-or-to-and	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTLSClient.cs	1142	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTLSClient.cs	1167	logical-or-to-and	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTLSClient.cs	1167	logical-or-to-and	SURVIVED-EVERYWHERE		1
+DNS/Client/DNSTLSClient.cs	1173	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTLSClient.cs	1180	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTLSClient.cs	1181	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTLSClient.cs	1215	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTLSClient.cs	1216	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTLSClient.cs	1224	logical-or-to-and	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTLSClient.cs	1224	inequality-to-equality	KILLED-ELSEWHERE	Client: 2 of 682 failed: A_Retry_Delay_Closes_The_Connection_Gracefully; An_Idle_Session_Is_Closed_Gracefully	0
+DNS/Client/DNSTLSClient.cs	1225	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTLSClient.cs	1228	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTLSClient.cs	1236	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTLSClient.cs	1245	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTLSClient.cs	1268	logical-or-to-and	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTLSClient.cs	1268	inequality-to-equality	KILLED-ELSEWHERE	Client: 1 of 682 failed: A_Fatal_Error_On_A_Session_Resets_The_Connection	0
+DNS/Client/DNSTLSClient.cs	1279	true-to-false	KILLED-ELSEWHERE	Client: 1 of 682 failed: A_Fatal_Error_On_A_Session_Resets_The_Connection	0
+DNS/Client/DNSTCPClient.cs	383	logical-and-to-or	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTCPClient.cs	400	greater-to-ge	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTCPClient.cs	804	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTCPClient.cs	817	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTCPClient.cs	818	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTCPClient.cs	821	logical-or-to-and	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTCPClient.cs	828	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTCPClient.cs	840	logical-or-to-and	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTCPClient.cs	840	logical-or-to-and	SURVIVED-EVERYWHERE		1
+DNS/Client/DNSTCPClient.cs	846	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTCPClient.cs	855	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTCPClient.cs	856	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTCPClient.cs	885	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTCPClient.cs	886	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTCPClient.cs	894	logical-or-to-and	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTCPClient.cs	895	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTCPClient.cs	898	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTCPClient.cs	906	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSTCPClient.cs	929	logical-or-to-and	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSStreamPipeline.cs	392	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSStreamPipeline.cs	398	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSStreamPipeline.cs	405	true-to-false	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSStreamPipeline.cs	409	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSStreamPipeline.cs	420	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSStreamPipeline.cs	450	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSStreamPipeline.cs	481	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSStreamPipeline.cs	493	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSStreamPipeline.cs	506	true-to-false	KILLED-ELSEWHERE	Client: 1 of 682 failed: A_Message_The_Client_Cannot_Use_Leaves_The_Session_Standing("a message shorter than a header")	0
+DNS/Client/DNSStreamPipeline.cs	510	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSStreamPipeline.cs	535	true-to-false	KILLED-ELSEWHERE	Client: 1 of 682 failed: A_Message_The_Client_Cannot_Use_Leaves_The_Session_Standing("an answer that cannot be read")	0
+DNS/Client/DNSStreamPipeline.cs	555	true-to-false	KILLED-ELSEWHERE	Client: 1 of 682 failed: A_Message_The_Client_Cannot_Use_Leaves_The_Session_Standing("an answer nobody waits for")	0
+DNS/Client/DNSPushClient.cs	729	equality-to-inequality	KILLED-ELSEWHERE	Client: 1 of 682 failed	0
+DNS/Client/DNSPushClient.cs	860	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSPushClient.cs	871	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSPushClient.cs	1021	greater-to-ge	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSServerConfig.cs	351	inequality-to-equality	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSServerConfig.cs	356	equality-to-inequality	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSDelegatedClient.cs	472	less-to-less-or-equal	SURVIVED-EVERYWHERE		0
+DNS/Client/NameResolution.cs	196	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/NameResolution.cs	222	false-to-true	SURVIVED-EVERYWHERE		0
+DNS/Client/DNSKeepalivePolicy.cs	192	inequality-to-equality	KILLED-ELSEWHERE	Client: 1 of 682 failed	0

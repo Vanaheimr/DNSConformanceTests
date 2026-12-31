@@ -1,0 +1,41 @@
+# Every mutant of the 'server-changes' block that survived every project,
+# classified against Hermod b25cdb3c — the revision the sweep measured.
+# Line numbers move; this file does not.
+# file	line	operator	kind	source	occurrence
+DNS/Server/DNSServer.cs	849	false-to-true	branch	tcpListener.DualMode = false;	0
+DNS/Server/DNSServer.cs	927	false-to-true	host-only	var tcpClient = await tcpListener.AcceptAsync(CancellationToken).ConfigureAwait(false);	0
+DNS/Server/DNSServer.cs	949	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Server/DNSServer.cs	1000	true-to-false	branch	var stream        = new NetworkStream(TCPClient, ownsSocket: true);	0
+DNS/Server/DNSServer.cs	1086	logical-and-to-or	branch	if (localSocket.IPAddress is IPvXAddress && tlsListener.Server.AddressFamily == AddressFamily.InterNetworkV6)	0
+DNS/Server/DNSServer.cs	1134	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Server/DNSServer.cs	1274	false-to-true	branch	Boolean            EndOnProtocolError   = false,	0
+DNS/Server/DNSServer.cs	1275	false-to-true	branch	Boolean            Secure               = false,	0
+DNS/Server/DNSServer.cs	1317	true-to-false	branch	EndOnProtocolError:  true,	0
+DNS/Server/DNSServer.cs	1319	true-to-false	branch	Carried:             true,	0
+DNS/Server/DNSServer.cs	1375	true-to-false	branch	EndOnProtocolError: true,	0
+DNS/Server/DNSServer.cs	1376	true-to-false	branch	Secure:             true	0
+DNS/Server/DNSServer.cs	1377	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Server/DNSServer.cs	1397	false-to-true	host-only	await Context.Channel.SendExitStatusAsync(exitStatus, CancellationToken.None).ConfigureAwait(false);	0
+DNS/Server/DNSServer.cs	1416	false-to-true	branch	Boolean            EndOnProtocolError   = false,	0
+DNS/Server/DNSServer.cs	1417	false-to-true	branch	Boolean            Secure               = false,	0
+DNS/Server/DNSServer.cs	1429	false-to-true	host-only	await using var sessionScope = session.ConfigureAwait(false);	0
+DNS/Server/DNSServer.cs	1466	less-to-less-or-equal	boundary	if (EndOnProtocolError && length < 12)	0
+DNS/Server/DNSServer.cs	1481	false-to-true	branch	var keepalive     = false;	0
+DNS/Server/DNSServer.cs	1496	false-to-true	host-only	keepalive = await session.ProcessDSOAsync(sharedBuffer.AsMemory(0, bytesRead)).ConfigureAwait(false);	0
+DNS/Server/DNSServer.cs	1504	false-to-true	host-only	await session.WriteAsync(tsigError).ConfigureAwait(false);	0
+DNS/Server/DNSServer.cs	1539	false-to-true	host-only	await session.WriteAsync(formatError).ConfigureAwait(false);	0
+DNS/Server/DNSServer.cs	1548	true-to-false	branch	dnsRequest.OverStream      = true;	0
+DNS/Server/DNSServer.cs	1578	false-to-true	host-only	await session.WriteAsync(responseBytes).ConfigureAwait(false);	0
+DNS/Server/DNSServer.cs	1643	logical-or-to-and	branch	if (!Options.EnableDSO || !Options.EnableDNSPush || !(Secure || Options.DNSPushOverTCP))	0
+DNS/Server/DNSServer.cs	2078	false-to-true	host-only	await EndDSOSessionsAsync().ConfigureAwait(false);	0
+DNS/Server/DNSServer.cs	2201	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Server/DNSServer.cs	2208	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Server/DNSServer.cs	2213	false-to-true	host-only	).ConfigureAwait(false);	0
+DNS/Server/DNSMessagePipeline.cs	322	logical-and-to-or	branch	if (Context?.TSIGKey is not null && priorMAC is not null)	0
+DNS/Server/DNSMessagePipeline.cs	326	less-to-less-or-equal	boundary	var timeSigned = now < lastTimeSigned ? lastTimeSigned : now;	0
+DNS/Server/DNSMessagePipeline.cs	680	ge-to-greater	boundary	for (var count = additionalRRsets.Count - 1; count >= 0; count--)	0
+DNS/Server/DNSMessagePipeline.cs	701	le-to-less	boundary	if (trimmed.Length <= limit)	0
+DNS/Server/DNSStreamSession.cs	1037	false-to-true	branch	longLived             = false;	0
+DNS/Server/DNSOverHTTPSResource.cs	374	true-to-false	branch	dnsRequest.OverHTTP    = true;	0
+DNS/Server/DNSServer.cs	507	greater-to-ge	unmeasured-timeout	Options.InheritedUDPUnicastSockets.Count > 0	0
+DNS/Server/DNSServer.cs	834	greater-to-ge	unmeasured-timeout	Options.InheritedTCPUnicastSockets.Count > 0	0

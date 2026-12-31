@@ -64,6 +64,9 @@ POLICY_DEFAULTS = {
     # secure: DNS Push is served on nothing else (RFC 8765 section 5).
     ("DNS/Server/DNSServer.cs", "EndOnProtocolError"),
     ("DNS/Server/DNSServer.cs", "Secure"),
+    # All callers of DNSPushClient.Failed but one leave it out: whether a subscription that
+    # failed for another reason is made again as soon as its wait is over.
+    ("DNS/Client/DNSPushClient.cs", "RetryDelayed"),
 }
 
 

@@ -1,0 +1,27 @@
+# Every mutant of the 'records-changes' block that survived every project,
+# classified against Hermod b25cdb3c — the revision the sweep measured.
+# Line numbers move; this file does not.
+# file	line	operator	kind	source	occurrence
+DNS/Helpers/DNSTools.cs	718	true-to-false	noise-attribute	[NotNullWhen(true)] out DomainName?   Name)	0
+DNS/Helpers/DNSTools.cs	744	greater-to-ge	boundary	if (index + length > RData.Length)	0
+DNS/Helpers/DNSTools.cs	753	false-to-true	rejection	return false;	0
+DNS/Helpers/DNSTools.cs	765	false-to-true	rejection	return false;	0
+DNS/Helpers/DNSTools.cs	892	true-to-false	noise-attribute	[NotNullWhen(true)] out Byte[]?   Octets)	0
+DNS/ResourceRecords/HIP.cs	212	less-to-less-or-equal	boundary	if (RData.Length < 4)	0
+DNS/ResourceRecords/HIP.cs	299	greater-to-ge	boundary	publicKey.Length is < 1 or > UInt16.MaxValue)	0
+DNS/ResourceRecords/HIP.cs	347	false-to-true	branch	Name.Serialize(stream, 0, false, null);	0
+DNS/ResourceRecords/HIP.cs	374	true-to-false	noise-region	#region (protected override) SerializeRRData(Stream, UseCompression = true, CompressionOffsets = null)	0
+DNS/ResourceRecords/HIP.cs	383	true-to-false	noise-default	Boolean                     UseCompression       = true,	0
+DNS/ResourceRecords/HIP.cs	404	false-to-true	branch	server.Serialize(tempStream, 0, false, null);	0
+DNS/ResourceRecords/KX.cs	262	true-to-false	noise-region	#region (protected override) SerializeRRData(Stream, UseCompression = true, CompressionOffsets = null)	0
+DNS/ResourceRecords/KX.cs	271	true-to-false	noise-default	Boolean                     UseCompression       = true,	0
+DNS/ResourceRecords/KX.cs	293	false-to-true	branch	false,	0
+DNS/ResourceRecords/LP.cs	234	true-to-false	noise-region	#region (protected override) SerializeRRData(Stream, UseCompression = true, CompressionOffsets = null)	0
+DNS/ResourceRecords/LP.cs	243	true-to-false	noise-default	Boolean                     UseCompression       = true,	0
+DNS/ResourceRecords/LP.cs	263	false-to-true	branch	false,	0
+DNS/ResourceRecords/L32.cs	213	true-to-false	noise-region	#region (protected override) SerializeRRData(Stream, UseCompression = true, CompressionOffsets = null)	0
+DNS/ResourceRecords/L32.cs	222	true-to-false	noise-default	Boolean                     UseCompression       = true,	0
+DNS/ResourceRecords/L64.cs	198	true-to-false	noise-region	#region (protected override) SerializeRRData(Stream, UseCompression = true, CompressionOffsets = null)	0
+DNS/ResourceRecords/L64.cs	207	true-to-false	noise-default	Boolean                     UseCompression       = true,	0
+DNS/ResourceRecords/NID.cs	206	true-to-false	noise-region	#region (protected override) SerializeRRData(Stream, UseCompression = true, CompressionOffsets = null)	0
+DNS/ResourceRecords/NID.cs	215	true-to-false	noise-default	Boolean                     UseCompression       = true,	0

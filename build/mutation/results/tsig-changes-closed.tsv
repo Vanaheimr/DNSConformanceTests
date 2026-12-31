@@ -1,0 +1,9 @@
+# Gaps of the 'tsig-changes' block that are no longer gaps, keyed to the same
+# revision as the verdicts.
+# 'killed' means a mutation taken from this sweep's output now fails a test.
+# 'equivalent' means the mutation is real and the program is the same either way.
+# 'superseded' means the line the verdict belongs to was replaced by a fix.
+# file	line	operator	state	round	why	occurrence
+DNS/TSIG/TSIGSigner.cs	196	logical-or-to-and	equivalent		!TryStripTSIG(...) && tsig is null. TryStripTSIG sets both of its results exactly when it returns true, so the three operands are never different	0
+DNS/TSIG/TSIGSigner.cs	197	logical-or-to-and	equivalent		tsig is null && unsigned is null: as line 196, one is null exactly when the other is	0
+DNS/TSIG/TSIGSigner.cs	223	greater-to-ge	equivalent		now >= TimeSigned: only the case of equal times changes sides, and there the difference is zero either way	0
