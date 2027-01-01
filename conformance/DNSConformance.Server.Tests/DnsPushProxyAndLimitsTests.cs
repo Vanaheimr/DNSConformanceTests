@@ -795,7 +795,10 @@ namespace DNSConformance.Server.Tests
             // The first time the name lingers for two seconds, the second time not at
             // all: its watch has ended before the two seconds are over.
             await SubscribeAndLeave(0x6701);
-            await Task.Delay(TimeSpan.FromMilliseconds(200));
+
+            // The session takes its messages one after the other: the answer to a later
+            // one says that the name lingers already, and not with what is set next.
+            Assert.That((await Subscribe(station, 0x67FF, Printer, RawDnsType.ANY)).RCode, Is.EqualTo(REFUSED), "type ANY, which watches nothing");
 
             controller.Proxy.Linger = TimeSpan.Zero;
 
