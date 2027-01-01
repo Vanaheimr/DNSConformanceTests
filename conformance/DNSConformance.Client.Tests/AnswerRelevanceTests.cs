@@ -3,7 +3,6 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
-using DNSConformance.Core;
 using DNSConformance.Core.RawDns;
 using DNSConformance.Core.Scripted;
 
@@ -45,7 +44,6 @@ namespace DNSConformance.Client.Tests
         #region A_Record_Of_Another_Name_Is_Not_Handed_On_And_Not_Kept()
 
         [Test]
-        [Category(TestCategories.KnownIssue)]
         public async Task A_Record_Of_Another_Name_Is_Not_Handed_On_And_Not_Kept()
         {
 

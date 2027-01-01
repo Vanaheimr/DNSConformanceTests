@@ -170,8 +170,8 @@ leg covers them. Every deviation the suite has found is fixed; see
 | 1035 §4.1.4 | Compression | decode pointer chains (incl. RFC's F.ISI.ARPA example layout), pointer loops rejected, forward pointers, encode-side pointer correctness (decode with RawDns) | ✅ |
 | 1035 §2.3.3 | Case | original case preserved byte-exactly on the wire | ✅ |
 | 4343 | Case-insensitive identity | names differing only in case are equal, hash alike and order alike | ✅ |
-| 2181 §11, 4343 §3 | Any label | octets that are not UTF-8 are kept and written `\DDD`; only ASCII letters have a case; a dot within a label is no boundary (findings 134, 135 and 136) | ⏳ |
-| 1035 §4.1.4, §3.1 | How far a name is followed | 127 pointers and 255 octets at most, and a pointer to the root at the end (finding 156) | ⏳ |
+| 2181 §11, 4343 §3 | Any label | octets that are not UTF-8 are kept and written `\DDD`; only ASCII letters have a case; a dot within a label is no boundary (findings 134, 135 and 136) | ✅ |
+| 1035 §4.1.4, §3.1 | How far a name is followed | 127 pointers and 255 octets at most, and a pointer to the root at the end (finding 156) | ✅ |
 | 1035 §4.1.4 | Compression (encode) | shared suffixes actually emit pointers; repeated labels resolve correctly; mixed case compresses against its lowercase twin | ✅ |
 | 2181 §8 | TTLs | TTL is 31-bit ✅; a received TTL with the sign bit set reads as zero, every value below it is taken literally, a TTL held in memory is capped rather than wrapped on the way out, and OPT keeps the extended RCODE that lives in the same four octets ✅ (finding 38) | ✅ |
 | 3597 §2 | Unknown RR types | an unknown type is kept as opaque data in requests ✅ (findings 16, 21) and in responses, without costing the records behind it ✅ (finding 21) | ✅ |
@@ -244,10 +244,10 @@ round-trip where supported.
 | 1876 §2 | LOC version | an unrecognised version, or an undefined scaled octet, is written generically per RFC 3597 §5 ✅ (finding 29) | ✅ |
 | 1035 §5.1 | Master file format | `$ORIGIN`, `$TTL`, `@`, omitted owner names, parenthesised records, comments; relative names completed against the origin in the owner and in the RDATA, and refused when there is no origin ✅ (finding 45); the reference interop zone loads whole and into a zone | ✅ |
 | 1035 §5.1, 3597 §5, 4034 §3.2 | What the zone-file reader refuses | a line short of name, class, type and RDATA; an owner name with a label past §2.3.4's 63 octets; a header with no type in it; a type with nothing behind it; a token that is neither a mnemonic nor `TYPEnnn`. A TTL the 32-bit field cannot hold, in every spelling — a bare number past it, units multiplying past it, a digit run no integer type can hold, a number with no unit and a unit with no number. A generic form whose length is not a decimal integer, is past `RDLENGTH`, or disagrees with the octets given. A signature time that is not a time, or outside the seconds since 1970 that §3.2's field counts. And the refusal *names the part that is missing*, which is the difference between a reader that helps and one that only says no | ✅ |
-| 1035 §4.1.3, 3597 §5, 4034 §4.1.2 | Where RDATA ends | a type refuses an octet more or less than its fields have, on the wire and behind `\#`, and a type bit map that does not add up (finding 146) | ⏳ |
-| 1035 §3.3, §5.1 | The octets of a character-string | `\DDD` above 127 in the six types that hold one, and back; a CAA tag of letters and digits (finding 148) | ⏳ |
-| 1035 §5.1 | A zone file, read as `named-compilezone` reads it | relative `$ORIGIN`, the last stated owner, TTL and class, blanks within quotation marks, and quotation marks and parentheses that do not match (finding 149) | ⏳ |
-| 4034 App. A.1, 4398 §2.2, 9848 §3, 9460 §2.1, 1876 §3 | Presentation formats | the mnemonics of algorithms and certificate types, `ech` in Base64, an unknown SvcParamKey refused, a LOC in every culture, an SOA above 2^31 (finding 150) | ⏳ |
+| 1035 §4.1.3, 3597 §5, 4034 §4.1.2 | Where RDATA ends | a type refuses an octet more or less than its fields have, on the wire and behind `\#`, and a type bit map that does not add up (finding 146) | ✅ |
+| 1035 §3.3, §5.1 | The octets of a character-string | `\DDD` above 127 in the six types that hold one, and back; a CAA tag of letters and digits (finding 148) | ✅ |
+| 1035 §5.1 | A zone file, read as `named-compilezone` reads it | relative `$ORIGIN`, the last stated owner, TTL and class, blanks within quotation marks, and quotation marks and parentheses that do not match (finding 149) | ✅ |
+| 4034 App. A.1, 4398 §2.2, 9848 §3, 9460 §2.1, 1876 §3 | Presentation formats | the mnemonics of algorithms and certificate types, `ech` in Base64, an unknown SvcParamKey refused, a LOC in every culture, an SOA above 2^31 (finding 150) | ✅ |
 | 4034 §4.1.2, 4035 §5.4 | A type bit map's three ways of saying no | `TypeBitMapContains` is what authenticated denial of existence turns on, and had no direct test at all. A bit that is set is the only yes; a type past the end of its window's bitmap is absent rather than an error; a type whose window is not in the map is absent; and a map whose declared bitmap length runs past the record asserts nothing — the same shape as finding 4, where a length was believed over the octets actually present | ✅ |
 | 6891 §6.1.1 | Record interface | `IDNSResourceRecord` writes both forms, wire and master file, so the zone-file reader's result needs no cast; OPT refuses with the section that says why | ✅ |
 | 1035 §3.2.4, §5.1 | Class and TTL | the class is read from the line rather than assumed IN — `CH` and the `CLASS3` form — and a TTL may be written with BIND's units in a record, in `$TTL` and in the SOA intervals | ✅ |
@@ -329,7 +329,7 @@ round-trip where supported.
 | 1035 §3.2.1 | a record stops being served when its own TTL is over, while a longer-lived record cached beside it at the same name goes on being served — the entry has a lifetime and so does every record in it, and only the second is the one the TTL is about | ✅ |
 | consistency | one event, four transports: a query that runs out of its own time reports `IsTimeout` over UDP, TCP, DoT and DoH alike. DoH used to call its own deadline a plain failure, because the HTTP layer turned the cancellation into a statusless response before the timeout path could see it — no wire rule, but it decides whether a caller retries a slow resolver or writes it off as broken | ✅ |
 | consistency | the TCP retry of a truncated UDP answer is the same query: when it runs out of the query's time, that is a timeout too | ✅ |
-| consistency | a query whose time runs out before its connection is up reports the same timeout: over TCP, DoT, DoH and SSH to a server whose queue of connections is full, and over the last three to one that says nothing in the handshake. TCP and DoT call it a plain failure, because the connect makes one failed result of everything that ends it | ⏳ open |
+| consistency | a query whose time runs out before its connection is up reports the same timeout: over TCP, DoT, DoH and SSH to a server whose queue of connections is full, and over the last three to one that says nothing in the handshake. TCP and DoT called it a plain failure until 90e26c8a, because the connect makes one failed result of everything that ends it | ✅ |
 | consistency | a response refused for its transaction id, its question or its cookie reports the timeout its query had and the time it ran, as every other failure does — over DoH and on the UDP client's TCP retry, where the refusal reaches the caller | ✅ |
 | robustness | garbage responses produce a result object, not an unhandled exception | ✅ |
 | 2308 §2.1/§2.2 | NXDOMAIN vs NODATA reported distinctly; per-(name,type) keying | ✅ |
@@ -343,10 +343,10 @@ round-trip where supported.
 | configuration | a server listed twice is one server, and two that differ in transport, port, address or name are two; a client given servers asks only those, also when both searches are handed null; closing a pooled connection says whether there was one | ✅ |
 | 2308 §5 | NXDOMAIN served from the negative cache | ✅ |
 | 2308 §5 | NODATA served from the negative cache; a referral is not mistaken for one | ✅ |
-| 1035 §4.1.3; 4255 §3.1 | a response is read as far as its records say and no further: what is left of an RDATA is no record, a number cut off is none (finding 146); an SSHFP of an unknown kind is kept beside the others (finding 147) | ⏳ |
-| 2181 §11 | a response with any label in it is read, and an alias to one followed (finding 134) | ⏳ |
-| 2308 §1, §5, §8 | an alias to nothing: asked about once, forgotten with the alias or the SOA, and no answer about the alias itself (finding 159); what the cache hands out of a signed zone is still Secure | ⏳ |
-| 1034 §3.6.2, 4035 §5.4 | records of a name that was not asked for and no alias leads to are neither handed on nor kept (finding 137) | ⏳ |
+| 1035 §4.1.3; 4255 §3.1 | a response is read as far as its records say and no further: what is left of an RDATA is no record, a number cut off is none (finding 146); an SSHFP of an unknown kind is kept beside the others (finding 147) | ✅ |
+| 2181 §11 | a response with any label in it is read, and an alias to one followed (finding 134) | ✅ |
+| 2308 §1, §5, §8 | an alias to nothing: asked about once, forgotten with the alias or the SOA, and no answer about the alias itself (finding 159); what the cache hands out of a signed zone is still Secure | ✅ |
+| 1034 §3.6.2, 4035 §5.4 | records of a name that was not asked for and no alias leads to are neither handed on nor kept (finding 137) | ✅ |
 | 2308 §4 | negative TTL is min(SOA MINIMUM, SOA TTL), and the entry actually expires | ✅ |
 | 6672 §2.2 | the resolver performs the substitution itself when a server sends a DNAME without the synthesized CNAME, and declines the names it does not cover ✅ (finding 24); loop protection | ✅ |
 | 2931 §3.1 | the client signs its query, and signs the TCP retry too — finding 19 was that the retry went out unsigned and nothing reported it | ✅ |
@@ -453,11 +453,11 @@ round-trip where supported.
 | 4592 §2.2.2 | an empty non-terminal exists: NODATA rather than NXDOMAIN, and no wildcard applies to it | ✅ |
 | 1034 §4.3.2 | a zone cut ends the search: NS records in the authority section, in-subtree glue in the additional section, AA clear — while the apex's own NS records are not a delegation | ✅ |
 | 2308 §3 | every NXDOMAIN and NODATA cites the zone's SOA, so the answer can be cached | ✅ |
-| 6604 §3, 2308 §2.1 | behind an alias, the RCODE, the SOA and the referral are those of its end (finding 140) | ⏳ |
-| 1034 §4.3.2, 6672 §2.4 | the topmost cut is the referral, and there is none below a DNAME (finding 144) | ⏳ |
-| 6891 §7 | a truncated referral keeps its OPT record (finding 152) | ⏳ |
-| 9619 §4; 6891 §6.1.1, §7; 7873 §5.2.2 | FORMERR for two questions, two OPT records and one that is malformed, with an OPT record in it (finding 153) | ⏳ |
-| 1034 §3.7.1, §4.2; 5936 §2.2 | another class is REFUSED and class * is not authoritative (finding 154); AXFR and IXFR are REFUSED (finding 155) | ⏳ |
+| 6604 §3, 2308 §2.1 | behind an alias, the RCODE, the SOA and the referral are those of its end (finding 140) | ✅ |
+| 1034 §4.3.2, 6672 §2.4 | the topmost cut is the referral, and there is none below a DNAME (finding 144) | ✅ |
+| 6891 §7 | a truncated referral keeps its OPT record (finding 152) | ✅ |
+| 9619 §4; 6891 §6.1.1, §7; 7873 §5.2.2 | FORMERR for two questions, two OPT records and one that is malformed, with an OPT record in it (finding 153) | ✅ |
+| 1034 §3.7.1, §4.2; 5936 §2.2 | another class is REFUSED and class * is not authoritative (finding 154); AXFR and IXFR are REFUSED (finding 155) | ✅ |
 | 6761 §6.1–§6.5 | special-use names: every localhost name is the loopback address and NODATA for another type, every "invalid" name NXDOMAIN, also with records configured at them (finding 103); a test name or a private-address reverse name no zone is served for gets a negative answer, NODATA above a name that is served (finding 104); each with an SOA. Served names are answered, and example names and the names beside the special ones are still refused | ✅ |
 | 7686 §2, 9476 §3.2 | every .onion name is NXDOMAIN, also with a record configured at it, and with an SOA (finding 106); a .alt name is not special and is still refused | ✅ |
 | 6762 §22.1 | every link-local name is NXDOMAIN by default, also with a record configured at it, and with an SOA (finding 108); a server told to serves them from its zone | ✅ |
@@ -592,14 +592,14 @@ answered in §4.9, against OpenSSH.
 | 4035 §3.1.4.1 | a DS query at a zone cut is answered by the parent rather than referred | ✅ |
 | 4035 §5.3.1; 4034 §2.1.1, §2.1.2 | a signature counts only with a zone key of protocol 3 that has its algorithm and its tag, over an answer and over the keys | ✅ |
 | 4035 §3.1, 5155 §7 | the *serving* side, against the BIND-signed fixture zones: RRSIGs with the answer and denial records with the "no", both gated on the DO bit; NSEC and NSEC3 NXDOMAIN and NODATA proofs; a wildcard answer keeping its RRSIG's `labels` field and carrying the proof the queried name was absent; no spare NSEC3s | ✅ |
-| 4035 §3.1.1, §3.1.3 | the serving side behind an alias, from a wildcard, and at an empty non-terminal, each with its signature and its proof (findings 140, 141 and 142); the time to live of the SOA in a denial (finding 143); ANY with DO has no record twice (finding 145) | ⏳ |
-| 4035 §5.3.1, §5.4 | the validator asks what a signed record has to do with the question: another name, a cut alias chain, a label with a dot in it (findings 136 and 137) | ⏳ |
-| 4035 §5.3.4, 5155 §8.8 | a wildcard answer needs its proof, and a denial has to rule one out: BIND's own zones, and attacks with genuine records (finding 138) | ⏳ |
-| 4035 §4.3, §5.4; 5155 §3 | a denial counts for the names of its own zone, with NSEC and NSEC3 (finding 157), and a record of a zone without a DS for itself and not for the others (finding 158) | ⏳ |
-| 6840 §5.4, 9276 §3.2 | one valid signature is enough, whatever is beside it, and a denial with too many hash iterations is Insecure and costs nothing (finding 160) | ⏳ |
-| 5155 §8.1, §8.2 | an NSEC3 record with an unknown hash or an unknown flag is ignored, and the others are read (finding 161) | ⏳ |
-| 6840 §4.1, 6672 §5.3.4.1, 4035 §3.1.4.1 | what the NSEC records of a cut, a DNAME and an apex do not deny (finding 139) | ⏳ |
-| 6672 §2.4, 4034 §6.3, 9077 §3, 5155 §7.1 | the signer: which names and records are in the chain, and for how long; the same zones to BIND's `dnssec-verify` in category WSL (finding 151) | ⏳ |
+| 4035 §3.1.1, §3.1.3 | the serving side behind an alias, from a wildcard, and at an empty non-terminal, each with its signature and its proof (findings 140, 141 and 142); the time to live of the SOA in a denial (finding 143); ANY with DO has no record twice (finding 145) | ✅ |
+| 4035 §5.3.1, §5.4 | the validator asks what a signed record has to do with the question: another name, a cut alias chain, a label with a dot in it (findings 136 and 137) | ✅ |
+| 4035 §5.3.4, 5155 §8.8 | a wildcard answer needs its proof, and a denial has to rule one out: BIND's own zones, and attacks with genuine records (finding 138) | ✅ |
+| 4035 §4.3, §5.4; 5155 §3 | a denial counts for the names of its own zone, with NSEC and NSEC3 (finding 157), and a record of a zone without a DS for itself and not for the others (finding 158) | ✅ |
+| 6840 §5.4, 9276 §3.2 | one valid signature is enough, whatever is beside it, and a denial with too many hash iterations is Insecure and costs nothing (finding 160) | ✅ |
+| 5155 §8.1, §8.2 | an NSEC3 record with an unknown hash or an unknown flag is ignored, and the others are read (finding 161) | ✅ |
+| 6840 §4.1, 6672 §5.3.4.1, 4035 §3.1.4.1 | what the NSEC records of a cut, a DNAME and an apex do not deny (finding 139) | ✅ |
+| 6672 §2.4, 4034 §6.3, 9077 §3, 5155 §7.1 | the signer: which names and records are in the chain, and for how long; the same zones to BIND's `dnssec-verify` in category WSL (finding 151) | ✅ |
 | 8945 | TSIG: MAC over the §4.3.3 variables, CLASS/TTL/placement, BADSIG vs BADKEY vs BADTIME, fudge window, rewritten ID, request-bound responses | ✅ |
 | 8945 §5.2.1, §5.2.2, §5.3.2 | a BADSIG or BADKEY refusal is unsigned even when the signer is handed the key; with the same key, a BADTIME one is signed (§5.2.3) | ✅ |
 | 8945 §5.3.1, §5.2.1, §5.2.3 | a response of several messages: the digest by hand, from the MAC before, the message and the timers; a chain checked link by link, and broken by a message without a TSIG, another key, a changed octet, a time that goes back, or a time outside the fudge | ✅ |

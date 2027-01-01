@@ -5,7 +5,6 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 using org.GraphDefined.Vanaheimr.Hermod.Mail;
 
-using DNSConformance.Core;
 using DNSConformance.Core.RawDns;
 
 namespace DNSConformance.WireFormat.Tests
@@ -194,7 +193,6 @@ namespace DNSConformance.WireFormat.Tests
         [TestCase(new Byte[] { 0xC3, 0xBC, 0xFF, 0x62 }, "ü\\255b")]
         [TestCase(new Byte[] { 0xED, 0xB3, 0xBF },       "\\237\\179\\191")]
         [Property("RFC", "2181 §11")]
-        [Category(TestCategories.KnownIssue)]
         public void A_Label_That_Is_Not_Valid_Utf8_Is_Kept_As_It_Came(Byte[] Octets, String Text)
         {
 
@@ -224,7 +222,6 @@ namespace DNSConformance.WireFormat.Tests
         [TestCase("\u00DD.example.com.", "\u00FD.example.com.")]
         [TestCase("\u00DC.example.com.", "\u00FC.example.com.")]
         [Property("RFC", "4343 §3")]
-        [Category(TestCategories.KnownIssue)]
         public void Only_The_Letters_Of_ASCII_Compare_Without_Regard_To_Case(String Upper, String Lower)
         {
 
@@ -254,7 +251,6 @@ namespace DNSConformance.WireFormat.Tests
 
         [Test]
         [Property("RFC", "1034 §3.1")]
-        [Category(TestCategories.KnownIssue)]
         public void A_Name_That_Only_Ends_Like_Another_Is_Not_Below_It()
         {
 

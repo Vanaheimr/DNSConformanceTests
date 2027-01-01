@@ -5,7 +5,6 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
-using DNSConformance.Core;
 
 namespace DNSConformance.ResourceRecords.Tests
 {
@@ -53,7 +52,6 @@ namespace DNSConformance.ResourceRecords.Tests
         [TestCase("NAPTR 10 20 \"u\" \"E2U+sip\" \"!^.*$!sip:\\\\\\\\1@a\\032b!\" .", "000a 0014 01 75 07 4532552b736970 12 215e2e2a24217369703a5c5c31406120622100")]
         [TestCase("URI 10 1 \"http://a/\\\"\\255\"",             "000a 0001 687474703a2f2f612f22ff")]
         [Property("RFC", "1035 §3.3, §5.1")]
-        [Category(TestCategories.KnownIssue)]
         public void A_Character_String_Is_The_Octets_It_Denotes(String Text, String RData)
         {
 
@@ -82,7 +80,6 @@ namespace DNSConformance.ResourceRecords.Tests
         [TestCase("CERT   PKIX 1 RSASHA1 AQIDBA==",                                 "0001 0001 05 01020304")]
         [TestCase("CERT   OID 1 PRIVATEOID AQIDBA==",                               "00fe 0001 fe 01020304")]
         [Property("RFC", "4034 §2.2, §3.2, §5.3, Appendix A.1; 4398 §2.2")]
-        [Category(TestCategories.KnownIssue)]
         public void A_Mnemonic_Stands_For_Its_Number(String Text, String RData)
         {
             Assert.That(ADNSResourceRecord.RDataOf(Read($"probe.example. 3600 IN {Text}")), Is.EqualTo(Hex(RData)));
@@ -94,7 +91,6 @@ namespace DNSConformance.ResourceRecords.Tests
 
         [Test]
         [Property("RFC", "9848 §3")]
-        [Category(TestCategories.KnownIssue)]
         public void The_Value_Of_Ech_Is_Base64_In_A_Zone_File()
         {
 
@@ -115,7 +111,6 @@ namespace DNSConformance.ResourceRecords.Tests
 
         [Test]
         [Property("RFC", "9460 §2.1")]
-        [Category(TestCategories.KnownIssue)]
         public void A_Record_With_An_Unknown_SvcParamKey_Is_Refused()
         {
 
@@ -135,7 +130,6 @@ namespace DNSConformance.ResourceRecords.Tests
 
         [Test]
         [Property("RFC", "1876 §3")]
-        [Category(TestCategories.KnownIssue)]
         public void A_LOC_Is_Written_With_A_Point_In_Every_Culture()
         {
 
@@ -186,7 +180,6 @@ namespace DNSConformance.ResourceRecords.Tests
         // character can occur".
         [TestCase("www TXT \"a   b\t;(\"\n",                                    "www.z.test. 16 60 08612020206209 3b28", TestName = "blanks, a semicolon and a parenthesis inside quotes")]
         [Property("RFC", "1035 §5.1")]
-        [Category(TestCategories.KnownIssue)]
         public void A_Zone_File_Means(String Lines, String Expected)
         {
 
@@ -206,7 +199,6 @@ namespace DNSConformance.ResourceRecords.Tests
         [TestCase("www TXT \"a b\" )\n",     TestName = "a parenthesis that nothing opened")]
         [TestCase("www TXT \"a b\\",         TestName = "behind a backslash")]
         [Property("RFC", "1035 §5.1")]
-        [Category(TestCategories.KnownIssue)]
         public void A_File_Whose_Quotes_Or_Parentheses_Do_Not_Match_Is_Refused(String Lines)
         {
 
@@ -225,7 +217,6 @@ namespace DNSConformance.ResourceRecords.Tests
         [TestCase("CNAME \\255\\254.my\\032host.example.")]
         [TestCase("MX 10 a\\.b.\\\"c\\\".example.")]
         [Property("RFC", "1035 §5.1; 2181 §11")]
-        [Category(TestCategories.KnownIssue)]
         public void A_Name_In_RDATA_Survives_Its_Own_Text(String Text)
         {
 
@@ -243,8 +234,8 @@ namespace DNSConformance.ResourceRecords.Tests
         /// A control character, and an octet that is no UTF-8, would be lost or read as something
         /// else on the way through a file.
         /// </summary>
-        [TestCase(new Byte[] { 0x61, 0x01, 0x1F, 0x20, 0x7E, 0x7F },  "\"a\\001\\031 ~\\127\"", Category = TestCategories.KnownIssue)]
-        [TestCase(new Byte[] { 0x61, 0x7F, 0x80, 0xFF },              "\"a\\127\\128\\255\"", Category = TestCategories.KnownIssue)]
+        [TestCase(new Byte[] { 0x61, 0x01, 0x1F, 0x20, 0x7E, 0x7F },  "\"a\\001\\031 ~\\127\"")]
+        [TestCase(new Byte[] { 0x61, 0x7F, 0x80, 0xFF },              "\"a\\127\\128\\255\"")]
         [TestCase(new Byte[] { 0xC3, 0xA4 },                          "\"\u00E4\"")]
         [Property("RFC", "1035 §5.1")]
         public void What_Has_No_Character_Is_Written_As_Its_Number(Byte[] Octets, String Text)
@@ -264,13 +255,13 @@ namespace DNSConformance.ResourceRecords.Tests
         [TestCase("TXT \"{0}\"",              255, true)]
         [TestCase("TXT \"{0}\"",              256, false)]
         [TestCase("SPF \"{0}\"",              255, true)]
-        [TestCase("SPF \"{0}\"",              256, false, Category = TestCategories.KnownIssue)]
+        [TestCase("SPF \"{0}\"",              256, false)]
         [TestCase("HINFO \"{0}\" b",          255, true)]
-        [TestCase("HINFO \"{0}\" b",          256, false, Category = TestCategories.KnownIssue)]
+        [TestCase("HINFO \"{0}\" b",          256, false)]
         [TestCase("HINFO \"{0}\"",              1, false)]
-        [TestCase("HINFO \"{0}\" b c",          1, false, Category = TestCategories.KnownIssue)]
+        [TestCase("HINFO \"{0}\" b c",          1, false)]
         [TestCase("NAPTR 1 2 \"{0}\" b c .",  255, true)]
-        [TestCase("NAPTR 1 2 \"{0}\" b c .",  256, false, Category = TestCategories.KnownIssue)]
+        [TestCase("NAPTR 1 2 \"{0}\" b c .",  256, false)]
         [Property("RFC", "1035 §3.3, §3.3.2")]
         public void A_String_Has_255_Octets_At_Most(String Type, Int32 Length, Boolean IsOne)
         {
@@ -303,7 +294,6 @@ namespace DNSConformance.ResourceRecords.Tests
         [TestCase(@"a\256")]
         [TestCase(@"a\045\")]
         [Property("RFC", "1035 §5.1")]
-        [Category(TestCategories.KnownIssue)]
         public void An_Octet_Has_Three_Digits(String Name)
         {
             Assert.That(DomainName.TryParseLenient(Name,     out _, out _), Is.False);
@@ -316,7 +306,7 @@ namespace DNSConformance.ResourceRecords.Tests
 
         /// <summary>RFC 1035 §5.1: "A relative name is an error when no origin is available."</summary>
         [TestCase("$ORIGIN example.\n$ORIGIN sub\na 60 IN A 192.0.2.1\n", true)]
-        [TestCase("$ORIGIN sub\na 60 IN A 192.0.2.1\n",                   false, Category = TestCategories.KnownIssue)]
+        [TestCase("$ORIGIN sub\na 60 IN A 192.0.2.1\n",                   false)]
         [Property("RFC", "1035 §5.1")]
         public void A_Relative_Origin_Needs_One_To_Be_Relative_To(String Text, Boolean IsOne)
         {

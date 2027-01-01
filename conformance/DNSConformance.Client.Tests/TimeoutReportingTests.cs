@@ -4,7 +4,6 @@ using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 using org.GraphDefined.Vanaheimr.Hermod.HTTP;
 
-using DNSConformance.Core;
 using DNSConformance.Core.RawDns;
 using DNSConformance.Core.Scripted;
 
@@ -208,8 +207,8 @@ namespace DNSConformance.Client.Tests
         /// runs out of it there has run out of it. The servers above all had the query.
         /// This one's queue of connections is full.
         /// </summary>
-        [TestCase("TCP", Category = TestCategories.KnownIssue)]
-        [TestCase("DoT", Category = TestCategories.KnownIssue)]
+        [TestCase("TCP")]
+        [TestCase("DoT")]
         [TestCase("DoH")]
         [TestCase("SSH")]
         [Parallelizable(ParallelScope.Children)]
@@ -232,7 +231,7 @@ namespace DNSConformance.Client.Tests
         /// <summary>
         /// And this one takes the connection, and says nothing in the handshake of TLS or SSH.
         /// </summary>
-        [TestCase("DoT", Category = TestCategories.KnownIssue)]
+        [TestCase("DoT")]
         [TestCase("DoH")]
         [TestCase("SSH")]
         [Parallelizable(ParallelScope.Children)]

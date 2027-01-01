@@ -947,7 +947,26 @@ between two push clients aborted the connection, which was finding 133. Hermod h
 by itself in `879cdd87`; the pin is at `d3f0f0a6` now. The Client project is 691 ✅ · 0 ❌, and
 the offline suite 2878 ✅ · 0 ❌ · 4 skips.
 
-The suite has 133 RFC deviations of Hermod on record. All are fixed.
+A query whose time ran out while its connection was made was reported as a plain failure
+over TCP and DoT, and as the timeout it is over DoH and SSH. No RFC says so, and it has no
+number. Hermod fixed it in `90e26c8a`, and `a53dab34` beside it: after a reset, a query over SSH
+was now and then asked again on the connection that had just gone.
+
+Forty-two rounds of looking for what nobody had asked yet found 28 deviations, findings
+134 to 161. Random zones signed by BIND went to Hermod's server and its validator, and
+both had to come to BIND's result; the same zones were then altered with genuine records.
+The validator took signed records for an answer whatever had been asked for, and a denial
+for names of other zones. The server left out what an alias or a wildcard has to prove.
+Names and strings lost octets that are not UTF-8. And one datagram with a chain of
+compression pointers ended the process. Hermod fixed them in `cfcb2c3c` to `001aaf65`.
+Beside them `69f60336` ends a connection over TCP or DoT whose client says nothing in the
+handshake or never reads its answers; no RFC asks for that, and it has no number.
+
+The pin is at `decaf2e2`. The Client project is 724 ✅ · 0 ❌, the Server project 467, the
+Dnssec project 562, ResourceRecords 800 and WireFormat 150, and the offline suite is
+3114 ✅ · 0 ❌ · 4 skips.
+
+The suite has 161 RFC deviations of Hermod on record. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
 the test that pins it.
 

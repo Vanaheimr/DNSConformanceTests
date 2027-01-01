@@ -5,7 +5,6 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
-using DNSConformance.Core;
 using DNSConformance.Core.RawDns;
 using DNSConformance.Core.Scripted;
 
@@ -62,7 +61,6 @@ namespace DNSConformance.Client.Tests
         [TestCase("a.b",         "a\\.b",            TestName = "A_Target_With_Any_Label_Is_Read(a dot inside the label)")]
         [TestCase("a\\b",        "a\\\\b",           TestName = "A_Target_With_Any_Label_Is_Read(a backslash)")]
         [TestCase("-edge-",      "-edge-",          TestName = "A_Target_With_Any_Label_Is_Read(hyphens at its ends)")]
-        [Category(TestCategories.KnownIssue)]
         public async Task A_Target_With_Any_Label_Is_Read(String Label, String Presentation)
         {
 
@@ -83,7 +81,6 @@ namespace DNSConformance.Client.Tests
         #region An_Alias_To_Any_Label_Is_Followed()
 
         [Test]
-        [Category(TestCategories.KnownIssue)]
         public async Task An_Alias_To_Any_Label_Is_Followed()
         {
 

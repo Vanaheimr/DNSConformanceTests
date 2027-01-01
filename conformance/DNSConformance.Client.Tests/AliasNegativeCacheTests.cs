@@ -3,7 +3,6 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
-using DNSConformance.Core;
 using DNSConformance.Core.RawDns;
 using DNSConformance.Core.Scripted;
 
@@ -75,8 +74,8 @@ namespace DNSConformance.Client.Tests
         /// an AAAA record is the everyday case.
         /// </summary>
         [TestCase(3, true,  TestName = "An_Alias_To_Nothing_Is_Asked_About_Once(the control: no such name)")]
-        [TestCase(0, true,  TestName = "An_Alias_To_Nothing_Is_Asked_About_Once(no such type, all in one response)",  Category = TestCategories.KnownIssue)]
-        [TestCase(0, false, TestName = "An_Alias_To_Nothing_Is_Asked_About_Once(no such type, a response for each)",  Category = TestCategories.KnownIssue)]
+        [TestCase(0, true,  TestName = "An_Alias_To_Nothing_Is_Asked_About_Once(no such type, all in one response)")]
+        [TestCase(0, false, TestName = "An_Alias_To_Nothing_Is_Asked_About_Once(no such type, a response for each)")]
         [Property("RFC", "2308 §5, §8")]
         public async Task An_Alias_To_Nothing_Is_Asked_About_Once(Int32 RCode, Boolean AtOnce)
         {
@@ -113,8 +112,8 @@ namespace DNSConformance.Client.Tests
         /// </summary>
         [TestCase(0, 1u,   300u, TestName = "It_Is_Forgotten_With_What_It_Stands_On(no such type, the alias)")]
         [TestCase(0, 300u, 1u,   TestName = "It_Is_Forgotten_With_What_It_Stands_On(no such type, the SOA)")]
-        [TestCase(3, 1u,   300u, TestName = "It_Is_Forgotten_With_What_It_Stands_On(no such name, the alias)", Category = TestCategories.KnownIssue)]
-        [TestCase(3, 300u, 1u,   TestName = "It_Is_Forgotten_With_What_It_Stands_On(no such name, the SOA)", Category = TestCategories.KnownIssue)]
+        [TestCase(3, 1u,   300u, TestName = "It_Is_Forgotten_With_What_It_Stands_On(no such name, the alias)")]
+        [TestCase(3, 300u, 1u,   TestName = "It_Is_Forgotten_With_What_It_Stands_On(no such name, the SOA)")]
         [Property("RFC", "1035 §3.2.1, 2308 §5")]
         public async Task It_Is_Forgotten_With_What_It_Stands_On(Int32 RCode, UInt32 AliasTTL, UInt32 NegativeTTL)
         {
@@ -143,7 +142,6 @@ namespace DNSConformance.Client.Tests
         /// record is about.
         /// </summary>
         [Test]
-        [Category(TestCategories.KnownIssue)]
         [Property("RFC", "2308 §1, 1034 §3.6.2")]
         public async Task The_Alias_Itself_Is_Still_There()
         {
@@ -175,7 +173,7 @@ namespace DNSConformance.Client.Tests
         /// validator has to find the answer forged without it.
         /// </summary>
         [TestCase(300u, 1, TestName = "A_Wildcard_Answer_Is_Forgotten_With_Its_Proof(the control: the proof lives on)")]
-        [TestCase(1u,   2, TestName = "A_Wildcard_Answer_Is_Forgotten_With_Its_Proof(the proof has expired)", Category = TestCategories.KnownIssue)]
+        [TestCase(1u,   2, TestName = "A_Wildcard_Answer_Is_Forgotten_With_Its_Proof(the proof has expired)")]
         [Property("RFC", "4035 §4.5")]
         public async Task A_Wildcard_Answer_Is_Forgotten_With_Its_Proof(UInt32 TTLOfTheProof, Int32 Asked)
         {

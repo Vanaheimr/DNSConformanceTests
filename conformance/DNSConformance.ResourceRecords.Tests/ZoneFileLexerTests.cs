@@ -3,7 +3,6 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
-using DNSConformance.Core;
 
 namespace DNSConformance.ResourceRecords.Tests
 {
@@ -266,8 +265,8 @@ namespace DNSConformance.ResourceRecords.Tests
         [TestCase("probe.example. IN 3600 CH",   TestName = "a class, a TTL and another class")]
         [TestCase("probe.example. 3600 IN 7200", TestName = "a TTL, a class and another TTL")]
         [TestCase("probe.example. IN IN IN",     TestName = "three classes")]
-        [TestCase("probe.example. IN",           TestName = "a class and no type", Category = TestCategories.KnownIssue)]
-        [TestCase("probe.example. IN 3600",      TestName = "a class, a TTL and no type", Category = TestCategories.KnownIssue)]
+        [TestCase("probe.example. IN",           TestName = "a class and no type")]
+        [TestCase("probe.example. IN 3600",      TestName = "a class, a TTL and no type")]
         public void A_Line_That_Never_Reaches_Its_Type_Says_That(String Line)
         {
 
@@ -284,7 +283,6 @@ namespace DNSConformance.ResourceRecords.Tests
 
         [Test]
         [Property("RFC", "1035 §5.1")]
-        [Category(TestCategories.KnownIssue)]
         public void A_Line_Too_Short_To_Be_A_Record_Is_Refused_Before_Anything_Else()
         {
 

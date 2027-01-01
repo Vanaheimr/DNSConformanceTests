@@ -503,7 +503,6 @@ namespace DNSConformance.Server.Tests
 
         [Test]
         [Property("RFC", "8765 §6.2.2; 2181 §11")]
-        [Category(TestCategories.KnownIssue)]
         public async Task A_Subscribe_For_A_Label_That_Is_Not_UTF8_Is_Accepted()
         {
 

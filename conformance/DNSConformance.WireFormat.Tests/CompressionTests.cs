@@ -148,7 +148,7 @@ namespace DNSConformance.WireFormat.Tests
         /// </remarks>
         [TestCase(  1, true,  TestName = "A_Long_Chain_Of_Pointers_Is_No_Name(the control: one)")]
         [TestCase(100, true,  TestName = "A_Long_Chain_Of_Pointers_Is_No_Name(100)")]
-        [TestCase(300, false, TestName = "A_Long_Chain_Of_Pointers_Is_No_Name(300)", Category = TestCategories.KnownIssue)]
+        [TestCase(300, false, TestName = "A_Long_Chain_Of_Pointers_Is_No_Name(300)")]
         public void A_Long_Chain_Of_Pointers_Is_No_Name(Int32 Pointers, Boolean IsAName)
         {
 
@@ -179,7 +179,6 @@ namespace DNSConformance.WireFormat.Tests
         /// to may be the root, whose one octet is a name like any other.
         /// </summary>
         [Test]
-        [Category(TestCategories.KnownIssue)]
         public void A_Name_May_End_With_A_Pointer_To_The_Root()
         {
 

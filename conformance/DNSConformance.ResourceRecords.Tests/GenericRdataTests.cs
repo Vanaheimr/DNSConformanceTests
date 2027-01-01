@@ -3,7 +3,6 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
-using DNSConformance.Core;
 
 namespace DNSConformance.ResourceRecords.Tests
 {
@@ -38,7 +37,6 @@ namespace DNSConformance.ResourceRecords.Tests
         [TestCase("SOA",         "01610162000168016200" + "0000000100000002000000030000000400000005",
                                  "01610162000168016200" + "00000001000000020000000300000004000005")]
         [TestCase("NSEC3PARAM",  "0100000000",                               "0100000001")]
-        [Category(TestCategories.KnownIssue)]
         public void RDATA_Ends_Where_Its_Fields_Do(String Type, String Whole, String Broken)
         {
             Assert.Multiple(() => {
@@ -59,7 +57,6 @@ namespace DNSConformance.ResourceRecords.Tests
         /// </summary>
         [Test]
         [Property("RFC", "8659 §4.1; 3597 §5")]
-        [Category(TestCategories.KnownIssue)]
         public void A_CAA_Record_With_An_Unusual_Tag_Is_Written_As_Its_Octets()
         {
 
@@ -93,7 +90,6 @@ namespace DNSConformance.ResourceRecords.Tests
         [TestCase("010140000140",     TestName = "A_Type_Bit_Map_That_Cannot_Be_Taken_Apart_Is_None(blocks out of order)")]
         [TestCase("000140000120",     TestName = "A_Type_Bit_Map_That_Cannot_Be_Taken_Apart_Is_None(one block twice)")]
         [Property("RFC", "4034 §4.1.2; 5155 §3.2.1; 7477 §2.1.2")]
-        [Category(TestCategories.KnownIssue)]
         public void A_Type_Bit_Map_That_Cannot_Be_Taken_Apart_Is_None(String BitMap)
         {
 
@@ -122,7 +118,6 @@ namespace DNSConformance.ResourceRecords.Tests
         /// </summary>
         [Test]
         [Property("RFC", "1035 §3.3.13")]
-        [Category(TestCategories.KnownIssue)]
         public void The_Largest_Timers_Of_An_SOA_Are_Written_Down()
         {
 
@@ -145,7 +140,6 @@ namespace DNSConformance.ResourceRecords.Tests
         /// </summary>
         [Test]
         [Property("RFC", "4034 §4.1.2")]
-        [Category(TestCategories.KnownIssue)]
         public void A_Full_Block_Of_Types_Is_One()
         {
 
@@ -161,7 +155,7 @@ namespace DNSConformance.ResourceRecords.Tests
         #region A_Tag_Has_One_Character_At_Least(Length, AsText)
 
         /// <summary>RFC 8659 §4.1: "A single octet containing an unsigned integer specifying the tag length in octets".</summary>
-        [TestCase(  0, false, Category = TestCategories.KnownIssue)]
+        [TestCase(  0, false)]
         [TestCase(  1, true)]
         [TestCase(255, true)]
         [Property("RFC", "8659 §4.1; 3597 §5")]

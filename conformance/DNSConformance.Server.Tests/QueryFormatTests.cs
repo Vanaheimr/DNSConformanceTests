@@ -61,7 +61,6 @@ namespace DNSConformance.Server.Tests
         [TestCase(RawDnsType.AAAA, TestName = "A_Query_With_Two_Questions_Is_A_Format_Error(two types)")]
         [TestCase(RawDnsType.A,    TestName = "A_Query_With_Two_Questions_Is_A_Format_Error(the same one twice)")]
         [Property("RFC", "9619 §4")]
-        [Category(TestCategories.KnownIssue)]
         public async Task A_Query_With_Two_Questions_Is_A_Format_Error(UInt16 SecondType)
         {
 
@@ -93,10 +92,10 @@ namespace DNSConformance.Server.Tests
         /// record" (§7).
         /// </summary>
         [TestCase("an unknown option", false, TestName = "An_OPT_Record_That_Cannot_Be_Processed_Is_A_Format_Error(the control: an unknown option)")]
-        [TestCase("two",               true,  TestName = "An_OPT_Record_That_Cannot_Be_Processed_Is_A_Format_Error(two of them)",                   Category = TestCategories.KnownIssue)]
-        [TestCase("too long",          true,  TestName = "An_OPT_Record_That_Cannot_Be_Processed_Is_A_Format_Error(an option longer than the RDATA)", Category = TestCategories.KnownIssue)]
-        [TestCase("no length",         true,  TestName = "An_OPT_Record_That_Cannot_Be_Processed_Is_A_Format_Error(an option without its length)",   Category = TestCategories.KnownIssue)]
-        [TestCase("a name",            true,  TestName = "An_OPT_Record_That_Cannot_Be_Processed_Is_A_Format_Error(one that is not at the root)",    Category = TestCategories.KnownIssue)]
+        [TestCase("two",               true,  TestName = "An_OPT_Record_That_Cannot_Be_Processed_Is_A_Format_Error(two of them)")]
+        [TestCase("too long",          true,  TestName = "An_OPT_Record_That_Cannot_Be_Processed_Is_A_Format_Error(an option longer than the RDATA)")]
+        [TestCase("no length",         true,  TestName = "An_OPT_Record_That_Cannot_Be_Processed_Is_A_Format_Error(an option without its length)")]
+        [TestCase("a name",            true,  TestName = "An_OPT_Record_That_Cannot_Be_Processed_Is_A_Format_Error(one that is not at the root)")]
         [Property("RFC", "6891 §6.1.1, §6.1.2, §7")]
         public async Task An_OPT_Record_That_Cannot_Be_Processed_Is_A_Format_Error(String What, Boolean IsMalformed)
         {
@@ -129,7 +128,6 @@ namespace DNSConformance.Server.Tests
         [TestCase(9)]
         [TestCase(41)]
         [Property("RFC", "7873 §5.2.2; 6891 §7")]
-        [Category(TestCategories.KnownIssue)]
         public async Task A_Cookie_Of_A_Length_There_Is_Not_Is_An_Error_Within_EDNS(Int32 Length)
         {
 
@@ -155,9 +153,9 @@ namespace DNSConformance.Server.Tests
         /// be authoritative" (§3.7.1).
         /// </summary>
         [TestCase((UInt16)   1, true,  0,       TestName = "A_Zone_Has_Nothing_To_Say_About_Another_Class(the control: IN)")]
-        [TestCase((UInt16)   3, false, REFUSED, TestName = "A_Zone_Has_Nothing_To_Say_About_Another_Class(CH)",  Category = TestCategories.KnownIssue)]
-        [TestCase((UInt16)   4, false, REFUSED, TestName = "A_Zone_Has_Nothing_To_Say_About_Another_Class(HS)",  Category = TestCategories.KnownIssue)]
-        [TestCase((UInt16) 255, false, 0,       TestName = "A_Zone_Has_Nothing_To_Say_About_Another_Class(any)", Category = TestCategories.KnownIssue)]
+        [TestCase((UInt16)   3, false, REFUSED, TestName = "A_Zone_Has_Nothing_To_Say_About_Another_Class(CH)")]
+        [TestCase((UInt16)   4, false, REFUSED, TestName = "A_Zone_Has_Nothing_To_Say_About_Another_Class(HS)")]
+        [TestCase((UInt16) 255, false, 0,       TestName = "A_Zone_Has_Nothing_To_Say_About_Another_Class(any)")]
         [Property("RFC", "1034 §3.7.1, §4.2")]
         public async Task A_Zone_Has_Nothing_To_Say_About_Another_Class(UInt16 Class, Boolean IsAuthoritative, Int32 RCode)
         {
@@ -183,7 +181,6 @@ namespace DNSConformance.Server.Tests
         [TestCase((UInt16) 252, TestName = "Asking_For_A_Whole_Zone_Is_Not_Answered_With_Nothing(AXFR)")]
         [TestCase((UInt16) 251, TestName = "Asking_For_A_Whole_Zone_Is_Not_Answered_With_Nothing(IXFR)")]
         [Property("RFC", "5936 §2.2")]
-        [Category(TestCategories.KnownIssue)]
         public async Task Asking_For_A_Whole_Zone_Is_Not_Answered_With_Nothing(UInt16 Type)
         {
 
@@ -209,10 +206,10 @@ namespace DNSConformance.Server.Tests
         /// so has to be one in the response (RFC 6891 §7). The question is sent back when it is
         /// one: a name with a pointer in it has nothing before it to point to.
         /// </summary>
-        [TestCase("a name",         true,  TestName = "What_Cannot_Be_Read_Is_Answered_As_Far_As_It_Can(an OPT behind it)",          Category = TestCategories.KnownIssue)]
-        [TestCase("a name",         false, TestName = "What_Cannot_Be_Read_Is_Answered_As_Far_As_It_Can(no OPT)",                    Category = TestCategories.KnownIssue)]
-        [TestCase("a pointer",      true,  TestName = "What_Cannot_Be_Read_Is_Answered_As_Far_As_It_Can(a pointer in the question)", Category = TestCategories.KnownIssue)]
-        [TestCase("a longest name", true,  TestName = "What_Cannot_Be_Read_Is_Answered_As_Far_As_It_Can(a question of 255 octets)",  Category = TestCategories.KnownIssue)]
+        [TestCase("a name",         true,  TestName = "What_Cannot_Be_Read_Is_Answered_As_Far_As_It_Can(an OPT behind it)")]
+        [TestCase("a name",         false, TestName = "What_Cannot_Be_Read_Is_Answered_As_Far_As_It_Can(no OPT)")]
+        [TestCase("a pointer",      true,  TestName = "What_Cannot_Be_Read_Is_Answered_As_Far_As_It_Can(a pointer in the question)")]
+        [TestCase("a longest name", true,  TestName = "What_Cannot_Be_Read_Is_Answered_As_Far_As_It_Can(a question of 255 octets)")]
         [Property("RFC", "1035 §4.1.1, 6891 §7")]
         public async Task What_Cannot_Be_Read_Is_Answered_As_Far_As_It_Can(String Question, Boolean WithOPT)
         {

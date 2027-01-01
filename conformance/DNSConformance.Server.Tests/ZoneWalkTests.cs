@@ -85,7 +85,6 @@ namespace DNSConformance.Server.Tests
         /// </summary>
         [Test]
         [Property("RFC", "1034 §4.3.2")]
-        [Category(TestCategories.KnownIssue)]
         public async Task The_Topmost_Zone_Cut_Is_The_Referral()
         {
 
@@ -113,7 +112,6 @@ namespace DNSConformance.Server.Tests
         /// </summary>
         [Test]
         [Property("RFC", "6672 §2.4")]
-        [Category(TestCategories.KnownIssue)]
         public async Task A_Zone_Cut_Below_A_DNAME_Is_Not_Reached()
         {
 
@@ -137,7 +135,6 @@ namespace DNSConformance.Server.Tests
         /// </summary>
         [Test]
         [Property("RFC", "6604 §3")]
-        [Category(TestCategories.KnownIssue)]
         public async Task An_Alias_To_A_Name_That_Is_Not_There_Is_An_NXDOMAIN()
         {
 
@@ -162,7 +159,6 @@ namespace DNSConformance.Server.Tests
         /// </summary>
         [Test]
         [Property("RFC", "1035 §4.1.1")]
-        [Category(TestCategories.KnownIssue)]
         public async Task An_Alias_Across_A_Zone_Cut_Comes_With_The_Referral()
         {
 
@@ -277,7 +273,6 @@ namespace DNSConformance.Server.Tests
         [TestCase("a\u0001b",    TestName = "A_Query_For_Any_Label_Is_Answered(a control character)")]
         [TestCase("\"@;$()",     TestName = "A_Query_For_Any_Label_Is_Answered(what a zone file gives a meaning)")]
         [TestCase("b\u00fccher", TestName = "A_Query_For_Any_Label_Is_Answered(UTF-8)")]
-        [Category(TestCategories.KnownIssue)]
         public async Task A_Query_For_Any_Label_Is_Answered(String Label)
         {
 
@@ -328,7 +323,6 @@ namespace DNSConformance.Server.Tests
         /// RFC 1035 §5.1, as owners and as targets.
         /// </summary>
         [Test]
-        [Category(TestCategories.KnownIssue)]
         public async Task A_Zone_With_Any_Label_Is_Served()
         {
 
@@ -374,7 +368,6 @@ namespace DNSConformance.Server.Tests
         [TestCase("a.old", "odd.bank", 3, TestName = "a DNAME record, and a name that only looks to be below it")]
         [TestCase("a.sub", "odd.bank", 3, TestName = "a delegation, and a name that only looks to be below it")]
         [Property("RFC", "2181 §11; 1034 §3.1, §4.3.2")]
-        [Category(TestCategories.KnownIssue)]
         public async Task A_Dot_In_A_Label_Ends_No_Label(String First, String Rest, Byte RCode)
         {
 
@@ -422,7 +415,6 @@ namespace DNSConformance.Server.Tests
         /// </summary>
         [Test]
         [Property("RFC", "4592 §2.1.3")]
-        [Category(TestCategories.KnownIssue)]
         public async Task A_Wildcard_With_Names_Only_Below_It_Has_No_Data()
         {
 

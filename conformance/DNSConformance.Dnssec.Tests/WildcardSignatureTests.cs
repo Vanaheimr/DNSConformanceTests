@@ -3,7 +3,6 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
-using DNSConformance.Core;
 using DNSConformance.Core.Fixtures;
 using DNSConformance.Core.RawDns;
 
@@ -138,7 +137,6 @@ namespace DNSConformance.Dnssec.Tests
         [TestCase("*x.example",    new[] { "*x", "example" },      TestName = "An_Asterisk_Elsewhere_Is_A_Label_Like_Any_Other(not the whole label)")]
         [TestCase("**.example",    new[] { "**", "example" },      TestName = "An_Asterisk_Elsewhere_Is_A_Label_Like_Any_Other(two of them)")]
         [Property("RFC", "4592 §2.1.1")]
-        [Category(TestCategories.KnownIssue)]
         public void An_Asterisk_Elsewhere_Is_A_Label_Like_Any_Other(String name, String[] labels)
         {
 

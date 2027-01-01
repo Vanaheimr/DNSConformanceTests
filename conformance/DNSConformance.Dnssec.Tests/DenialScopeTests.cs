@@ -5,7 +5,6 @@ using NUnit.Framework;
 
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
-using DNSConformance.Core;
 
 namespace DNSConformance.Dnssec.Tests
 {
@@ -91,8 +90,8 @@ namespace DNSConformance.Dnssec.Tests
         /// any RRs below that zone cut, which include all RRs at that (original) owner name
         /// other than DS RRs, and all RRs below that owner name regardless of type."
         /// </summary>
-        [TestCase(false, TestName = "The_NSEC_Of_A_Zone_Cut_Denies_DS_And_Nothing_Else",  Category = TestCategories.KnownIssue)]
-        [TestCase(true,  TestName = "The_NSEC3_Of_A_Zone_Cut_Denies_DS_And_Nothing_Else", Category = TestCategories.KnownIssue)]
+        [TestCase(false, TestName = "The_NSEC_Of_A_Zone_Cut_Denies_DS_And_Nothing_Else")]
+        [TestCase(true,  TestName = "The_NSEC3_Of_A_Zone_Cut_Denies_DS_And_Nothing_Else")]
         public void The_Record_Of_A_Zone_Cut_Denies_DS_And_Nothing_Else(Boolean NSEC3)
         {
 
@@ -132,8 +131,8 @@ namespace DNSConformance.Dnssec.Tests
         /// RFC 6672 §5.3.4.1 has the example: without the DNAME in it, such an answer is the
         /// redirection taken away.
         /// </summary>
-        [TestCase(false, TestName = "The_NSEC_Of_A_DNAME_Denies_No_Name_Below_It",  Category = TestCategories.KnownIssue)]
-        [TestCase(true,  TestName = "The_NSEC3_Of_A_DNAME_Denies_No_Name_Below_It", Category = TestCategories.KnownIssue)]
+        [TestCase(false, TestName = "The_NSEC_Of_A_DNAME_Denies_No_Name_Below_It")]
+        [TestCase(true,  TestName = "The_NSEC3_Of_A_DNAME_Denies_No_Name_Below_It")]
         [Property("RFC", "6672 §5.3.4.1")]
         public void The_Record_Of_A_DNAME_Denies_No_Name_Below_It(Boolean NSEC3)
         {
@@ -161,8 +160,8 @@ namespace DNSConformance.Dnssec.Tests
         /// child's own record never lists it. Taken for a denial, it makes any signed zone
         /// one without a DS.
         /// </summary>
-        [TestCase(false, TestName = "The_NSEC_At_A_Zones_Own_Apex_Denies_No_DS",  Category = TestCategories.KnownIssue)]
-        [TestCase(true,  TestName = "The_NSEC3_At_A_Zones_Own_Apex_Denies_No_DS", Category = TestCategories.KnownIssue)]
+        [TestCase(false, TestName = "The_NSEC_At_A_Zones_Own_Apex_Denies_No_DS")]
+        [TestCase(true,  TestName = "The_NSEC3_At_A_Zones_Own_Apex_Denies_No_DS")]
         [Property("RFC", "4035 §3.1.4.1")]
         public void The_Record_At_A_Zones_Own_Apex_Denies_No_DS(Boolean NSEC3)
         {
@@ -191,7 +190,7 @@ namespace DNSConformance.Dnssec.Tests
         /// </summary>
         [TestCase("cuz.example.",     1)]
         [TestCase("a.b.cuz.example.", 1)]
-        [TestCase(@"\200.example.",    3, Category = TestCategories.KnownIssue)]                  // behind "www": its octet counts, not the backslash (RFC 4034 §6.1)
+        [TestCase(@"\200.example.",    3)]                  // behind "www": its octet counts, not the backslash (RFC 4034 §6.1)
         public void The_Record_Of_A_Zone_Cut_Denies_The_Names_Beside_It(String Name, Int32 Covering)
         {
 

@@ -6,7 +6,6 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
-using DNSConformance.Core;
 using DNSConformance.Core.Fixtures;
 
 namespace DNSConformance.Dnssec.Tests
@@ -156,8 +155,8 @@ namespace DNSConformance.Dnssec.Tests
         /// whole chain beside the answer proves it, and without the chain, or with the
         /// records of it that say nothing about the name, it is not proven.
         /// </summary>
-        [TestCase("dnssec.test",       TestName = "A_Wildcard_Answer_Needs_The_NSEC_That_Covers_The_Name",  Category = TestCategories.KnownIssue)]
-        [TestCase("nsec3.dnssec.test", TestName = "A_Wildcard_Answer_Needs_The_NSEC3_That_Covers_The_Next_Closer_Name", Category = TestCategories.KnownIssue)]
+        [TestCase("dnssec.test",       TestName = "A_Wildcard_Answer_Needs_The_NSEC_That_Covers_The_Name")]
+        [TestCase("nsec3.dnssec.test", TestName = "A_Wildcard_Answer_Needs_The_NSEC3_That_Covers_The_Next_Closer_Name")]
         [Property("RFC", "5155 §8.8")]
         public async Task An_Answer_BIND_Made_From_A_Wildcard_Needs_Its_Proof(String Origin)
         {
@@ -212,7 +211,6 @@ namespace DNSConformance.Dnssec.Tests
         /// wildcard's signature and every NSEC the zone has.
         /// </summary>
         [Test]
-        [Category(TestCategories.KnownIssue)]
         public async Task A_Wildcards_Data_Is_Not_The_Answer_For_A_Name_That_Exists()
         {
 
@@ -244,7 +242,6 @@ namespace DNSConformance.Dnssec.Tests
         /// <c>sub.example.</c> as its closest encloser.
         /// </summary>
         [Test]
-        [Category(TestCategories.KnownIssue)]
         [Property("RFC", "4592 §3.3.1")]
         public async Task A_Wildcard_Further_Up_Does_Not_Answer_For_The_Closest_Enclosers()
         {
@@ -276,7 +273,6 @@ namespace DNSConformance.Dnssec.Tests
         /// name has.
         /// </summary>
         [Test]
-        [Category(TestCategories.KnownIssue)]
         public async Task The_NSEC_Of_A_Wildcard_Does_Not_Speak_For_Other_Names()
         {
 
@@ -304,8 +300,8 @@ namespace DNSConformance.Dnssec.Tests
         /// generate a positive response." The zone has one for both names, and the NSEC at
         /// the wildcard lists the type: the chain proves that there is an answer.
         /// </summary>
-        [TestCase("foo.example.",   TestName = "A_Denial_Is_Not_Proven_By_The_NSEC_Of_A_Wildcard_That_Has_The_Type",         Category = TestCategories.KnownIssue)]
-        [TestCase("x.sub.example.", TestName = "A_Denial_Is_Not_Proven_Where_The_Closest_Enclosers_Wildcard_Has_The_Type", Category = TestCategories.KnownIssue)]
+        [TestCase("foo.example.",   TestName = "A_Denial_Is_Not_Proven_By_The_NSEC_Of_A_Wildcard_That_Has_The_Type")]
+        [TestCase("x.sub.example.", TestName = "A_Denial_Is_Not_Proven_Where_The_Closest_Enclosers_Wildcard_Has_The_Type")]
         public async Task A_Name_A_Wildcard_Has_Data_For_Is_Not_Denied(String QName)
         {
 

@@ -466,7 +466,6 @@ namespace DNSInterop.LinuxTools.Tests
         [TestCase("NSEC3")]
         [TestCase("NSEC3 with opt-out")]
         [Property("RFC", "4035 §2.2, §2.3; 5155 §7.1; 6672 §2.4; 4034 §6.3")]
-        [Category(TestCategories.KnownIssue)]
         public void Bind_Verifies_A_Zone_With_The_Shapes_That_Hide_Names(String Denial)
         {
 

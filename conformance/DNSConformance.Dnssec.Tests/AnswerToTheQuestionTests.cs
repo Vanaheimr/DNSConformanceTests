@@ -6,7 +6,6 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
-using DNSConformance.Core;
 using DNSConformance.Core.Fixtures;
 
 namespace DNSConformance.Dnssec.Tests
@@ -127,7 +126,6 @@ namespace DNSConformance.Dnssec.Tests
         /// certificate in order (RFC 7672 §2.2).
         /// </summary>
         [Test]
-        [Category(TestCategories.KnownIssue)]
         public async Task Signed_Records_Of_Another_Name_Are_No_Answer()
         {
 
@@ -197,7 +195,6 @@ namespace DNSConformance.Dnssec.Tests
         /// </summary>
         [Test]
         [Property("RFC", "4035 §5.3.1; 1035 §5.1")]
-        [Category(TestCategories.KnownIssue)]
         public async Task A_Zone_Cannot_Sign_For_A_Name_That_Only_Looks_Like_Its_Own()
         {
 
@@ -226,7 +223,6 @@ namespace DNSConformance.Dnssec.Tests
         /// for DANE, TLS that nobody checks.
         /// </summary>
         [Test]
-        [Category(TestCategories.KnownIssue)]
         public async Task The_End_Of_An_Alias_Chain_Cannot_Be_Taken_Away()
         {
 
@@ -265,7 +261,6 @@ namespace DNSConformance.Dnssec.Tests
         /// an attack. No proof can be had of it, and the parent proves why.
         /// </summary>
         [Test]
-        [Category(TestCategories.KnownIssue)]
         public async Task An_Alias_Out_Of_The_Signed_Tree_Is_Insecure()
 
             => Assert.That(await Validate("_25._tcp.smtp.bank.", Signed(bank, "_25._tcp.smtp.bank. 300 IN CNAME nothing.open.bank.")),
@@ -282,7 +277,6 @@ namespace DNSConformance.Dnssec.Tests
         /// proves nothing, and an honest answer was Bogus.
         /// </summary>
         [Test]
-        [Category(TestCategories.KnownIssue)]
         public async Task An_Unsigned_Alias_Into_A_Signed_Zone_Is_Insecure()
 
             => Assert.That(await Validate("a.open.bank.",
@@ -306,9 +300,9 @@ namespace DNSConformance.Dnssec.Tests
         /// </summary>
         [TestCase("bank",      false, DNSSECValidationResult.Secure, TestName = "A_Zone_Denies_Only_The_Names_Within_It(the control: its own, NSEC)")]
         [TestCase("bank",      true,  DNSSECValidationResult.Secure, TestName = "A_Zone_Denies_Only_The_Names_Within_It(the control: its own, NSEC3)")]
-        [TestCase("mallory",   false, DNSSECValidationResult.Bogus,  TestName = "A_Zone_Denies_Only_The_Names_Within_It(another zone, NSEC)",   Category = TestCategories.KnownIssue)]
-        [TestCase("mallory",   true,  DNSSECValidationResult.Bogus,  TestName = "A_Zone_Denies_Only_The_Names_Within_It(another zone, NSEC3)",  Category = TestCategories.KnownIssue)]
-        [TestCase("open.bank", false, DNSSECValidationResult.Bogus,  TestName = "A_Zone_Denies_Only_The_Names_Within_It(a zone without a DS)",  Category = TestCategories.KnownIssue)]
+        [TestCase("mallory",   false, DNSSECValidationResult.Bogus,  TestName = "A_Zone_Denies_Only_The_Names_Within_It(another zone, NSEC)")]
+        [TestCase("mallory",   true,  DNSSECValidationResult.Bogus,  TestName = "A_Zone_Denies_Only_The_Names_Within_It(another zone, NSEC3)")]
+        [TestCase("open.bank", false, DNSSECValidationResult.Bogus,  TestName = "A_Zone_Denies_Only_The_Names_Within_It(a zone without a DS)")]
         public async Task A_Zone_Denies_Only_The_Names_Within_It(String Zone, Boolean Hashed, DNSSECValidationResult Verdict)
         {
 
@@ -347,7 +341,7 @@ namespace DNSConformance.Dnssec.Tests
         /// no signature, and so is a forgery.
         /// </summary>
         [TestCase(true,  DNSSECValidationResult.Insecure, TestName = "A_Signed_Record_Without_A_DS_Does_Not_Excuse_The_Others(the control: the alias is signed)")]
-        [TestCase(false, DNSSECValidationResult.Bogus,    TestName = "A_Signed_Record_Without_A_DS_Does_Not_Excuse_The_Others(the alias is not signed)", Category = TestCategories.KnownIssue)]
+        [TestCase(false, DNSSECValidationResult.Bogus,    TestName = "A_Signed_Record_Without_A_DS_Does_Not_Excuse_The_Others(the alias is not signed)")]
         public async Task A_Signed_Record_Without_A_DS_Does_Not_Excuse_The_Others(Boolean WithItsSignature, DNSSECValidationResult Verdict)
         {
 
@@ -423,7 +417,6 @@ namespace DNSConformance.Dnssec.Tests
         /// </summary>
         [Test]
         [Property("RFC", "6840 §5.4")]
-        [Category(TestCategories.KnownIssue)]
         public async Task One_Valid_Signature_Is_Enough([Values("expired", "of other data", "of a key that is not there")]  String   Broken,
                                                         [Values(false, true)]                                               Boolean  Denial)
         {
@@ -575,7 +568,7 @@ namespace DNSConformance.Dnssec.Tests
         /// </summary>
         [TestCase((UInt16)   0,  true,  DNSSECValidationResult.Secure)]
         [TestCase((UInt16) 100,  true,  DNSSECValidationResult.Secure)]
-        [TestCase((UInt16) 101,  true,  DNSSECValidationResult.Insecure, Category = TestCategories.KnownIssue)]
+        [TestCase((UInt16) 101,  true,  DNSSECValidationResult.Insecure)]
         [TestCase((UInt16) 101,  false, DNSSECValidationResult.Bogus)]
         [Property("RFC", "9276 §3.2; 5155 §10.3")]
         public async Task A_Hash_That_Is_Repeated_Too_Often_Proves_Nothing(UInt16 Iterations, Boolean IsSigned, DNSSECValidationResult Verdict)
@@ -620,10 +613,10 @@ namespace DNSConformance.Dnssec.Tests
         /// </summary>
         [TestCase(1,   0, false, DNSSECValidationResult.Secure,   TestName = "An_NSEC3_That_Is_Not_Understood_Is_Ignored(the control: a denial)")]
         [TestCase(1,   1, false, DNSSECValidationResult.Insecure, TestName = "An_NSEC3_That_Is_Not_Understood_Is_Ignored(the control: an opt-out)")]
-        [TestCase(1,   2, false, DNSSECValidationResult.Bogus,    TestName = "An_NSEC3_That_Is_Not_Understood_Is_Ignored(another flag)",              Category = TestCategories.KnownIssue)]
-        [TestCase(1, 255, false, DNSSECValidationResult.Bogus,    TestName = "An_NSEC3_That_Is_Not_Understood_Is_Ignored(all flags)",                 Category = TestCategories.KnownIssue)]
+        [TestCase(1,   2, false, DNSSECValidationResult.Bogus,    TestName = "An_NSEC3_That_Is_Not_Understood_Is_Ignored(another flag)")]
+        [TestCase(1, 255, false, DNSSECValidationResult.Bogus,    TestName = "An_NSEC3_That_Is_Not_Understood_Is_Ignored(all flags)")]
         [TestCase(2,   0, false, DNSSECValidationResult.Bogus,    TestName = "An_NSEC3_That_Is_Not_Understood_Is_Ignored(another hash)")]
-        [TestCase(2,   0, true,  DNSSECValidationResult.Secure,   TestName = "An_NSEC3_That_Is_Not_Understood_Is_Ignored(another hash before a denial)", Category = TestCategories.KnownIssue)]
+        [TestCase(2,   0, true,  DNSSECValidationResult.Secure,   TestName = "An_NSEC3_That_Is_Not_Understood_Is_Ignored(another hash before a denial)")]
         [TestCase(1,   2, true,  DNSSECValidationResult.Secure,   TestName = "An_NSEC3_That_Is_Not_Understood_Is_Ignored(another flag before a denial)")]
         [Property("RFC", "5155 §8.1, §8.2")]
         public async Task An_NSEC3_That_Is_Not_Understood_Is_Ignored(Int32 Algorithm, Int32 Flags, Boolean Beside, DNSSECValidationResult Verdict)
@@ -650,7 +643,6 @@ namespace DNSConformance.Dnssec.Tests
         /// </summary>
         [Test]
         [Property("RFC", "9276 §3.2")]
-        [Category(TestCategories.KnownIssue)]
         public void A_Denial_Does_Not_Keep_A_Validator_Busy()
         {
 

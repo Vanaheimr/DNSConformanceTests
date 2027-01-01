@@ -193,7 +193,6 @@ namespace DNSConformance.Server.Tests
         /// </summary>
         [Test]
         [Property("RFC", "6891 §6.1.1, §7")]
-        [Category(TestCategories.KnownIssue)]
         public async Task A_Referral_That_Does_Not_Fit_Still_Carries_Its_Opt()
         {
 

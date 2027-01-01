@@ -3,7 +3,6 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
-using DNSConformance.Core;
 using DNSConformance.Core.RawDns;
 using DNSConformance.Core.Scripted;
 
@@ -50,8 +49,7 @@ namespace DNSConformance.Client.Tests
         /// octets takes it for the second one.
         /// </summary>
         [TestCase(false, TestName = "What_Is_Left_Of_An_RDATA_Is_Not_The_Next_Record(the control: nothing is left)")]
-        [TestCase(true,  TestName = "What_Is_Left_Of_An_RDATA_Is_Not_The_Next_Record(a record is left)",
-                         Category = TestCategories.KnownIssue)]
+        [TestCase(true,  TestName = "What_Is_Left_Of_An_RDATA_Is_Not_The_Next_Record(a record is left)")]
         public async Task What_Is_Left_Of_An_RDATA_Is_Not_The_Next_Record(Boolean WithARest)
         {
 
@@ -84,7 +82,6 @@ namespace DNSConformance.Client.Tests
         /// this one.
         /// </summary>
         [Test]
-        [Category(TestCategories.KnownIssue)]
         public async Task A_Number_That_Is_Not_All_There_Is_Not_Completed()
         {
 
@@ -127,8 +124,7 @@ namespace DNSConformance.Client.Tests
         /// was cut off is none, whatever could be read before the cut.
         /// </summary>
         [TestCase((UInt16) 0, TestName = "An_OPT_Record_Longer_Than_The_Message_Is_Not_Read(the control: it ends with the message)")]
-        [TestCase((UInt16) 2, TestName = "An_OPT_Record_Longer_Than_The_Message_Is_Not_Read(two octets are missing)",
-                              Category = TestCategories.KnownIssue)]
+        [TestCase((UInt16) 2, TestName = "An_OPT_Record_Longer_Than_The_Message_Is_Not_Read(two octets are missing)")]
         [Property("RFC", "1035 §4.1.3; 6891 §6.1.2")]
         public async Task An_OPT_Record_Longer_Than_The_Message_Is_Not_Read(UInt16 Missing)
         {
@@ -162,10 +158,8 @@ namespace DNSConformance.Client.Tests
         /// than a client knows has still published the one it knows.
         /// </summary>
         [TestCase((Byte) 4,  (Byte) 1,  20, TestName = "A_Fingerprint_Nobody_Here_Can_Check_Does_Not_Cost_The_Others(the control: both are known)")]
-        [TestCase((Byte) 99, (Byte) 2,  32, TestName = "A_Fingerprint_Nobody_Here_Can_Check_Does_Not_Cost_The_Others(an algorithm)",
-                                            Category = TestCategories.KnownIssue)]
-        [TestCase((Byte) 4,  (Byte) 99, 48, TestName = "A_Fingerprint_Nobody_Here_Can_Check_Does_Not_Cost_The_Others(a fingerprint type)",
-                                            Category = TestCategories.KnownIssue)]
+        [TestCase((Byte) 99, (Byte) 2,  32, TestName = "A_Fingerprint_Nobody_Here_Can_Check_Does_Not_Cost_The_Others(an algorithm)")]
+        [TestCase((Byte) 4,  (Byte) 99, 48, TestName = "A_Fingerprint_Nobody_Here_Can_Check_Does_Not_Cost_The_Others(a fingerprint type)")]
         [Property("RFC", "4255 §3.1.1, §3.1.2")]
         public async Task A_Fingerprint_Nobody_Here_Can_Check_Does_Not_Cost_The_Others(Byte Algorithm, Byte FingerprintType, Int32 Length)
         {

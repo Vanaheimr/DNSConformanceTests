@@ -133,7 +133,6 @@ namespace DNSConformance.Dnssec.Tests
         /// </summary>
         [Test]
         [Property("RFC", "4035 §3.1.1")]
-        [Category(TestCategories.KnownIssue)]
         public Task An_Alias_Travels_With_Its_Signature()
 
             => Expect("alias", RawDnsType.A, 0,
@@ -151,7 +150,6 @@ namespace DNSConformance.Dnssec.Tests
         /// </summary>
         [Test]
         [Property("RFC", "6604 §3")]
-        [Category(TestCategories.KnownIssue)]
         public Task An_Alias_To_Nothing_Ends_In_A_Proven_NXDOMAIN()
 
             => Expect("lost", RawDnsType.A, 3,
@@ -168,7 +166,6 @@ namespace DNSConformance.Dnssec.Tests
         /// </summary>
         [Test]
         [Property("RFC", "4035 §3.1.3.1")]
-        [Category(TestCategories.KnownIssue)]
         public Task An_Alias_To_A_Name_Without_The_Type_Ends_In_A_Proven_NODATA()
 
             => Expect("empty", RawDnsType.A, 0,
@@ -186,7 +183,6 @@ namespace DNSConformance.Dnssec.Tests
         /// </summary>
         [Test]
         [Property("RFC", "4035 §3.1.3.3")]
-        [Category(TestCategories.KnownIssue)]
         public Task An_Alias_From_A_Wildcard_Proves_That_The_Name_Is_Not_There()
 
             => Expect("x.star", RawDnsType.A, 0,
@@ -199,7 +195,6 @@ namespace DNSConformance.Dnssec.Tests
 
         [Test]
         [Property("RFC", "4035 §3.1.3.3")]
-        [Category(TestCategories.KnownIssue)]
         public Task An_Alias_From_A_Wildcard_To_A_Name_Without_The_Type_Proves_Both()
 
             => Expect("x.void", RawDnsType.A, 0,
@@ -217,7 +212,6 @@ namespace DNSConformance.Dnssec.Tests
         /// </summary>
         [Test]
         [Property("RFC", "4035 §3.1.3.2")]
-        [Category(TestCategories.KnownIssue)]
         public Task An_Empty_Non_Terminal_Is_Proven_By_The_NSEC_That_Covers_It()
 
             => Expect("ent", RawDnsType.A, 0,
@@ -236,13 +230,13 @@ namespace DNSConformance.Dnssec.Tests
         [TestCase("a",        DNSResourceRecordTypes.A)]
         [TestCase("a",        DNSResourceRecordTypes.AAAA)]
         [TestCase("nobody",   DNSResourceRecordTypes.A)]
-        [TestCase("ent",      DNSResourceRecordTypes.A, Category = TestCategories.KnownIssue)]
+        [TestCase("ent",      DNSResourceRecordTypes.A)]
         [TestCase("x.wild",   DNSResourceRecordTypes.A)]
-        [TestCase("alias",    DNSResourceRecordTypes.A, Category = TestCategories.KnownIssue)]
-        [TestCase("lost",     DNSResourceRecordTypes.A, Category = TestCategories.KnownIssue)]
-        [TestCase("empty",    DNSResourceRecordTypes.A, Category = TestCategories.KnownIssue)]
-        [TestCase("x.star",   DNSResourceRecordTypes.A, Category = TestCategories.KnownIssue)]
-        [TestCase("x.void",   DNSResourceRecordTypes.A, Category = TestCategories.KnownIssue)]
+        [TestCase("alias",    DNSResourceRecordTypes.A)]
+        [TestCase("lost",     DNSResourceRecordTypes.A)]
+        [TestCase("empty",    DNSResourceRecordTypes.A)]
+        [TestCase("x.star",   DNSResourceRecordTypes.A)]
+        [TestCase("x.void",   DNSResourceRecordTypes.A)]
         [Property("RFC", "4035 §4.5, §5.3.4, §5.4")]
         public async Task What_Was_Asked_Before_Is_Still_Proven(String Name, DNSResourceRecordTypes Type)
         {
@@ -284,7 +278,6 @@ namespace DNSConformance.Dnssec.Tests
         /// </summary>
         [Test]
         [Property("RFC", "2181 §5")]
-        [Category(TestCategories.KnownIssue)]
         public Task No_Record_Is_Sent_Twice_For_ANY()
 
             => Expect("a", RawDnsType.ANY, 0,
@@ -303,7 +296,6 @@ namespace DNSConformance.Dnssec.Tests
         [TestCase("gone", TestName = "The_SOA_Of_A_Negative_Answer_Has_The_Smaller_Time_To_Live(NXDOMAIN)")]
         [TestCase("txt",  TestName = "The_SOA_Of_A_Negative_Answer_Has_The_Smaller_Time_To_Live(NODATA)")]
         [Property("RFC", "2308 §3")]
-        [Category(TestCategories.KnownIssue)]
         public async Task The_SOA_Of_A_Negative_Answer_Has_The_Smaller_Time_To_Live(String Name)
         {
 

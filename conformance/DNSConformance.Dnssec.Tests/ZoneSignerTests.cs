@@ -4,7 +4,6 @@ using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 using org.GraphDefined.Vanaheimr.Hermod.Mail;
 
-using DNSConformance.Core;
 
 namespace DNSConformance.Dnssec.Tests
 {
@@ -482,7 +481,6 @@ namespace DNSConformance.Dnssec.Tests
         /// </summary>
         [Test]
         [Property("RFC", "4035 §2.2, §2.3; 1035 §5.1")]
-        [Category(TestCategories.KnownIssue)]
         public void A_Dot_Within_A_Label_Does_Not_Put_A_Name_Below_A_Delegation()
         {
 
@@ -502,7 +500,6 @@ namespace DNSConformance.Dnssec.Tests
         /// </summary>
         [Test]
         [Property("RFC", "6672 §2.4")]
-        [Category(TestCategories.KnownIssue)]
         public void A_Name_Below_A_DNAME_Is_Not_Part_Of_The_Chain()
         {
 
@@ -528,7 +525,6 @@ namespace DNSConformance.Dnssec.Tests
         /// </summary>
         [Test]
         [Property("RFC", "4034 §6.3")]
-        [Category(TestCategories.KnownIssue)]
         public void A_Record_That_Is_There_Twice_Is_Signed_Once()
         {
 
@@ -557,7 +553,6 @@ namespace DNSConformance.Dnssec.Tests
         /// </summary>
         [Test]
         [Property("RFC", "9077 §3.1, §3.2, §3.3")]
-        [Category(TestCategories.KnownIssue)]
         public void A_Denial_Does_Not_Outlive_The_SOA()
         {
             Assert.Multiple(() => {

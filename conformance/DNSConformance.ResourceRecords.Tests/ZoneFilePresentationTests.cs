@@ -2,7 +2,6 @@ using NUnit.Framework;
 
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
-using DNSConformance.Core;
 using DNSConformance.Core.Fixtures;
 using DNSConformance.Core.RawDns;
 
@@ -521,7 +520,6 @@ namespace DNSConformance.ResourceRecords.Tests
 
         [Test]
         [Property("RFC", "2181 §11")]
-        [Category(TestCategories.KnownIssue)]
         public void A_Refused_Owner_Name_Is_Reported_As_One()
         {
 
