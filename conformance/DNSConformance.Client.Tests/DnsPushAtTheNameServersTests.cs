@@ -785,8 +785,9 @@ namespace DNSConformance.Client.Tests
 
         /// <summary>
         /// RFC 8765 §6.2.2: a SUBSCRIBE turned down with a Retry Delay is not asked again before
-        /// it is over; §6.8: "the client should first make a new attempt to establish a DNS Push
-        /// subscription" before every query. White paper §6.3: the station "subscribes again as
+        /// it is over; §6.8: the client "should first make a new attempt to establish a DNS
+        /// Push Notification subscription" before every query. White paper §6.3: the station
+        /// "subscribes again as
         /// soon as a name server accepts". The connection for queries answered DSOTYPENI, which
         /// holds it back for an hour (§6.2.2); the push port (decision Q3) turns the SUBSCRIBE down
         /// with a SERVFAIL and a Retry Delay of two seconds. The name is asked for every half
@@ -1190,8 +1191,9 @@ namespace DNSConformance.Client.Tests
 
         /// <summary>
         /// RFC 8765 §6.2.2: a REFUSED with a Retry Delay holds back that subscription for the
-        /// delay; §6.8: "the client should first make a new attempt to establish a DNS Push
-        /// subscription" before every query. The name is asked for every half second
+        /// delay; §6.8: the client "should first make a new attempt to establish a DNS Push
+        /// Notification subscription" before every query. The name is asked for every half
+        /// second
         /// (<c>MaximumPollInterval</c>): within the two seconds of the delay, no query brings a
         /// SUBSCRIBE; the first query after them does - without <c>Reconsider</c>. A REFUSED holds
         /// back its name alone (FINDINGS.md, Interpretations), so the watcher's own delay is all

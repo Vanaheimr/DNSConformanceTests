@@ -219,7 +219,8 @@ namespace DNSConformance.SecureTransports.Tests
         {
 
             // RFC 7830 §4: "Responders MAY pad DNS responses when the respective
-            //  DNS query indicated EDNS(0) support and the 'Padding' option was not
+            //  DNS query indicated EDNS(0) support of the Requestor and the 'Padding' option
+            //  was not
             //  included."
             //
             // A MAY, so both answers conform and this test asserts a choice rather

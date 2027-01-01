@@ -199,8 +199,8 @@ namespace DNSConformance.Edns.Tests
                 Assert.That(code, Is.EqualTo((UInt16) 8), "CLIENT-SUBNET option code 8");
 
                 // FAMILY(2)=1 IPv4, SOURCE PREFIX-LENGTH=24, SCOPE PREFIX-LENGTH=0,
-                // ADDRESS: 3 bytes (truncated to the prefix, §6: "MUST NOT contain
-                // more address octets than the prefix requires").
+                // ADDRESS: 3 bytes (truncated to the prefix, §6: the octets "MUST only be
+                // enough to cover SOURCE PREFIX-LENGTH bits").
                 Assert.That(data[0],  Is.Zero);
                 Assert.That(data[1],  Is.EqualTo(1),   "address family 1 = IPv4");
                 Assert.That(data[2],  Is.EqualTo(24),  "source prefix length");

@@ -734,9 +734,10 @@ namespace DNSConformance.Dnssec.Tests
                 Assert.That(response.Additionals.Any(rr => rr.Type == RawDnsType.A), Is.True,
                             "and the glue, which nobody else can resolve");
 
-                // §7.2.7: "If there is no NSEC3 RR that matches the delegation name,
-                // then the closest provable encloser proof MUST be included in the
-                // response. The included NSEC3 RR that covers the 'next closer' name
+                // §7.2.7: "If the zone is Opt-Out, then there may not be an NSEC3 RR
+                // corresponding to the delegation. In this case, the closest provable
+                // encloser proof MUST be included in the response. The included NSEC3 RR
+                // that covers the 'next closer' name
                 // for the delegation MUST have the Opt-Out flag set to one."
                 //
                 // Without it a resolver cannot tell an unsigned child from a signed
@@ -769,8 +770,9 @@ namespace DNSConformance.Dnssec.Tests
         public async Task A_Ds_Query_At_A_Zone_Cut_Is_Answered_By_The_Parent()
         {
 
-            // §3.1.4.1: "The DS RRset and its associated RRSIG RRs are authoritative
-            // data in the parent zone" — so a DS query at a delegation name is the
+            // §3.1.4.1: "The DS resource record type is unusual in that it appears only on
+            // the parent zone's side of a zone cut" — so a DS query at a delegation name is
+            // the
             // one query about that name the *parent* must answer itself, rather than
             // referring it downwards.
             //

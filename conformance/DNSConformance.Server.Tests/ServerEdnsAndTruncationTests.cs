@@ -38,9 +38,8 @@ namespace DNSConformance.Server.Tests
         public async Task Response_To_Edns_Query_Contains_An_Opt_Record()
         {
 
-            // RFC 6891 §6.1.1: "Responders that choose to implement this
-            // specification MUST include an OPT record in their respective
-            // responses" when the query carried one.
+            // RFC 6891 §6.1.1: "If an OPT record is present in a received request, compliant
+            // responders MUST include an OPT record in their respective responses."
             var request   = RawDnsWriter.Query(0x1001, ZoneFixtures.AName, RawDnsType.A, ednsPayloadSize: 4096);
             var raw       = await RawDnsProbe.UdpAsync(server.UdpPort, request);
 

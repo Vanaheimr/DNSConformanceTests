@@ -249,9 +249,10 @@ namespace DNSConformance.ResourceRecords.Tests
         public void NSEC3_ZoneFile_Next_Hashed_Owner_Is_Base32Hex()
         {
 
-            // RFC 5155 §3.3: the Next Hashed Owner Name field is "an unpadded
-            // sequence of case-insensitive base32 digits, with the extended hex
-            // alphabet". Not hex — and the two are told apart at a glance, because
+            // RFC 5155 §3.3: the Next Hashed Owner Name field is "an unpadded sequence of
+            // case-insensitive base32 digits, without whitespace", and §1.3 takes the
+            // extended hex alphabet for it. Not hex — and the two are told apart at a
+            // glance, because
             // base32hex of a 20-octet SHA-1 hash is 32 characters where hex is 40.
             //
             // The hash arrives through ComputeHash rather than as a literal, and

@@ -48,8 +48,8 @@ namespace DNSConformance.Dnssec.Tests
         public void Wildcard_Rrsig_Has_Fewer_Labels_Than_Its_Owner()
         {
 
-            // RFC 4034 §3.1.3: the Labels field counts the labels of the owner name
-            // "not counting the null root label and not counting any leading asterisk".
+            // RFC 4034 §3.1.3: the Labels field "MUST NOT count either the null (root) label
+            // that terminates the owner name or the wildcard label (if present)".
             // So for "*.wild.dnssec.test." BIND writes 3, while the name itself has 4
             // labels. That difference is the entire wildcard signal.
             var signature = zone.SignatureFor("*.wild.dnssec.test", DNSResourceRecordTypes.A)!;
@@ -70,10 +70,9 @@ namespace DNSConformance.Dnssec.Tests
             // A client asking for "anything.wild.dnssec.test" gets an A record at that
             // name, covered by the signature made over "*.wild.dnssec.test".
             //
-            // RFC 4035 §5.3.2: "If the RRSIG RR's Labels field value is less than the
-            // number of labels in the RRset's owner name, then the RRset was generated
-            // from a wildcard, and the validator MUST reconstruct the original owner
-            // name" as "*." followed by the rightmost <Labels> labels.
+            // RFC 4035 §5.3.2: with fewer labels in the Labels field than in the owner name,
+            // the name that was signed is "*." followed by the rightmost <Labels> labels:
+            // "if rrsig_labels < fqdn_labels".
             //
             // A validator that signs over the expanded name instead computes a digest
             // no signer ever produced, and every wildcard answer in the DNS becomes
@@ -131,24 +130,26 @@ namespace DNSConformance.Dnssec.Tests
 
         #endregion
 
-        #region Wildcard_Label_Is_Only_Accepted_Leftmost(...)
+        #region An_Asterisk_Elsewhere_Is_A_Label_Like_Any_Other(...)
 
-        [TestCase("a.*.example",   TestName = "Wildcard_Label_Rejected_In_The_Middle")]
-        [TestCase("example.*",     TestName = "Wildcard_Label_Rejected_At_The_End")]
-        [TestCase("*x.example",    TestName = "Wildcard_Rejected_When_Not_The_Whole_Label")]
-        [TestCase("**.example",    TestName = "Double_Asterisk_Is_Rejected")]
+        [TestCase("a.*.example",   new[] { "a",  "*", "example" }, TestName = "An_Asterisk_Elsewhere_Is_A_Label_Like_Any_Other(in the middle)")]
+        [TestCase("example.*",     new[] { "example", "*" },       TestName = "An_Asterisk_Elsewhere_Is_A_Label_Like_Any_Other(at the end)")]
+        [TestCase("*x.example",    new[] { "*x", "example" },      TestName = "An_Asterisk_Elsewhere_Is_A_Label_Like_Any_Other(not the whole label)")]
+        [TestCase("**.example",    new[] { "**", "example" },      TestName = "An_Asterisk_Elsewhere_Is_A_Label_Like_Any_Other(two of them)")]
         [Property("RFC", "4592 §2.1.1")]
-        public void Wildcard_Label_Is_Only_Accepted_Leftmost(String name)
+        public void An_Asterisk_Elsewhere_Is_A_Label_Like_Any_Other(String name, String[] labels)
         {
 
             // RFC 4592 §2.1.1 is specific: only a leftmost label that is exactly "*"
             // makes a wildcard. An asterisk anywhere else is an ordinary label that
-            // happens to contain one, and "*x" is not a wildcard at all — accepting
-            // either would quietly widen what this API produces.
+            // happens to contain one - and as ordinary as any other: these are names a
+            // zone may have (RFC 2181 §11), and no wildcards. This test used to ask for
+            // the opposite, that they are refused; then a response with such a name was
+            // lost as a whole.
             Assert.That(
-                () => DomainName.ParseLenient(name),
-                Throws.InstanceOf<ArgumentException>(),
-                $"'{name}' is not a wildcard domain name"
+                DomainName.ParseLenient(name).Labels,
+                Is.EqualTo(labels),
+                $"'{name}' is no wildcard domain name, and a domain name"
             );
 
         }

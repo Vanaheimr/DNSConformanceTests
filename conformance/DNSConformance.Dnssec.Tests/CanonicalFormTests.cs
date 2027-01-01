@@ -23,8 +23,9 @@ namespace DNSConformance.Dnssec.Tests
         #region The_Root_Apex_And_The_Roots_Wildcard_Both_Carry_Labels_Zero()
 
         /// <summary>
-        /// RFC 4034 §3.1.3 counts the labels of the original owner name "not counting
-        /// the null label for the root and not counting any leading asterisk label",
+        /// RFC 4034 §3.1.3 has a count of the labels of the original owner name that "MUST
+        /// NOT count either the null (root) label that terminates the owner name or the
+        /// wildcard label (if present)",
         /// and RFC 4035 §5.3.2 reconstructs the signed name from that count. Two
         /// different names come out of the count as **zero**, and they must not be
         /// reconstructed the same way:
@@ -69,8 +70,9 @@ namespace DNSConformance.Dnssec.Tests
         #region A_Prefix_Sorts_Before_What_Extends_It()
 
         /// <summary>
-        /// RFC 4034 §6.3 orders an RRset by its RDATA, "treating the RDATA as a
-        /// left-justified unsigned octet sequence" — so where one RDATA is a prefix
+        /// RFC 4034 §6.3 orders an RRset by its RDATA, "treating the RDATA portion of the
+        /// canonical form of each RR as a left-justified unsigned octet sequence" — so where
+        /// one RDATA is a prefix
         /// of another, the shorter comes first, and two identical ones are equal.
         ///
         /// <para>

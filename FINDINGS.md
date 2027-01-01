@@ -1,6 +1,6 @@
 # Conformance Findings — Hermod DNS
 
-What this suite caught. One hundred and thirty-one RFC deviations in the Hermod DNS
+What this suite caught. One hundred and sixty-one RFC deviations in the Hermod DNS
 stack, each with chapter and verse, the mechanism, the fix, and the test that now
 pins it.
 
@@ -150,6 +150,34 @@ what is queued, what is out of scope — are not here at all; they live in
 | 131 | A stale address behind an alias passed for a fresh one, and its time started again | Low, only with `ServeStale` | 8767 §5 | ✅ fixed |
 | 132 | A push client subscribed to a name again without cancelling the SUBSCRIBE it gave up on | Medium (MUST NOT) | 8765 §6.2.1, §6.4.1 | ✅ fixed |
 | 133 | A PUSH that arrived between two push clients aborted the connection | Low (MUST) | 8765 §6 | ✅ fixed |
+| 134 | A label that is not UTF-8 made a response unreadable, and a query for one went unanswered | Medium | 2181 §11, 1035 §5.1 | ✅ fixed |
+| 135 | Names were compared by the case rules of Unicode | Low (MUST) | 4343 §3 | ✅ fixed |
+| 136 | A dot within a label counted as the boundary of a zone | High (MUST) | 4035 §5.3.1, 1035 §5.1 | ✅ fixed |
+| 137 | Signed records were Secure whatever name had been asked for | High (MUST) | 4035 §5.3.1, §5.4 | ✅ fixed |
+| 138 | A wildcard answered for names that exist, and a denial did not have to rule one out | High (MUST) | 4035 §5.3.4, §5.4, 5155 §8.8 | ✅ fixed |
+| 139 | The NSEC record of a zone cut denied what is in the child | Medium (MUST NOT) | 6840 §4.1, 6672 §5.3.4.1, 4035 §3.1.4.1 | ✅ fixed |
+| 140 | The response to an alias had the RCODE, the SOA and the denial of none | Medium (MUST) | 6604 §3, 2308 §2.1, 4035 §3.1.3 | ✅ fixed |
+| 141 | An alias went out without its signature, and one from a wildcard without its proof | Medium (MUST) | 4035 §3.1.1, §3.1.3.3 | ✅ fixed |
+| 142 | NODATA for an empty non-terminal came without a proof | Medium (MUST) | 4035 §3.1.3.2, 4592 §2.1.3 | ✅ fixed |
+| 143 | The SOA of a negative answer kept its own time to live | Low | 2308 §3, 4034 §3 | ✅ fixed |
+| 144 | A zone cut within a zone cut, or below a DNAME, was the one referred to | Medium | 1034 §4.3.2, 6672 §2.4 | ✅ fixed |
+| 145 | ANY with the DO bit had every signature twice | Low | 2181 §5 | ✅ fixed |
+| 146 | A record was read past its RDLENGTH, and a number past the end of the message | High | 1035 §4.1.3, 4034 §4.1.2 | ✅ fixed |
+| 147 | An SSHFP of a kind Hermod does not know cost the whole answer | Low | 4255 §3.1.1, §3.1.2 | ✅ fixed |
+| 148 | The octets above 127 of a character-string were lost | Medium | 1035 §3.3, §5.1 | ✅ fixed |
+| 149 | A zone file was not always read as RFC 1035 says | Medium | 1035 §5.1 | ✅ fixed |
+| 150 | Presentation formats: mnemonics, ech, LOC and SOA | Low (MUST) | 4034 §2.2, App. A.1; 4398 §2.2; 9848 §3; 9460 §2.1; 1876 §3; 1035 §3.3.13 | ✅ fixed |
+| 151 | The signer put names into the chain of denial that are not the zone's | Medium (MUST) | 6672 §2.4, 4034 §6.3, 9077 §3, 5155 §7.1 | ✅ fixed |
+| 152 | A truncated response lost its OPT record when it had no answers | Low (MUST) | 6891 §7 | ✅ fixed |
+| 153 | Requests that cannot be right were answered, and the FORMERR had no OPT record | Medium (MUST) | 9619 §4, 6891 §6.1.1, §7, 7873 §5.2.2 | ✅ fixed |
+| 154 | A zone of class IN answered for the other classes, with authority | Medium | 1034 §3.7.1, §4.2 | ✅ fixed |
+| 155 | A zone transfer was answered with "no such record" | Low | 5936 §2.2 | ✅ fixed |
+| 156 | A chain of compression pointers ended the process | High | 1035 §4.1.4, §3.1 | ✅ fixed |
+| 157 | A zone could deny the names of every other zone | High (MUST) | 4035 §5.4, 5155 §3, §8.3 | ✅ fixed |
+| 158 | A record of a zone without a DS excused the forged one beside it | High (MUST) | 4035 §4.3, §5.2 | ✅ fixed |
+| 159 | What an alias does not lead to was forgotten at once, or kept for too long | Medium (MUST NOT) | 2308 §1, §5, §8 | ✅ fixed |
+| 160 | One signature that does not verify made an answer Bogus, whatever was beside it | Medium (SHOULD) | 6840 §5.4 | ✅ fixed |
+| 161 | An NSEC3 record with unknown flags was believed, and one with an unknown hash hid the others | Low (MUST) | 5155 §8.1, §8.2 | ✅ fixed |
 
 The Status column was uniform until finding 58, which is the first to land
 **open** — documented here, with its test left red as the tracking signal that
@@ -587,6 +615,7 @@ cleanup timer happened to sweep it, whatever lifetime it had been given.
 `min(MINIMUM, SOA TTL)`, falling back to the configured default when there is no
 SOA — and is used by both the NXDOMAIN and NODATA paths. `TryGetDNSInfo` now
 enforces the entry's expiry for entries with no answers.
+(An entry with an alias in it has an answer, and was left out here: finding 159.)
 
 Verified by `Negative_Answer_Expires_After_The_Soa_Minimum`, which sets MINIMUM
 to 1 s and the SOA's own TTL to an hour, so reading the record TTL instead — the
@@ -2055,8 +2084,7 @@ record out is the first thing such a signer would have to do.
 
 RFC 5155 §3.3 fixes the presentation form of the RDATA field by field, and the
 two variable-length fields are deliberately unalike: the salt is "a sequence of
-case-insensitive hexadecimal digits", the Next Hashed Owner Name is "an unpadded
-sequence of case-insensitive base32 digits, with the extended hex alphabet".
+case-insensitive hexadecimal digits", the Next Hashed Owner Name is "an unpadded sequence of case-insensitive base32 digits, without whitespace".
 Hermod wrote both as hex and read both as hex.
 
 The consequence is visible in a single line, without reference to the RFC:
@@ -3173,6 +3201,8 @@ One limit is worth stating rather than hiding: this type stores text, so a
 rather than the one the zone named. That is the representation's bound, not this
 fix's — and it is now the only case of it left.
 
+Finding 148 removed that bound: an octet that is no UTF-8 has a character of its own in the text.
+
 Severity is **High**. It changes record content, silently, on the most widely
 deployed record type there is, for every zone file that uses an escape.
 
@@ -4065,6 +4095,8 @@ the fix, both answers above validate Secure as authenticated denials.
 name, TKEY and TSIG read their RDATA names with the same hostname rules. Most of
 those names are hostnames in practice, and widening them is a decision of its own,
 so it is recorded here rather than folded into this finding.
+
+That is done with finding 134: every name in RDATA is read and written with any label in it.
 
 ---
 
@@ -7378,8 +7410,8 @@ for want of that lock.
 **What it costs.** Every query on the channel, and every one asked after them,
 fails at its deadline instead of being answered on the next channel. It needs a
 window that is full, which is 2 MiB of queries at a server of Hermod's: a server
-that is stuck, and then ended. The same end by a reset of the connection was, and
-is, answered as it should be.
+that is stuck, and then ended. The same end by a reset of the connection was
+answered as it should be, but for the rare case below.
 
 The first mutation sweep over `DNSSSHClient` led here. Nothing asked for the
 retry after a write that fails, and the way to make one fail is a full window.
@@ -7394,6 +7426,16 @@ fails, and the queries are asked again on the next channel. In
 [`4cd6bd84`](https://github.com/Vanaheimr/Hermod/commit/4cd6bd84), on Hermod master
 from there on. Hermod's `AChannelClosed_ReleasesAWriterWaitingForTheWindow` asks the
 same of the channel itself, closed by either side.
+
+**What that did not change.** The reset, which is the control, failed one of its 35
+queries in CI, and 4 times in 450 on a busy machine. The multiplexer failed the
+channels of a connection that went, and only then said that the connection had ended.
+A query that woke up in between took the connection for one that lasts, opened its
+second channel there and failed. Only a thread stopped between two statements gets
+that far, so it has no number and no test here. With 50 ms planted between the two, none
+of the 35 was answered, and all are since
+[`a53dab34`](https://github.com/Vanaheimr/Hermod/commit/a53dab34), which marks the connection as ended first. Hermod's
+`AConnectionThatEnds_HasEnded_BeforeItsChannelsAreTold` watches the order.
 
 Severity was **Low**.
 
@@ -7635,6 +7677,594 @@ Severity was **Low**.
 
 ---
 
+## 134 — A label that is not UTF-8 made a response unreadable, and a query for one went unanswered
+
+*RFC 2181 §11*: "any binary string whatever can be used as the label of any resource record."
+
+Hermod holds a name as text and decoded every label as strict UTF-8. An octet that is none threw,
+and the exception ended the reading of the whole message: an MX with such a target cost the client
+every record of the answer, and a server said FORMERR to a query for such a name.
+
+An octet that is not part of valid UTF-8 is now kept as it is, and written `\DDD` like any other
+that has no character. That is what the withdrawn interpretation below had taken for impossible.
+
+**Repro**:
+- `AnyLabelInAResponseTests`
+- `WireHelperBoundaryTests.A_Label_That_Is_Not_Valid_Utf8_Is_Kept_As_It_Came`
+- `DnsPushServerTests.A_Subscribe_For_A_Label_That_Is_Not_UTF8_Is_Accepted`
+- `ZoneWalkTests`, the fixture with any label
+- `ZoneFileOctetTests.A_Name_In_RDATA_Survives_Its_Own_Text`
+
+**The fix** is in [`cfcb2c3c`](https://github.com/Vanaheimr/Hermod/commit/cfcb2c3c).
+
+Severity was **Medium**.
+
+---
+
+## 135 — Names were compared by the case rules of Unicode
+
+*RFC 4343 §3* has an octet "in the inclusive range from 0x41 to 0x5A, the uppercase ASCII letters"
+match its lowercase counterpart, and no other octet match anything but itself.
+
+`OrdinalIgnoreCase` also folds ä and Ä, which are different octets in a label and so different
+names. A zone answered a query for one with the records of the other, and the cache kept them under
+one name.
+
+**Repro**:
+- `WireHelperBoundaryTests.Only_The_Letters_Of_ASCII_Compare_Without_Regard_To_Case`
+
+**The fix** is in [`cfcb2c3c`](https://github.com/Vanaheimr/Hermod/commit/cfcb2c3c).
+
+Severity was **Low (MUST)**.
+
+---
+
+## 136 — A dot within a label counted as the boundary of a zone
+
+*RFC 1035 §5.1*: "\." can be used to place a dot character in a label. So `a\.bank.` is one label
+in the root, and no name of the zone `bank.`.
+
+Hermod asked whether the text of the one name ends with the text of the other. The validator took
+`bank.` for a zone that may sign for `a\.bank.` (§5.3.1 wants the signer to be "the zone that
+contains the RRset"), a zone answered for such names with authority, and the signer left them out
+of the chain when the label ended like a delegation.
+
+**Repro**:
+- `AnswerToTheQuestionTests.A_Zone_Cannot_Sign_For_A_Name_That_Only_Looks_Like_Its_Own`
+- `ZoneSignerTests.A_Dot_Within_A_Label_Does_Not_Put_A_Name_Below_A_Delegation`
+- `WireHelperBoundaryTests.A_Name_That_Only_Ends_Like_Another_Is_Not_Below_It`
+- `ZoneWalkTests.A_Dot_In_A_Label_Ends_No_Label`
+
+**The fix** is in [`51606459`](https://github.com/Vanaheimr/Hermod/commit/51606459).
+
+Severity was **High (MUST)**.
+
+---
+
+## 137 — Signed records were Secure whatever name had been asked for
+
+The validator verified every RRset of a response and did not ask what it had to do with the
+question. Three responses, all of genuine records, were Secure:
+
+- the TLSA record of `_25._tcp.mail.mallory.` for a question about `_25._tcp.mail.bank.`;
+- an alias and the address of a name it does not lead to;
+- an alias alone, its end taken away, with nothing to say that there is none.
+
+**What it cost.** DNSSEC is what DANE stands on (RFC 7672). Whoever has a signed zone of their own
+and can answer for the resolver could put their certificate association in the place of another's,
+and the caller was told that it is Secure. The cache kept records of other names the same way, so
+it did not even take a validator.
+
+Now the answer is what the chain of aliases from the question leads to, and the rest is not.
+
+**Repro**:
+- `AnswerToTheQuestionTests`
+- `AnswerRelevanceTests`
+
+**The fix** is in [`51606459`](https://github.com/Vanaheimr/Hermod/commit/51606459).
+
+Severity was **High (MUST)**.
+
+---
+
+## 138 — A wildcard answered for names that exist, and a denial did not have to rule one out
+
+*RFC 5155 §8.8*: "Validators MUST verify that there is an NSEC3 RR that covers the "next closer"
+name to QNAME present in the response." RFC 4035 §5.3.4 has the same for NSEC.
+
+The signature of a wildcard goes out with every answer made from it, and holds for any name below
+the closest encloser. Without the proof, `www.example.` could be given the address of `*.example.`.
+The reverse was open as well: an NXDOMAIN for a name that a wildcard has data for, and one proven
+by the NSEC of a wildcard under an expanded name.
+
+The opt-out case stays as it was: a span with the flag covers, and the answer is Secure.
+
+The cache has to hand out the proof with the answer, and forgets both when one of them expires
+(*RFC 4035 §4.5*). It had kept the answer without.
+
+**Repro**:
+- `WildcardAnswerProofTests`
+- `AliasNegativeCacheTests.A_Wildcard_Answer_Is_Forgotten_With_Its_Proof`
+- `WildcardSignatureTests.An_Asterisk_Elsewhere_Is_A_Label_Like_Any_Other`
+
+**The fix** is in [`51606459`](https://github.com/Vanaheimr/Hermod/commit/51606459).
+
+Severity was **High (MUST)**.
+
+---
+
+## 139 — The NSEC record of a zone cut denied what is in the child
+
+*RFC 6840 §4.1* calls an "ancestor delegation" record one with "the NS bit set" and "the Start of
+Authority (SOA) bit clear", and allows nobody to take it for a denial of anything at or below the
+cut but a DS. The parent does not know what the child has.
+
+Hermod did, for the data at the cut and for the names below it, and below a DNAME. And at the apex
+of a zone it took the zone's own NSEC record as proof that the parent has no DS, which makes a
+signed zone an unsigned one.
+
+**Repro**:
+- `DenialScopeTests`
+
+**The fix** is in [`51606459`](https://github.com/Vanaheimr/Hermod/commit/51606459).
+
+Severity was **Medium (MUST NOT)**.
+
+---
+
+## 140 — The response to an alias had the RCODE, the SOA and the denial of none
+
+*RFC 6604 §3*: "The RCODE in the ultimate DNS response MUST BE set based on the final query cycle
+leading to that response."
+
+The server followed an alias within its zones and added what it found. When it found nothing, it
+said NOERROR with the alias alone: no NXDOMAIN, no SOA to keep the answer by, and no proof for a
+validator. An alias across a zone cut came without the referral.
+
+**Repro**:
+- `ZoneWalkTests.An_Alias_To_A_Name_That_Is_Not_There_Is_An_NXDOMAIN`
+- `ZoneWalkTests.An_Alias_Across_A_Zone_Cut_Comes_With_The_Referral`
+- `AnswersOfASignedZoneTests.An_Alias_To_Nothing_Ends_In_A_Proven_NXDOMAIN`
+- `AnswersOfASignedZoneTests.An_Alias_To_A_Name_Without_The_Type_Ends_In_A_Proven_NODATA`
+
+**The fix** is in [`afd8c1cf`](https://github.com/Vanaheimr/Hermod/commit/afd8c1cf).
+
+Severity was **Medium (MUST)**.
+
+---
+
+## 141 — An alias went out without its signature, and one from a wildcard without its proof
+
+*RFC 4035 §3.1.1*: "When placing a signed RRset in the Answer section, the name server MUST also
+place its RRSIG RRs in the Answer section."
+
+It did so for the type that was asked for, and not for a CNAME on the way to it. To everybody who
+validates, a signed zone with an alias in it was Bogus at the alias.
+
+**Repro**:
+- `AnswersOfASignedZoneTests.An_Alias_Travels_With_Its_Signature`
+- `AnswersOfASignedZoneTests.An_Alias_From_A_Wildcard_Proves_That_The_Name_Is_Not_There`
+- `AnswersOfASignedZoneTests.An_Alias_From_A_Wildcard_To_A_Name_Without_The_Type_Proves_Both`
+
+**The fix** is in [`afd8c1cf`](https://github.com/Vanaheimr/Hermod/commit/afd8c1cf).
+
+Severity was **Medium (MUST)**.
+
+---
+
+## 142 — NODATA for an empty non-terminal came without a proof
+
+A name with nothing at it and something below exists (RFC 4592 §2.2.2), and has no NSEC record of
+its own. The proof is the one that covers it. The server looked for one that matches, found none
+and sent the SOA alone: Bogus for a validator.
+
+**Repro**:
+- `AnswersOfASignedZoneTests.An_Empty_Non_Terminal_Is_Proven_By_The_NSEC_That_Covers_It`
+- `ZoneWalkTests.A_Wildcard_With_Names_Only_Below_It_Has_No_Data`
+
+**The fix** is in [`afd8c1cf`](https://github.com/Vanaheimr/Hermod/commit/afd8c1cf).
+
+Severity was **Medium (MUST)**.
+
+---
+
+## 143 — The SOA of a negative answer kept its own time to live
+
+*RFC 2308 §3*: "The TTL of this record is set from the minimum of the MINIMUM field of the SOA
+record and the TTL of the SOA itself, and indicates how long a resolver may cache the negative
+answer."
+
+It went out as it is in the zone. A resolver that goes by the record's TTL alone kept a denial for
+an hour that the zone limits to five minutes.
+
+**Repro**:
+- `AnswersOfASignedZoneTests.The_SOA_Of_A_Negative_Answer_Has_The_Smaller_Time_To_Live`
+
+**The fix** is in [`afd8c1cf`](https://github.com/Vanaheimr/Hermod/commit/afd8c1cf).
+
+Severity was **Low**.
+
+---
+
+## 144 — A zone cut within a zone cut, or below a DNAME, was the one referred to
+
+RFC 1034 §4.3.2 walks down from the apex: "If a match would take us out of the authoritative data,
+we have a referral", and the first cut ends the walk. Hermod began at the name and walked up, so
+that NS records left below a delegation, or below a DNAME, were a referral of their own. They are
+not this zone's to speak for.
+
+**Repro**:
+- `ZoneWalkTests.The_Topmost_Zone_Cut_Is_The_Referral`
+- `ZoneWalkTests.A_Zone_Cut_Below_A_DNAME_Is_Not_Reached`
+
+**The fix** is in [`afd8c1cf`](https://github.com/Vanaheimr/Hermod/commit/afd8c1cf).
+
+Severity was **Medium**.
+
+---
+
+## 145 — ANY with the DO bit had every signature twice
+
+The signatures are records at the name, so ANY finds them. They were added once more for the DO
+bit.
+
+**Repro**:
+- `AnswersOfASignedZoneTests.No_Record_Is_Sent_Twice_For_ANY`
+
+**The fix** is in [`afd8c1cf`](https://github.com/Vanaheimr/Hermod/commit/afd8c1cf).
+
+Severity was **Low**.
+
+---
+
+## 146 — A record was read past its RDLENGTH, and a number past the end of the message
+
+*RFC 1035 §4.1.3*: RDLENGTH is "an unsigned 16 bit integer that specifies the length in octets of
+the RDATA field."
+
+Hermod read the fields of a type and went on wherever they ended. An A record with more than four
+octets left the rest to be read as the next record, so the client reported 192.0.2.66, which is in
+no record of the message. Past the end of the message, `ReadByte()` returns -1, and `& 0xFF` made
+255 of it: an SOA that was cut off had a MINIMUM of 511.
+
+Such a record is refused now, with the message it is in. So are type bit maps that do not add up
+(RFC 4034 §4.1.2), and records of `\#` in a zone file whose RDATA is no RDATA of the type.
+
+**Repro**:
+- `RecordBoundaryTests`
+- `GenericRdataTests`
+
+**The fix** is in [`cfcb2c3c`](https://github.com/Vanaheimr/Hermod/commit/cfcb2c3c).
+
+Severity was **High**.
+
+---
+
+## 147 — An SSHFP of a kind Hermod does not know cost the whole answer
+
+Algorithms and fingerprint types are registries that grew three times since RFC 4255. A host that
+published one more than Hermod knows had published none: the constructor threw, and the known
+fingerprints went with the rest of the response. They are kept now, and match nothing.
+
+**Repro**:
+- `RecordBoundaryTests.A_Fingerprint_Nobody_Here_Can_Check_Does_Not_Cost_The_Others`
+
+**The fix** is in [`cfcb2c3c`](https://github.com/Vanaheimr/Hermod/commit/cfcb2c3c).
+
+Severity was **Low**.
+
+---
+
+## 148 — The octets above 127 of a character-string were lost
+
+*RFC 1035 §3.3*: "<character-string> is treated as binary information".
+
+Finding 56 had done so for TXT on the wire. In a zone file `\255` became a question mark, in TXT,
+SPF, HINFO, CAA, NAPTR and URI, and HINFO and NAPTR could not be written down with a quotation mark
+in them. A string longer than 255 octets was taken from a file. A CAA
+tag with other characters than letters and digits (RFC 8659 §4.1) is kept when it arrives, and written
+in the generic form of RFC 3597: as text it would read as something else.
+
+**Repro**:
+- `ZoneFileOctetTests.A_Character_String_Is_The_Octets_It_Denotes`
+- `ZoneFileOctetTests.What_Has_No_Character_Is_Written_As_Its_Number`
+- `ZoneFileOctetTests.A_String_Has_255_Octets_At_Most`
+- `GenericRdataTests.A_CAA_Record_With_An_Unusual_Tag_Is_Written_As_Its_Octets`
+
+**The fix** is in [`cfcb2c3c`](https://github.com/Vanaheimr/Hermod/commit/cfcb2c3c).
+
+Severity was **Medium**.
+
+---
+
+## 149 — A zone file was not always read as RFC 1035 says
+
+Found by giving the same files to `named-compilezone`:
+
+- a relative `$ORIGIN` was taken for a complete name;
+- a line without a TTL or a class did not have those "last stated" when they stood in the other
+  order;
+- an omitted owner was the new origin, not the last owner, behind an `$ORIGIN`;
+- blanks within quotation marks were folded;
+- a number with fewer than three digits behind a backslash, or above 255, was no error in a name;
+- a quotation mark or a parenthesis that is never closed went unnoticed, and the records behind it
+  with it.
+
+**Repro**:
+- `ZoneFileOctetTests.A_Zone_File_Means`
+- `ZoneFileOctetTests.An_Octet_Has_Three_Digits`
+- `ZoneFileOctetTests.A_File_Whose_Quotes_Or_Parentheses_Do_Not_Match_Is_Refused`
+- `MasterFileSyntaxTests`, ZoneFileLexerTests: the class without a type
+
+**The fix** is in [`cfcb2c3c`](https://github.com/Vanaheimr/Hermod/commit/cfcb2c3c).
+
+Severity was **Medium**.
+
+---
+
+## 150 — Presentation formats: mnemonics, ech, LOC and SOA
+
+*RFC 4034 §2.2*: "The Algorithm field MUST be represented either as an unsigned decimal integer or
+as an algorithm mnemonic as specified in Appendix A.1." Only the integer was read, in DS, CDS,
+DNSKEY, CDNSKEY, RRSIG and CERT, and so for the type of a CERT.
+
+*RFC 9848 §3*: "In presentation format, the value is the ECHConfigList in Base 64 encoding". Hermod
+took the text for the octets.
+
+And: a SvcParamKey that is no key was dropped instead of refused; a LOC was written with the decimal
+comma of a German system, which nobody reads; the SERIAL and the timers of an SOA above 2^31 could
+not be written down.
+
+**Repro**:
+- `ZoneFileOctetTests.A_Mnemonic_Stands_For_Its_Number`
+- `ZoneFileOctetTests.The_Value_Of_Ech_Is_Base64_In_A_Zone_File`
+- `ZoneFileOctetTests.A_Record_With_An_Unknown_SvcParamKey_Is_Refused`
+- `ZoneFileOctetTests.A_LOC_Is_Written_With_A_Point_In_Every_Culture`
+- `GenericRdataTests.The_Largest_Timers_Of_An_SOA_Are_Written_Down`
+
+**The fix** is in [`cfcb2c3c`](https://github.com/Vanaheimr/Hermod/commit/cfcb2c3c).
+
+Severity was **Low (MUST)**.
+
+---
+
+## 151 — The signer put names into the chain of denial that are not the zone's
+
+Hermod signed 117 zones, and BIND's `dnssec-verify` refused some of them:
+
+- names below a DNAME had NSEC records, as if they could be reached;
+- a record that is in the zone twice was signed twice over, where RFC 4034 §6.3 has all but one
+  removed;
+- NSEC and NSEC3 had the MINIMUM of the SOA as their TTL where the SOA's own is smaller (RFC 9077
+  §3: "the lesser of the MINIMUM field of the SOA record and the TTL of the SOA itself");
+- with opt-out, the empty non-terminals above a delegation that was left out stayed in.
+
+Now `dnssec-verify` and `ldns-verify-zone` accept all of them, and the chain is the one
+`dnssec-signzone` makes.
+
+**Repro**:
+- `ZoneSignerTests`
+- `BindVerifiesHermodSignaturesTests.Bind_Verifies_A_Zone_With_The_Shapes_That_Hide_Names` (category WSL)
+
+**The fix** is in [`51606459`](https://github.com/Vanaheimr/Hermod/commit/51606459).
+
+Severity was **Medium (MUST)**.
+
+---
+
+## 152 — A truncated response lost its OPT record when it had no answers
+
+*RFC 6891 §7*: the OPT record has to be there "when a truncated response (using the DNS header's TC
+bit) is returned."
+
+It was kept as long as there were answer records to leave out. A referral or a denial that did not
+fit came without it: to the client, a server that does not know EDNS.
+
+**Repro**:
+- `TruncationBoundaryTests.A_Referral_That_Does_Not_Fit_Still_Carries_Its_Opt`
+
+**The fix** is in [`afd8c1cf`](https://github.com/Vanaheimr/Hermod/commit/afd8c1cf).
+
+Severity was **Low (MUST)**.
+
+---
+
+## 153 — Requests that cannot be right were answered, and the FORMERR had no OPT record
+
+*RFC 9619 §4*: "A DNS message with OPCODE = 0 and QDCOUNT > 1 MUST be treated as an incorrectly
+formatted message." Hermod answered all of the questions in one.
+
+*RFC 6891 §6.1.1*: "If a query message with more than one OPT RR is received, a FORMERR (RCODE=1)
+MUST be returned." It took the first. §7 wants the same for an OPT record "that is badly formatted",
+and for the response to have an OPT record. Options that do not add up were skipped, and the
+FORMERR for a cookie of an illegal length was a bare header, which says that there is no EDNS here.
+
+Multicast DNS keeps its several questions (RFC 6762 §5.3).
+
+**Repro**:
+- `QueryFormatTests.A_Query_With_Two_Questions_Is_A_Format_Error`
+- `QueryFormatTests.An_OPT_Record_That_Cannot_Be_Processed_Is_A_Format_Error`
+- `QueryFormatTests.A_Cookie_Of_A_Length_There_Is_Not_Is_An_Error_Within_EDNS`
+- `QueryFormatTests.What_Cannot_Be_Read_Is_Answered_As_Far_As_It_Can`
+
+**The fix** is in [`afd8c1cf`](https://github.com/Vanaheimr/Hermod/commit/afd8c1cf).
+
+Severity was **Medium (MUST)**.
+
+---
+
+## 154 — A zone of class IN answered for the other classes, with authority
+
+*RFC 1034 §4.2*: "The domain database is partitioned in two ways: by class, and by "cuts" made in
+the name space between nodes."
+
+A query of class CH for a name in a zone of class IN was NOERROR without a record and with AA: an
+authoritative statement about a database this server does not have. It is REFUSED now. And for class
+*, "responses to QCLASS=* queries can never be authoritative" (§3.7.1); AA was set.
+
+**Repro**:
+- `QueryFormatTests.A_Zone_Has_Nothing_To_Say_About_Another_Class`
+
+**The fix** is in [`afd8c1cf`](https://github.com/Vanaheimr/Hermod/commit/afd8c1cf).
+
+Severity was **Medium**.
+
+---
+
+## 155 — A zone transfer was answered with "no such record"
+
+AXFR and IXFR were taken for types no name has any records of: NOERROR, no answer, AA. Hermod does
+not transfer zones, and now says so with REFUSED, as `DNSBatchResponder` did already.
+
+**Repro**:
+- `QueryFormatTests.Asking_For_A_Whole_Zone_Is_Not_Answered_With_Nothing`
+
+**The fix** is in [`afd8c1cf`](https://github.com/Vanaheimr/Hermod/commit/afd8c1cf).
+
+Severity was **Low**.
+
+---
+
+## 156 — A chain of compression pointers ended the process
+
+`DNSTools.ExtractName` followed a compression pointer by calling itself, and its only bound was that
+no offset came twice. One message has room for 8,000 pointers, each to the one before it. At about
+2,500 the stack is full, and .NET ends the process: nothing catches a stack overflow.
+
+**What it cost.** One UDP datagram of 16 KB from anybody took the
+server down with everything else in its process. The client reads responses with the same method.
+
+A name has room for 127 labels (*RFC 1035 §3.1*), and a name that was compressed has a label for
+each pointer. More than 127 pointers are an error now, and it is a loop that follows them.
+
+The same method could not read a name that ends with a pointer to the root, which §4.1.4 allows.
+
+The suite asks with 300 pointers. The old reader survives those, and gives a name.
+
+**Repro**:
+- `CompressionTests.A_Long_Chain_Of_Pointers_Is_No_Name`
+- `CompressionTests.A_Name_May_End_With_A_Pointer_To_The_Root`
+
+**The fix** is in [`f1c02b2c`](https://github.com/Vanaheimr/Hermod/commit/f1c02b2c).
+
+Severity was **High**.
+
+---
+
+## 157 — A zone could deny the names of every other zone
+
+The NSEC and NSEC3 records of a denial were verified, and the proof read from them. Nobody asked
+whether the name that was asked for is in the zone they come from.
+
+- The last NSEC of a zone names the apex as its next name, and so covers every name behind it in the
+  canonical order, and every name before the apex. Those of all other domains are among them.
+- An NSEC3 has the hash in its first label (*RFC 5155 §3*), and only that was looked at. The owner of
+  any signed zone can publish one with the hash of any name there is.
+
+**What it cost.** Whoever is on the path could take the TLSA record of any domain away with a record
+copied from another one: the absence was Secure, and DANE falls back to no DANE (RFC 7672).
+
+A denial is now read from one zone at a time, and only from zones the name is in.
+
+**Repro**:
+- `AnswerToTheQuestionTests.A_Zone_Denies_Only_The_Names_Within_It`
+
+**The fix** is in [`c40e0c4a`](https://github.com/Vanaheimr/Hermod/commit/c40e0c4a).
+
+Severity was **High (MUST)**.
+
+---
+
+## 158 — A record of a zone without a DS excused the forged one beside it
+
+A zone that is signed and has no DS record in its parent is Insecure, and so are its records. The
+validator returned that verdict for the whole response as soon as it met one of them, and did not look
+at the rest. An alias without a signature, in a signed zone, is Bogus by itself. With one record of
+such a zone behind it, it was Insecure, which is what every caller takes for an ordinary answer.
+
+Now every RRset gets its verdict, and the response is Insecure only if all others verify or are proven
+to be unsigned as well.
+
+**Repro**:
+- `AnswerToTheQuestionTests.A_Signed_Record_Without_A_DS_Does_Not_Excuse_The_Others`
+
+**The fix** is in [`c40e0c4a`](https://github.com/Vanaheimr/Hermod/commit/c40e0c4a).
+
+Severity was **High (MUST)**.
+
+---
+
+## 159 — What an alias does not lead to was forgotten at once, or kept for too long
+
+*RFC 2308 §5*: a time to live that reached zero "indicates the cached negative answer MUST NOT be used
+again". *§8*: "if a resolver caches anything it must also cache negative answers."
+
+Three things about one case, an alias with nothing at its end:
+
+- No record of the type there: the answer was not cached, and every query went to the servers again. An
+  alias of a content network without an AAAA record is the everyday example.
+- No such name there: the answer was cached, and had no end. The entry has an answer record, the alias,
+  and only entries without one were asked for their age. It went with the next sweep of the cache.
+- And it was given to a question for the CNAME record of the alias too. NXDOMAIN is about "the data
+  field of the last CNAME" (§1). The alias is there.
+
+**Repro**:
+- `AliasNegativeCacheTests`
+- `AnswersOfASignedZoneTests.What_Was_Asked_Before_Is_Still_Proven`
+
+**The fix** is in [`ec1e88e0`](https://github.com/Vanaheimr/Hermod/commit/ec1e88e0).
+
+Severity was **Medium (MUST NOT)**.
+
+---
+
+## 160 — One signature that does not verify made an answer Bogus, whatever was beside it
+
+*RFC 6840 §5.4*: "a resolver SHOULD accept any valid RRSIG as sufficient, and only determine that an
+RRset is Bogus if all RRSIGs fail validation."
+
+The validator wanted every signature in order. An expired one that nobody had removed, or one of the
+new key while the cache still had the old DNSKEY records, made a zone unreachable that has a valid
+signature beside it. So did any RRSIG record that somebody added. The signatures over the DNSKEY and
+DS records, and over the proof that a zone is unsigned, were read as the RFC says all along.
+
+To try every signature with every key of its tag is what made "KeyTrap" (CVE-2023-50387) possible, so
+there is an end to it now: 8 signatures for an RRset, and 4 keys for a signature. RFC 4035 §5.3.1 says
+"MUST try each matching DNSKEY RR"; no zone that wants to be resolved has five keys with one tag.
+
+Beside it, and without a number, as RFC 9276 §3.2 leaves it to the validator: an NSEC3 record may ask for
+65,535 hash iterations, for each ancestor of a name. One response took three seconds. Above 100 the
+answer is now Insecure, once the signature is verified.
+
+**Repro**:
+- `AnswerToTheQuestionTests.One_Valid_Signature_Is_Enough`
+- `AnswerToTheQuestionTests.A_Hash_That_Is_Repeated_Too_Often_Proves_Nothing`
+- `AnswerToTheQuestionTests.A_Denial_Does_Not_Keep_A_Validator_Busy`
+
+**The fix** is in [`001aaf65`](https://github.com/Vanaheimr/Hermod/commit/001aaf65).
+
+Severity was **Medium (SHOULD)**.
+
+---
+
+## 161 — An NSEC3 record with unknown flags was believed, and one with an unknown hash hid the others
+
+*RFC 5155 §8.1*: "A validator MUST ignore NSEC3 RRs with unknown hash types." *§8.2*: "A validator MUST
+ignore NSEC3 RRs with a Flag fields value other than zero or one."
+
+Of the flags only the lowest was looked at, so a span with a flag of a later RFC was a denial like any
+other. And the first record decided about the hash: with an unknown one there, those behind it were
+not read, and a denial that was complete without it was Bogus. Found by reading §8 beside the code.
+
+**Repro**:
+- `AnswerToTheQuestionTests.An_NSEC3_That_Is_Not_Understood_Is_Ignored`
+
+**The fix** is in [`001aaf65`](https://github.com/Vanaheimr/Hermod/commit/001aaf65).
+
+Severity was **Low (MUST)**.
+
+---
+
 ## Interpretations
 
 Current, not historical. Places where the RFC genuinely permits both readings,
@@ -7645,7 +8275,7 @@ below rather than deleted, because a withdrawn interpretation is evidence about
 how the reading was reached and deleting it would leave the same mistake
 available to be made again.
 
-**A label whose octets are not UTF-8.** RFC 2181 §11 permits any binary string
+~~A label whose octets are not UTF-8. RFC 2181 §11 permits any binary string
 as a label; Hermod holds a name as text and decodes labels as strict UTF-8, so
 such a label cannot be represented and `DNSTools.ExtractName` refuses the name.
 The alternative is not accepting it — the representation cannot hold it either
@@ -7653,7 +8283,9 @@ way — but decoding leniently, which puts U+FFFD where the octets were. Two lab
 that differ on the wire would then be one name, and the record would look valid
 and be a different record; finding 54 was that shape. The refusal is the
 representation's limit rather than a rule of the DNS, so what the suite pins is
-the refusal and not the limit (`A_Label_That_Is_Not_Valid_Utf8_Is_Refused`).
+the refusal and not the limit (`A_Label_That_Is_Not_Valid_Utf8_Is_Refused`).~~
+**Withdrawn** with finding 134. The representation can hold them: an octet that is not part of
+valid UTF-8 has a character of its own there, and `\DDD` in the text.
 
 **A transport client is not a name resolution API.** RFC 6761 §6.3 and §6.4 ask
 "name resolution APIs and libraries" to answer localhost names and "invalid"

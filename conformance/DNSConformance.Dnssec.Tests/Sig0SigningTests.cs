@@ -205,7 +205,7 @@ namespace DNSConformance.Dnssec.Tests
                         "the signature must verify over the data §3.1 defines, checked here by the platform rather than by Hermod");
 
             // The half of §3.1 that is easy to get wrong: the message is signed
-            // "before the reply RR counts have been changed for the inclusion of the
+            // "before the reply RR counts have been adjusted for the inclusion of the
             // SIG(0)". Signing the incremented ARCOUNT is a one-byte mistake that
             // still round-trips against your own implementation and fails against
             // every other one.
@@ -498,8 +498,9 @@ namespace DNSConformance.Dnssec.Tests
                 Assert.That(SIG0Signer.Verify(signed, key).IsValid, Is.False,
                             "…nor on its own");
 
-                // §3.1 folds the request in "when the SIG is a transaction
-                // signature". A request of no octets is not a request, and writing it
+                // §3.1 has the request in the signature of a response, "to secure a response
+                // and the request that produced it". A request of no octets is not a
+                // request, and writing it
                 // in anyway would put nothing into the digest under a different name —
                 // empty and absent have to produce the same signature.
                 Assert.That(SIG0Signer.Sign(response, SignerName, AlgorithmRSASHA256, rsa, key.KeyTag,

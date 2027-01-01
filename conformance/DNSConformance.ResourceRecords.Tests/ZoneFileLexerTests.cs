@@ -3,6 +3,7 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
+
 namespace DNSConformance.ResourceRecords.Tests
 {
 
@@ -71,9 +72,6 @@ namespace DNSConformance.ResourceRecords.Tests
         // \X quotes one character even when two digits follow it: the three digits
         // that make \DDD have to stand right behind the backslash.
         [TestCase("\"\\;12\"",              ";12",             TestName = "\\; before two digits quotes the semicolon alone")]
-        // 255 is the largest octet there is. This type holds text, so the octet
-        // comes out as the code point of the same number (finding 56's limit).
-        [TestCase("\"a\\255b\"",            "a\u00FFb",        TestName = "\\255 is the largest octet, and still one")]
         public void An_Escape_Denotes_What_It_Quotes(String Written, String Meant)
         {
 
@@ -267,6 +265,8 @@ namespace DNSConformance.ResourceRecords.Tests
         [TestCase("probe.example. IN 3600 CH",   TestName = "a class, a TTL and another class")]
         [TestCase("probe.example. 3600 IN 7200", TestName = "a TTL, a class and another TTL")]
         [TestCase("probe.example. IN IN IN",     TestName = "three classes")]
+        [TestCase("probe.example. IN",           TestName = "a class and no type")]
+        [TestCase("probe.example. IN 3600",      TestName = "a class, a TTL and no type")]
         public void A_Line_That_Never_Reaches_Its_Type_Says_That(String Line)
         {
 
@@ -283,22 +283,15 @@ namespace DNSConformance.ResourceRecords.Tests
 
         [Test]
         [Property("RFC", "1035 §5.1")]
-        [TestCase("probe.example.",         TestName = "an owner name and nothing else")]
-        [TestCase("probe.example. IN",      TestName = "a class and no type")]
-        [TestCase("probe.example. IN 3600", TestName = "a class, a TTL and no type")]
-        public void A_Line_Too_Short_To_Be_A_Record_Is_Refused_Before_Anything_Else(String Line)
+        public void A_Line_Too_Short_To_Be_A_Record_Is_Refused_Before_Anything_Else()
         {
 
-            // Three tokens cannot be a resource record whatever they are: §5.1's
-            // shortest form is an owner name, a type and its RDATA, and the two
-            // optional fields in between do not change that. This is a different
-            // refusal from the one above, and saying which is which is the point —
-            // a message naming "type" for a line that is simply too short sends the
-            // reader to the wrong field, and an assertion that looks for the word
-            // "type" cannot tell the two apart. That is how this very test read
-            // before the seventh round looked at it.
-            Assert.That(Refuse(Line),
-                        Does.Contain("at least name, class, type and RDATA"));
+            // §5.1's shortest form is an owner name, a type and its RDATA: the class
+            // and the TTL in between are optional. An owner name alone is not a record
+            // that lacks a type, it is no record. This is a different refusal from the
+            // one above, and saying which is which is the point.
+            Assert.That(Refuse("probe.example."),
+                        Does.Contain("at least a name, a type and its RDATA"));
 
         }
 

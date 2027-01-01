@@ -218,8 +218,8 @@ namespace DNSConformance.ResourceRecords.Tests
 
         [Test]
         [Property("RFC", "3597 §5")]
-        // §5: "\# <rdlength> <rdata>", where rdlength is "the RDATA field length in
-        // octets, given as a decimal integer". Each of these is not that.
+        // §5: "\# <rdlength> <rdata>", where rdlength is "An unsigned decimal integer
+        // specifying the RDATA length in octets". Each of these is not that.
         [TestCase(@"example.com. 3600 IN TYPE65280 \# xy deadbeef",
                   TestName = "a length that is not a decimal integer")]
         [TestCase(@"example.com. 3600 IN TYPE65280 \# 65536 deadbeef",
@@ -248,8 +248,8 @@ namespace DNSConformance.ResourceRecords.Tests
 
         [Test]
         [Property("RFC", "4034 §3.2")]
-        // §3.2 gives the times two forms: "the number of seconds since 1 January
-        // 1970 00:00:00 UTC" or "in the form YYYYMMDDHHmmSS in UTC". Neither can
+        // §3.2 gives the times two forms: a number "indicating seconds since 1 January 1970
+        // 00:00:00 UTC" or "in the form YYYYMMDDHHmmSS in UTC". Neither can
         // carry a moment outside a 32-bit unsigned count of seconds.
         [TestCase("2026101408332X", TestName = "a fourteen-character form that is not a time")]
         [TestCase("20261332083329", TestName = "month thirteen")]
