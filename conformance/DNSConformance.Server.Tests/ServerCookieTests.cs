@@ -321,7 +321,7 @@ namespace DNSConformance.Server.Tests
         public async Task A_Server_Cookie_Of_A_Length_This_Server_Never_Issues(Int32 ServerCookieLength)
         {
 
-            // §4.2 gives the Server Cookie "a variable length, from 8 to 32 octets",
+            // §4.2 gives the Server Cookie a "variable size, 8 to 32 bytes",
             // so a COOKIE option of 16 to 40 is well formed whatever this server
             // happens to mint. Hermod mints sixteen. Every other legal length still
             // arrives, still has to be looked at, and still has to be turned away —
@@ -603,8 +603,8 @@ namespace DNSConformance.Server.Tests
         public void The_Timestamp_Window_Survives_The_2106_Wrap()
         {
 
-            // §4.3: "since the Timestamp is a 32-bit field, comparisons must use
-            // serial number arithmetic [RFC1982]".
+            // §4.3: "All comparisons involving these fields MUST use "Serial number
+            // arithmetic", as defined in [RFC1982]".
             //
             // The field runs out in February 2106 and starts again at zero. A
             // validator comparing the two as absolute instants would then see every

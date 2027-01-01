@@ -113,7 +113,7 @@ namespace DNSConformance.ResourceRecords.Tests
         public void The_Type_Covered_Is_Read_In_Either_Case(String Type, String Covered)
         {
 
-            // "no significance should be attached to the case" — for the mnemonic and
+            // "no significance is attached to the case" — for the mnemonic and
             // for the four letters of the RFC 3597 §5 form alike. A reader that only
             // knows one spelling refuses a zone file that is entirely correct.
             var record = Read($"probe.example. 3600 IN {Type} {Covered} {SignatureTail}");

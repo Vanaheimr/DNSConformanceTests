@@ -135,6 +135,62 @@ namespace DNSConformance.WireFormat.Tests
 
         #endregion
 
+        #region A_Long_Chain_Of_Pointers_Is_No_Name(...)
+
+        /// <summary>
+        /// Pointers that each lead to the one before, and a label at the end. A name has room
+        /// for 127 labels (RFC 1035 §3.1), so a name that was compressed has no more pointers
+        /// than that, and somebody who sends more wants the reader to follow them: with some
+        /// thousands, one call within the other, it ended the process.
+        /// </summary>
+        /// <remarks>
+        /// 300 are few enough for that reader to come back and say what it read.
+        /// </remarks>
+        [TestCase(  1, true,  TestName = "A_Long_Chain_Of_Pointers_Is_No_Name(the control: one)")]
+        [TestCase(100, true,  TestName = "A_Long_Chain_Of_Pointers_Is_No_Name(100)")]
+        [TestCase(300, false, TestName = "A_Long_Chain_Of_Pointers_Is_No_Name(300)", Category = TestCategories.KnownIssue)]
+        public void A_Long_Chain_Of_Pointers_Is_No_Name(Int32 Pointers, Boolean IsAName)
+        {
+
+            var writer = new RawDnsWriter().RawLabel("a").EndName();
+
+            for (var i = 0; i < Pointers; i++)
+                writer.Pointer((UInt16) (i == 0 ? 0 : 3 + 2 * (i - 1)));
+
+            var stream = new MemoryStream(writer.ToArray()) { Position = 3 + 2 * (Pointers - 1) };
+
+            if (IsAName)
+            {
+                Assert.That(DNSTools.ExtractName(stream),  Is.EqualTo("a"));
+                Assert.That(stream.Position,               Is.EqualTo(stream.Length), "and the next field is behind the first pointer");
+            }
+
+            else
+                Assert.That(() => DNSTools.ExtractName(stream), Throws.InstanceOf<InvalidDataException>());
+
+        }
+
+        #endregion
+
+        #region A_Name_May_End_With_A_Pointer_To_The_Root()
+
+        /// <summary>
+        /// "a sequence of labels ending with a pointer" (RFC 1035 §4.1.4): the name it points
+        /// to may be the root, whose one octet is a name like any other.
+        /// </summary>
+        [Test]
+        [Category(TestCategories.KnownIssue)]
+        public void A_Name_May_End_With_A_Pointer_To_The_Root()
+        {
+
+            var wire = new RawDnsWriter().EndName().RawLabel("a").Pointer(0).ToArray();
+
+            Assert.That(DNSTools.ExtractDNSServiceName(new MemoryStream(wire) { Position = 1 }).FullName, Is.EqualTo("a."));
+
+        }
+
+        #endregion
+
         #region Forward_Pointers_Are_Not_Prior_Locations()
 
         [Test]

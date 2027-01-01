@@ -47,6 +47,9 @@ namespace DNSConformance.Server.Tests
         private const String Zone   = "trunc.test";
         private const String One    = "one.trunc.test";
         private const String Three  = "three.trunc.test";
+        private const String Child  = "child.trunc.test";
+
+        private const Int32  ChildServers = 12;
 
         private static readonly TimeSpan Ttl = TimeSpan.FromMinutes(5);
 
@@ -180,6 +183,40 @@ namespace DNSConformance.Server.Tests
         #endregion
 
 
+        #region A_Referral_That_Does_Not_Fit_Still_Carries_Its_Opt()
+
+        /// <summary>
+        /// "The minimal response MUST be the DNS header, question section, and an OPT record.
+        /// This MUST also occur when a truncated response (using the DNS header's TC bit) is
+        /// returned" (RFC 6891 §7). A referral has no answer record that could be dropped, and
+        /// neither has a denial: with its DNSSEC proof, that one rarely fits 512 octets.
+        /// </summary>
+        [Test]
+        [Property("RFC", "6891 §6.1.1, §7")]
+        [Category(TestCategories.KnownIssue)]
+        public async Task A_Referral_That_Does_Not_Fit_Still_Carries_Its_Opt()
+        {
+
+            var whole     = await Ask($"www.{Child}.", RawDnsType.A, 4096);
+            var truncated = await Ask($"www.{Child}.", RawDnsType.A, 512);
+
+            Assert.Multiple(() => {
+
+                Assert.That(whole.Parsed.Authorities,  Has.Count.EqualTo(ChildServers), "the control: a referral");
+                Assert.That(whole.Bytes.Length,        Is.GreaterThan(512));
+                Assert.That(whole.Parsed.Opt,          Is.Not.Null);
+
+                Assert.That(truncated.Parsed.TC,       Is.True,                         "it does not fit 512 octets");
+                Assert.That(truncated.Bytes.Length,    Is.LessThanOrEqualTo(512));
+                Assert.That(truncated.Parsed.Opt,      Is.Not.Null,                     "and the OPT stays");
+
+            });
+
+        }
+
+        #endregion
+
+
         #region Zone
 
         /// <summary>
@@ -220,6 +257,10 @@ namespace DNSConformance.Server.Tests
                 new TXT(DomainName.Parse($"{Three}."), DNSQueryClasses.IN, Ttl, new String('c', 300))
 
             );
+
+            // A zone of somebody else's, on more name servers than 512 octets can name.
+            for (var i = 0; i < ChildServers; i++)
+                zone.Add(new NS(DomainName.Parse($"{Child}."), DNSQueryClasses.IN, Ttl, DomainName.Parse($"a-rather-long-host-name-{i}.elsewhere.example.")));
 
             return zone;
 

@@ -1,0 +1,180 @@
+; File written on Fri Jan  1 06:38:05 2027
+; dnssec-signzone version 9.20.30-1~deb13u1-Debian
+answers.dnssec.test.	3600	IN SOA	ns1.answers.dnssec.test. hostmaster.answers.dnssec.test. (
+					2026072502 ; serial
+					7200       ; refresh (2 hours)
+					3600       ; retry (1 hour)
+					1209600    ; expire (2 weeks)
+					300        ; minimum (5 minutes)
+					)
+			3600	RRSIG	SOA 13 3 3600 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					t/EPaUxdxzpTF9bpdC7278CXI4rmsfNZbbdG
+					brdvk3eDPvQkbGQrxq087yRQRQYrT5E2uFJF
+					o28DV6NrREAEkQ== )
+			3600	NS	ns1.answers.dnssec.test.
+			3600	RRSIG	NS 13 3 3600 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					bylm2LnsQ43YdpIpJO3tPB31jAwUeTFW4S/m
+					WK1Dr7SsoVBNbfvriekf5pJdLzquv4QuiYkb
+					zafm1zaGl+D1mQ== )
+			300	NSEC	a.answers.dnssec.test. NS SOA RRSIG NSEC DNSKEY
+			300	RRSIG	NSEC 13 3 300 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					LFiF3BqZgt8DuD9/HoVS74wNzwwSfCfxvZt6
+					YOfMTbtFmqhzEsskkPTPs51nZAp57SVpUjFn
+					UenXEBBsJ59ZYw== )
+			3600	DNSKEY	256 3 13 (
+					5jNNz3JC81UUWOjAVAGszRBPd4v2E3FRYgJQ
+					cHwnefx4DzKGqSoQvkNcXrmULhykG3A2WAPn
+					9WU6/l6Ia/z9+g==
+					) ; ZSK; alg = ECDSAP256SHA256 ; key id = 14689
+			3600	DNSKEY	257 3 13 (
+					XWnloWSRZ2ZYspojmxJhibeQ+/ijKijJ2Xq0
+					4vzbKPzY3odV9RUKIRBJtN/bVKSBsD7AxPGv
+					p6Gme31N1zm1LQ==
+					) ; KSK; alg = ECDSAP256SHA256 ; key id = 38182
+			3600	RRSIG	DNSKEY 13 3 3600 (
+					20270131043805 20270101043805 38182 answers.dnssec.test.
+					YkL7YdxHI7B70M8I/uRaEf1GEz8sA9Sgo+dC
+					pkCVNjT7uV+UKQnugQuZ8R+bDOtnoYkVBfuh
+					gppqar4jMT7gyQ== )
+a.answers.dnssec.test.	3600	IN A	192.0.2.13
+			3600	RRSIG	A 13 4 3600 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					yP1KnKj+L7ltaXNoE9X4o7SZr8B5sPdakdbv
+					4w/foOb9pzEUK+Q79WWEcoDOs+s+9BRv0OOr
+					oB+o02IYAllWVQ== )
+			300	NSEC	aaaa.answers.dnssec.test. A RRSIG NSEC
+			300	RRSIG	NSEC 13 4 300 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					Gl9dhnbDZu3SHwL8gON+43qmXuPQruvn7vtR
+					Am8Ormqu3ISjhi4N1OiVPSjNQkNGEHofR2FT
+					eyJ9iI9sZB6ONQ== )
+aaaa.answers.dnssec.test. 3600	IN AAAA	2001:db8::13
+			3600	RRSIG	AAAA 13 4 3600 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					r88O6DSjDFegICJjVdjPrp3SprrkuwFFhOGE
+					gBm5Nt6QPv4TDmng8QVx/ouBMnMpirGOWunJ
+					bJ3zcOjYNaQrVw== )
+			300	NSEC	alias.answers.dnssec.test. AAAA RRSIG NSEC
+			300	RRSIG	NSEC 13 4 300 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					L723Nh1L603YlE0elj8qQPRPrFsHZyMHobiz
+					//76BqgYDVzV2SuKMw8lOH1VZQJkZY1LmxGZ
+					IqjUMzrlkNlF1w== )
+alias.answers.dnssec.test. 3600	IN CNAME a.answers.dnssec.test.
+			3600	RRSIG	CNAME 13 4 3600 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					gE4YoUD7Ihkx24FjTDLnagW0GDg9sFuTccVT
+					3KTH1Sp/OJB72gcvVbMGUD9k7k8i/o6I5JmJ
+					qejR5IdBtOr5vw== )
+			300	NSEC	cut.answers.dnssec.test. CNAME RRSIG NSEC
+			300	RRSIG	NSEC 13 4 300 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					HAp0oI8coBHC8/OUVd7k9v7m8pYSjutPG7Ki
+					gAF0L/jcdGPdASF+J86yc8PPDTs3XORq6w+D
+					DuCdbuGfwc7DGw== )
+cut.answers.dnssec.test. 3600	IN NS	ns.elsewhere.example.
+			300	NSEC	empty.answers.dnssec.test. NS RRSIG NSEC
+			300	RRSIG	NSEC 13 4 300 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					gBPlKpD2FUZgnBhiOjCj7/YsyKekJAJYiAb3
+					4WygfM9GpsZjtpKIA1pgJMhymrGXv2UjtIOP
+					eLlOlz/4Dx6V0Q== )
+empty.answers.dnssec.test. 3600	IN CNAME txt.answers.dnssec.test.
+			3600	RRSIG	CNAME 13 4 3600 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					LAtDGuLDqGUNATn5lHk84sTD45NQOhnYVpvN
+					81T6KqMGEl+xZn6wE0AfT/o3Cj29+UPPwJ7r
+					/ThDdObMlZTAaA== )
+			300	NSEC	host.ent.answers.dnssec.test. CNAME RRSIG NSEC
+			300	RRSIG	NSEC 13 4 300 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					fLHeLxJvR1XoFHOZfdAHAMohhHx59+KVi42Q
+					5bWXVE/a/wmve9eDjxCl0cg6S6JhcqKVTGk9
+					6QJiTAcaMK4YiA== )
+host.ent.answers.dnssec.test. 3600 IN A	192.0.2.91
+			3600	RRSIG	A 13 5 3600 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					G98BHzT0rEZXgJmTi6s3ncH2T20hB9HHLwQY
+					pE88m8jAOzi5XKJ5/fISHgB/WmrhTmjwwO5d
+					AVFPTmJdHzrWAA== )
+			300	NSEC	lost.answers.dnssec.test. A RRSIG NSEC
+			300	RRSIG	NSEC 13 5 300 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					EMNmtBgchJtVUZtHBwS9VZTrp17xwSfR8TrA
+					xTcajQhS6jNiKLA4lhMRL0xf2kIlJ36c8eUQ
+					XYbdWRbuQW2nWQ== )
+lost.answers.dnssec.test. 3600	IN CNAME gone.answers.dnssec.test.
+			3600	RRSIG	CNAME 13 4 3600 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					wZ8pXCGzB3Y19+Qoi4mHjoZ6Bjn4gNmx8Rjb
+					8uK2kP/1fpHoy5eNMMkCf+okiv4QfHar5DNI
+					0QVYkh1jy7DBiQ== )
+			300	NSEC	ns1.answers.dnssec.test. CNAME RRSIG NSEC
+			300	RRSIG	NSEC 13 4 300 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					WdiUfySdfaCMPIccQ1ESgYJL/Qpjd+DRtvQr
+					yvT48x82t2nZ7YIKubshBnJsNtWqhimOxMHm
+					+lAKgjceYnUVEA== )
+ns1.answers.dnssec.test. 3600	IN A	192.0.2.54
+			3600	RRSIG	A 13 4 3600 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					iP9XAbQskIDhjhVfwBoCx4c2px58VR8X5Zry
+					QlEPQMfzBparm1RHOv/jFQC0oV/Lx0BkgrZV
+					l+GMXD+XLEGrjw== )
+			300	NSEC	*.star.answers.dnssec.test. A RRSIG NSEC
+			300	RRSIG	NSEC 13 4 300 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					1NlSn1w/81S4lWosxrdgbPzz9wzP98s+bX2N
+					1l9NOsd6Ve22Gc9bPdW7Ifp5FtiGjT5f+1a9
+					jESGg/M6tttFfw== )
+*.star.answers.dnssec.test. 3600 IN CNAME a.answers.dnssec.test.
+			3600	RRSIG	CNAME 13 4 3600 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					cv61Jb4C9m70SmR4gk+snektbg6rK3PnAWq1
+					uTa/315lGiXxTKnxTnyCVqu7nw5Z4x3SLCkQ
+					Ad7AHv09wZzpvw== )
+			300	NSEC	txt.answers.dnssec.test. CNAME RRSIG NSEC
+			300	RRSIG	NSEC 13 4 300 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					rp+w0OJLYd1bJWvQ4mVURTYzTqxNAHcMhies
+					0jrKiHuUJIXstWtVmd/pQHHbEWOtJiOuO9zl
+					tNB/8uDKHrDr7A== )
+txt.answers.dnssec.test. 3600	IN TXT	"signed by BIND with ECDSA P-256 (answers)"
+			3600	RRSIG	TXT 13 4 3600 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					qmhsJDlIxlP/gppCTmLNlzMjEnKxBaIv12IQ
+					IvLRWMXTJQXOwkO9s7uPpLL4LPZ3lFIA2UaG
+					mpAXqJi4aK3k7Q== )
+			300	NSEC	*.void.answers.dnssec.test. TXT RRSIG NSEC
+			300	RRSIG	NSEC 13 4 300 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					GC50AkztXLcTXwoQ78lsw2b07YrELVKlwCpp
+					cvoHw/Ro/CaNAnJlK6sBXwUOp044+MbEJYFh
+					L1SI63ChMIqwww== )
+*.void.answers.dnssec.test. 3600 IN CNAME txt.answers.dnssec.test.
+			3600	RRSIG	CNAME 13 4 3600 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					jJmsujE/UnZUrUc2LH4n9juRhCkt52phN4Dg
+					WVNlpCF9LwK9PZ6x8F+zzA//E+VjYxqPNQJW
+					YpUpBLcsExOBvw== )
+			300	NSEC	*.wild.answers.dnssec.test. CNAME RRSIG NSEC
+			300	RRSIG	NSEC 13 4 300 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					Xf2x3QxLXh3KKQRmtPGUce0mAWmF4fFENpAG
+					t47g7Ikw4ab34i691uPYKxJVHgqrJAuTzFAI
+					3vKYKFe1n/W0ig== )
+*.wild.answers.dnssec.test. 3600 IN A	192.0.2.77
+			3600	RRSIG	A 13 4 3600 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					ZegGfF714YHRrPZFJgPf4CfY0q1pzWWQKBTH
+					G3JWaSFz/t9EwVb/sg89rbfiZOBlbHp+berq
+					MitxUC5OGHBjeQ== )
+			300	NSEC	answers.dnssec.test. A RRSIG NSEC
+			300	RRSIG	NSEC 13 4 300 (
+					20270131043805 20270101043805 14689 answers.dnssec.test.
+					UjoEloOwDflWi3V6QXaaOSmYyS7BH7tVf46a
+					/tOoQvCcFYHbSWLQl74sYT47DzR6uVoF4oVX
+					BSpLnPfYqrPqbw== )

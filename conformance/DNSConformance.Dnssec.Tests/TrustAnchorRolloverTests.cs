@@ -317,8 +317,8 @@ namespace DNSConformance.Dnssec.Tests
         public async Task The_Hold_Down_Includes_The_Instant_It_Runs_Out()
         {
 
-            // §2.4.1 admits a key that has been continuously present "for the
-            // duration of the add hold-down time" — the instant the interval closes
+            // §2.2 admits no new key "until the hold-down time expires" — the instant the
+            // interval closes
             // belongs to it, and a second either side of that instant is the whole
             // difference between >= and >.
             //

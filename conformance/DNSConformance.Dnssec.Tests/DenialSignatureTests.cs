@@ -18,8 +18,9 @@ namespace DNSConformance.Dnssec.Tests
     /// A denial of existence is two claims, and the records that carry them are
     /// ordinary records of the zone: the NSEC or NSEC3 chain says the name is
     /// absent, and an RRSIG over that chain says the zone is the one saying so.
-    /// §5.4 is explicit that the second is not optional — "the resolver MUST
-    /// authenticate the NSEC RRset" — because an unauthenticated proof is a proof an
+    /// §5.4 is explicit that the second is not optional — "security-aware resolvers MUST
+    /// authenticate the NSEC RRsets that comprise the non-existence proof" — because an
+    /// unauthenticated proof is a proof an
     /// attacker can write.
     /// </para>
     ///
@@ -151,8 +152,9 @@ namespace DNSConformance.Dnssec.Tests
         #region The_Denial_Window_Includes_Both_Of_Its_Own_Seconds()
 
         /// <summary>
-        /// RFC 4034 §3.1.5: "The RRSIG record is valid from the Signature Inception
-        /// field's value until the Signature Expiration field's value". The denial
+        /// RFC 4034 §3.1.5: "The RRSIG record MUST NOT be used for authentication prior to
+        /// the inception date and MUST NOT be used for authentication after the expiration
+        /// date". The denial
         /// path has its own copy of that comparison, on its own line, and the four
         /// ways to be wrong by one second are the same four.
         ///

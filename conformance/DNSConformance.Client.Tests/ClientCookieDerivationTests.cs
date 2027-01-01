@@ -25,7 +25,7 @@ namespace DNSConformance.Client.Tests
     /// <para>
     /// The client address is the one that is easy to leave out, and the one this
     /// fixture spends the most effort on. It is not there for correctness: §4.1 puts
-    /// it in so that the cookie "cannot be used to track a client if the Client IP
+    /// it in so that the cookie "cannot be used to (1) track a client if the Client IP
     /// Address changes due to privacy mechanisms", and so that a device "formerly on
     /// path but ... no longer on path" cannot impersonate the client afterwards.
     /// </para>

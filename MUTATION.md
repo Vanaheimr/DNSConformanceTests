@@ -6720,8 +6720,7 @@ elsewhere: not equivalent, but with no reading from a test host.
 
 ### The same four checks, written twice
 
-RFC 4035 §5.4 is one sentence long where it matters: "the resolver MUST
-authenticate the NSEC RRset". A denial of existence is two claims — the chain
+RFC 4035 §5.4 is one sentence long where it matters: "security-aware resolvers MUST authenticate the NSEC RRsets". A denial of existence is two claims — the chain
 says the name is absent, the signature says the zone is the one saying so — and
 an unauthenticated proof is a proof an attacker can write.
 

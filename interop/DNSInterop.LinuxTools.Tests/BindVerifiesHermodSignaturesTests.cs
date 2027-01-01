@@ -454,6 +454,57 @@ namespace DNSInterop.LinuxTools.Tests
 
         #endregion
 
+        #region Bind_Verifies_A_Zone_With_The_Shapes_That_Hide_Names(Denial)
+
+        /// <summary>
+        /// Names that are in a zone file and not in the zone: below a delegation, and below a
+        /// DNAME. Beside them names that only look as if they were, because a dot within a
+        /// label precedes the name of a delegation, labels that are no text at all, and a
+        /// record that is there twice.
+        /// </summary>
+        [TestCase("NSEC")]
+        [TestCase("NSEC3")]
+        [TestCase("NSEC3 with opt-out")]
+        [Property("RFC", "4035 §2.2, §2.3; 5155 §7.1; 6672 §2.4; 4034 §6.3")]
+        [Category(TestCategories.KnownIssue)]
+        public void Bind_Verifies_A_Zone_With_The_Shapes_That_Hide_Names(String Denial)
+        {
+
+            const String text = "@ 300 IN SOA ns1 hostmaster 1 7200 3600 1209600 3600\n"  +
+                                "@ 300 IN NS ns1\nns1 IN A 192.0.2.53\n"                  +
+                                "b IN NS ns.b\nns.b IN A 192.0.2.54\n"                    +
+                                "sub.b IN NS ns.sub.b\nns.sub.b IN A 192.0.2.55\n"        +
+                                "a\\.b IN A 192.0.2.1\n"                                   +
+                                "lone.ent IN NS ns.out.example.\n"                        +
+                                "old IN DNAME new\nbelow.old IN A 192.0.2.2\n"            +
+                                "my\\032host IN A 192.0.2.4\n\\255\\254 IN A 192.0.2.5\n"  +
+                                "twice IN A 192.0.2.3\nTWICE IN A 192.0.2.3\n";
+
+            Assert.That(DNSZoneFile.TryParse(text, out var records, out var error, DomainName.Parse(Zone)), Is.True, error);
+
+            using var ksk = DNSSECSigningKey.Generate(DomainName.Parse(Zone), 13, KeySigningKey: true);
+            using var zsk = DNSSECSigningKey.Generate(DomainName.Parse(Zone), 13);
+
+            var signed = DNSSECZoneSigner.Sign(
+                             records!,
+                             DomainName.Parse(Zone),
+                             [ ksk, zsk ],
+                             NSEC3: Denial switch {
+                                        "NSEC"   => null,
+                                        "NSEC3"  => NSEC3Parameters.Recommended,
+                                        _        => new NSEC3Parameters([], OptOut: true)
+                                    }
+                         );
+
+            var (success, output) = Verify(signed);
+
+            Assert.That(success, Is.True,
+                        $"dnssec-verify must accept the zone with {Denial}:" + Environment.NewLine + output);
+
+        }
+
+        #endregion
+
     }
 
 }

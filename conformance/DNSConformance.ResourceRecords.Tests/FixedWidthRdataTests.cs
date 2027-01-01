@@ -136,8 +136,9 @@ namespace DNSConformance.ResourceRecords.Tests
         public void A_Server_Cookie_Is_Eight_To_Thirty_Two_Octets()
         {
 
-            // RFC 7873 §5.2: "The Server Cookie ... variable length, from 8 to 32
-            // bytes." Both ends, and both of them refused — a bound that only fires
+            // RFC 7873 §4.2: the Server Cookie has "a minimum size of 8 bytes for security
+            // and a maximum size of 32 bytes". Both ends, and both of them refused — a bound
+            // that only fires
             // on one side lets the other through, and a two-octet server cookie is
             // a cookie an attacker can guess.
             Assert.Multiple(() => {

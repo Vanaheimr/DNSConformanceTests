@@ -77,7 +77,8 @@ namespace DNSConformance.Server.Tests
                             Is.EqualTo(RawDnsWriter.IPv4(ZoneFixtures.WildcardAddress)),
                             "the RDATA comes from the wildcard record");
 
-                // §3.3.1: "the owner name of the answer RR is set to the QNAME".
+                // §2.1: "the name server creates RRs with an owner name equal to the query
+                // name".
                 // A resolver caches what it is told, so a response carrying the
                 // literal '*' would populate caches under a name nobody queried.
                 Assert.That(response.Answers[0].Name.Canonical,

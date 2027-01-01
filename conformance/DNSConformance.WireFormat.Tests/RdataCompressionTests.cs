@@ -71,7 +71,8 @@ namespace DNSConformance.WireFormat.Tests
                    RawDnsType.AFSDB  => new RawDnsWriter().U16(1).Bytes(Name).ToArray(),
                    RawDnsType.RP     => new RawDnsWriter().Bytes(Name).Name("txt.example.").ToArray(),
 
-                   // RFC 2782 §"Target": "No name compression is to be used for this field."
+                   // RFC 2782 §"Target": "name compression is not to be used for this
+                   // field."
                    RawDnsType.SRV    => new RawDnsWriter().U16(0).U16(0).U16(5060).Bytes(Name).ToArray(),
 
                    // RFC 3403 §4.1 — NAPTR's replacement.

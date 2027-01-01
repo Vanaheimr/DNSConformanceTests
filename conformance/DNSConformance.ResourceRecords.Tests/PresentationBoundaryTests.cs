@@ -387,8 +387,8 @@ namespace DNSConformance.ResourceRecords.Tests
         public void A_Naptr_Replacement_Of_The_Root_Is_A_Replacement()
         {
 
-            // RFC 2915 §2 gives NAPTR a REPLACEMENT that "will be '.' to indicate
-            // that the value of the REGEXP field should be used instead" — so the
+            // RFC 2915 §2 gives NAPTR a REPLACEMENT or a REGEXP, and the example of §7.1
+            // writes "." for the one it does not use — so the
             // root is not an absent field here either, it is the terminal rule.
             var terminal = Read("probe.example. 3600 IN NAPTR 100 10 \"u\" \"E2U+sip\" \"!^.*$!sip:x@example.!\" .") as NAPTR;
 
@@ -414,8 +414,8 @@ namespace DNSConformance.ResourceRecords.Tests
         public void An_Absent_Nsec3_Salt_Is_A_Hyphen()
         {
 
-            // RFC 5155 §3.3: the Salt field "is represented as '-' (without quotes)
-            // when the Salt Length field has value 0". An empty hex string in its
+            // RFC 5155 §3.3: the Salt field "is represented as "-" (without the quotes) when
+            // the Salt Length field has a value of 0". An empty hex string in its
             // place moves every field after it one token to the left.
             var nsec3      = new NSEC3     (Name, DNSQueryClasses.IN, Ttl, 1, 0, 12, [], new Byte[20], []);
             var nsec3param = new NSEC3PARAM(Name, DNSQueryClasses.IN, Ttl, 1, 0, 12, []);
@@ -433,8 +433,9 @@ namespace DNSConformance.ResourceRecords.Tests
         public void The_Next_Hashed_Owner_Name_Is_Base32Hex()
         {
 
-            // §3.3: "an unpadded sequence of case-insensitive base32 digits with
-            // the extended hex alphabet". Twenty octets are a hundred and sixty
+            // §3.3: "an unpadded sequence of case-insensitive base32 digits, without
+            // whitespace", in the extended hex alphabet of §1.3. Twenty octets are a hundred
+            // and sixty
             // bits, which is thirty-two digits with nothing left over. The expected
             // text is SHA-1("conformance") encoded independently; the suite never
             // asks Hermod what the answer should be.
@@ -566,8 +567,9 @@ namespace DNSConformance.ResourceRecords.Tests
         {
 
             // RFC 7871 §6 gives the option FAMILY, SOURCE PREFIX-LENGTH, SCOPE
-            // PREFIX-LENGTH and then "ADDRESS ... truncated to the number of bits
-            // indicated by SOURCE PREFIX-LENGTH". A source prefix of zero bits
+            // PREFIX-LENGTH and then an ADDRESS that "MUST be truncated to the number of
+            // bits indicated by the SOURCE PREFIX-LENGTH field". A source prefix of zero
+            // bits
             // truncates the address to nothing, which §7.1.2 uses to say "do not
             // scope this query" — four octets, and a whole option.
             var ecs = EDNSClientSubnetOption.Parse([0x00, 0x01, 0x00, 0x00]);

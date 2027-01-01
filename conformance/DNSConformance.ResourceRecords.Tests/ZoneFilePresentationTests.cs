@@ -2,6 +2,7 @@ using NUnit.Framework;
 
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 
+using DNSConformance.Core;
 using DNSConformance.Core.Fixtures;
 using DNSConformance.Core.RawDns;
 
@@ -520,6 +521,7 @@ namespace DNSConformance.ResourceRecords.Tests
 
         [Test]
         [Property("RFC", "2181 §11")]
+        [Category(TestCategories.KnownIssue)]
         public void A_Refused_Owner_Name_Is_Reported_As_One()
         {
 
@@ -528,12 +530,11 @@ namespace DNSConformance.ResourceRecords.Tests
             // take leaves no DomainName, which skips the whole type dispatch, and the
             // line used to come back as bad RDATA for RDATA that was perfect.
             //
-            // RFC 4592 §2.1.1 gives the asterisk its meaning in the leftmost position
-            // only, and DomainName refuses it anywhere else by a documented choice,
-            // so this is a name that is still rejected after the fix — which makes it
+            // RFC 2181 §11 leaves one restriction on a name, its lengths: a label has one
+            // octet at least and 63 at most. A name with an empty label in it is none, and
             // the case where the message has to be right.
             var thrown = Assert.Throws<ArgumentException>(
-                             () => ADNSResourceRecord.ParseZoneFileString("a.*.example.com. 3600 IN A 192.0.2.1")
+                             () => ADNSResourceRecord.ParseZoneFileString("a..example.com. 3600 IN A 192.0.2.1")
                          );
 
             Assert.Multiple(() => {

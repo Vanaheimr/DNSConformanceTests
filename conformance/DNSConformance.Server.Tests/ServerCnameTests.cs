@@ -178,8 +178,8 @@ namespace DNSConformance.Server.Tests
         public async Task Alias_Node_Carries_No_Data_Of_Its_Own()
         {
 
-            // RFC 2181 §10.1: "a CNAME record is not allowed to coexist with any other
-            // data" (DNSSEC records excepted). So whatever the server returns for an
+            // RFC 2181 §10.1: an alias "may, if DNSSEC is in use, have SIG, NXT, and KEY
+            // RRs, but may have no other data". So whatever the server returns for an
             // alias, no RRset *owned by the alias* may be anything but a CNAME — the
             // records reached by following the chain have the canonical owner name.
             foreach (var type in new[] { RawDnsType.A, RawDnsType.AAAA, RawDnsType.MX, RawDnsType.TXT })
@@ -276,8 +276,9 @@ namespace DNSConformance.Server.Tests
         public async Task Cname_Loop_Does_Not_Hang_The_Server()
         {
 
-            // RFC 1034 §4.3.2 note: "the amount of work which a name server will do
-            // in response to a query" must be bounded, and a CNAME chain is where an
+            // RFC 1034 §5.3.3 tells a resolver to "Bound the amount of work (packets sent,
+            // parallel processes started) so that a request can't get into an infinite
+            // loop". A server has the same problem, and a CNAME chain is where an
             // unbounded loop is easiest to write by accident. A zone that points two
             // aliases at each other is malformed, but a server must survive being
             // handed one — and must still answer the next client.
@@ -322,6 +323,42 @@ namespace DNSConformance.Server.Tests
                 Assert.That(response.Answers.All(rr => rr.Type == RawDnsType.CNAME), Is.True);
 
             });
+
+        }
+
+        #endregion
+
+        #region A_Loop_Of_Redirections_Does_Not_Hang_The_Server()
+
+        /// <summary>
+        /// The same with DNAME records, which lead each name of one subtree into the other. Who
+        /// wrote the zone so must not be able to keep the server busy.
+        /// </summary>
+        [Test]
+        [Property("RFC", "6672 §3.1")]
+        public async Task A_Loop_Of_Redirections_Does_Not_Hang_The_Server()
+        {
+
+            await using var looping = await HermodServerFixture.StartAsync(
+                                                new HermodServerFixtureOptions {
+                                                    Zone = new InMemoryDNSZone().AddZoneFile("""
+                                                                                             $TTL 300
+                                                                                             loop.test.   IN SOA   ns.loop.test. h.loop.test. 1 3600 600 86400 300
+                                                                                             a.loop.test. IN DNAME b.loop.test.
+                                                                                             b.loop.test. IN DNAME a.loop.test.
+                                                                                             c.loop.test. IN A     192.0.2.1
+                                                                                             """)
+                                                }
+                                            );
+
+            var loop  = await RawDnsProbe.UdpAsync(looping.UdpPort, RawDnsWriter.Query(0x6672, "x.a.loop.test", RawDnsType.A));
+
+            Assert.That(loop,                                            Is.Not.Null, "an answer, and not a server that goes round");
+            Assert.That(RawDnsReader.Parse(loop!).Answers.Count,         Is.GreaterThan(0), "with the first DNAME");
+
+            var next  = await RawDnsProbe.UdpAsync(looping.UdpPort, RawDnsWriter.Query(0x6673, "c.loop.test",   RawDnsType.A));
+
+            Assert.That(next,                                            Is.Not.Null, "and one for the next client");
 
         }
 

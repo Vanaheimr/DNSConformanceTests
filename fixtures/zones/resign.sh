@@ -88,6 +88,7 @@ sign_algorithm_zone() {
     label="$4"     # human-readable, goes into the zone's TXT record
     extra="$5"     # extra dnssec-signzone flags, e.g. "-3 aabbccdd" for NSEC3
     records="$6"   # extra zone records, appended verbatim
+    minimum="${7:-3600}"  # SOA MINIMUM, the time to live of a negative answer
 
     cat > "$zone.zone" <<EOF
 \$TTL 3600
@@ -96,7 +97,7 @@ sign_algorithm_zone() {
                 7200       ; refresh
                 3600       ; retry
                 1209600    ; expire
-                3600 )     ; minimum
+                $minimum )     ; minimum
 @       IN  NS   ns1.$zone.
 ns1     IN  A    192.0.2.54
 a       IN  A    192.0.2.13
@@ -229,6 +230,25 @@ naptr        IN  NAPTR  100 10 \"U\" \"E2U+sip\" \"!^.*\$!sip:x@example.!\" Repl
 redirect     IN  DNAME  Target.Example.
 lp           IN  LP     10 L64-Subnet.RdataCase.$ZONE.
 hip          IN  HIP    2 200100107B1A74DF365639CC39F1D578 AwEAAQ== Rvs.RdataCase.$ZONE."
+
+# A zone for the answers that are more than one RRset long.
+#
+# Aliases to a name that exists, to one that does not and to one without the type;
+# the same from a wildcard; a name that is only there because something lies below
+# it (RFC 4592 §2.2.2); and a delegation. What a server has to add to each of them -
+# signatures, the SOA, the NSEC records of the last name and those of the wildcard -
+# was decided by BIND when it made the chain.
+#
+# The MINIMUM of the SOA is smaller than its time to live, so that a negative answer
+# shows which of the two it goes by (RFC 2308 §3).
+sign_algorithm_zone "answers.$ZONE" ECDSAP256SHA256 "" "ECDSA P-256 (answers)"  "" \
+"alias        IN  CNAME  a.answers.$ZONE.
+lost         IN  CNAME  gone.answers.$ZONE.
+empty        IN  CNAME  txt.answers.$ZONE.
+*.star       IN  CNAME  a.answers.$ZONE.
+*.void       IN  CNAME  txt.answers.$ZONE.
+host.ent     IN  A      192.0.2.91
+cut          IN  NS     ns.elsewhere.example."  300
 
 echo
 echo "signed zones written to $OUT"

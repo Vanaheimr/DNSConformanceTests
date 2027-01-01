@@ -4,6 +4,8 @@ using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 using org.GraphDefined.Vanaheimr.Hermod.Mail;
 
+using DNSConformance.Core;
+
 namespace DNSConformance.Dnssec.Tests
 {
 
@@ -432,6 +434,141 @@ namespace DNSConformance.Dnssec.Tests
 
             });
 
+        }
+
+        #endregion
+
+        #region What is the zone's to sign, and what is not
+
+        /// <summary>
+        /// A delegation and a name beside it whose first label holds a dot, a DNAME with a
+        /// name below it, and one record written twice. The SOA's own TTL is shorter than
+        /// its MINIMUM field.
+        /// </summary>
+        private const String Shapes = "@ 300 IN SOA ns1 hostmaster 1 7200 3600 1209600 3600\n" +
+                                      "@ 300 IN NS ns1\n"                 +
+                                      "ns1 IN A 192.0.2.53\n"             +
+                                      "b IN NS ns.b\n"                    +
+                                      "ns.b IN A 192.0.2.54\n"            +
+                                      "a\\.b IN A 192.0.2.1\n"            +
+                                      "old IN DNAME new\n"                +
+                                      "below.old IN A 192.0.2.2\n"        +
+                                      "twice IN A 192.0.2.3\n"            +
+                                      "TWICE IN A 192.0.2.3\n";
+
+        private static List<IDNSResourceRecord> SignedShapes(NSEC3Parameters? NSEC3 = null)
+        {
+
+            Assert.That(DNSZoneFile.TryParse(Shapes, out var records, out var error, Name(Zone)), Is.True, error);
+
+            using var key = DNSSECSigningKey.Generate(Name(Zone), 13, KeySigningKey: true);
+
+            return DNSSECZoneSigner.Sign(records!, Name(Zone), [ key ], NSEC3: NSEC3);
+
+        }
+
+        private static String[] TypesAt(IEnumerable<IDNSResourceRecord> Signed, String Owner)
+
+            => [.. Signed.Where  (record => record.DomainName.FullName == Owner + Zone).
+                          Select (record => record is RRSIG rrsig ? $"RRSIG {rrsig.TypeCovered}" : record.Type.ToString()).
+                          Distinct().
+                          OrderBy(text => text, StringComparer.Ordinal)];
+
+        /// <summary>
+        /// The name <c>a\.b.signer.test.</c> has the two labels of its zone below one more,
+        /// which is "a.b" with the dot in it (RFC 1035 §5.1). It is a name of this zone and
+        /// not one below the delegation of <c>b</c>: "For each authoritative RRset in a signed
+        /// zone, there MUST be at least one RRSIG record" (RFC 4035 §2.2).
+        /// </summary>
+        [Test]
+        [Property("RFC", "4035 §2.2, §2.3; 1035 §5.1")]
+        [Category(TestCategories.KnownIssue)]
+        public void A_Dot_Within_A_Label_Does_Not_Put_A_Name_Below_A_Delegation()
+        {
+
+            var signed = SignedShapes();
+
+            Assert.Multiple(() => {
+                Assert.That(TypesAt(signed, "ns.b."),   Is.EqualTo(new[] { "A" }),                                "the control: glue is not signed");
+                Assert.That(TypesAt(signed, "a\\.b."),  Is.EqualTo(new[] { "A", "NSEC", "RRSIG A", "RRSIG NSEC" }), "this one is the zone's own");
+            });
+
+        }
+
+        /// <summary>
+        /// "Resource records MUST NOT exist at any subdomain of the owner of a DNAME RR", and
+        /// where a zone has some, they "will be occluded" (RFC 6672 §2.4). An NSEC for one
+        /// would say that a name is there which no query can reach.
+        /// </summary>
+        [Test]
+        [Property("RFC", "6672 §2.4")]
+        [Category(TestCategories.KnownIssue)]
+        public void A_Name_Below_A_DNAME_Is_Not_Part_Of_The_Chain()
+        {
+
+            var signed = SignedShapes();
+
+            Assert.Multiple(() => {
+
+                Assert.That(TypesAt(signed, "old."),        Is.EqualTo(new[] { "DNAME", "NSEC", "RRSIG DNAME", "RRSIG NSEC" }), "the control: the DNAME is signed");
+                Assert.That(TypesAt(signed, "below.old."),  Is.EqualTo(new[] { "A" }),                                            "what it occludes is not");
+
+                Assert.That(signed.OfType<NSEC>().Any(nsec => nsec.NextDomainName.FullName == "below.old." + Zone), Is.False,
+                            "nor is it anybody's next name");
+
+            });
+
+        }
+
+        /// <summary>
+        /// "an RRset is not allowed to contain duplicate records", and whoever finds one "MUST
+        /// remove all but one of the duplicate RR(s) for the purposes of calculating the
+        /// canonical form of the RRset" (RFC 4034 §6.3). A signature over both verifies for
+        /// nobody.
+        /// </summary>
+        [Test]
+        [Property("RFC", "4034 §6.3")]
+        [Category(TestCategories.KnownIssue)]
+        public void A_Record_That_Is_There_Twice_Is_Signed_Once()
+        {
+
+            var signed = SignedShapes();
+            var twice  = signed.Where(record => record.Type == DNSResourceRecordTypes.A &&
+                                                record.DomainName.FullName.Equals("twice." + Zone, StringComparison.OrdinalIgnoreCase)).ToArray();
+            var rrsig  = signed.OfType<RRSIG>().Single(signature => signature.TypeCovered == DNSResourceRecordTypes.A &&
+                                                                    signature.DomainName.FullName.Equals("twice." + Zone, StringComparison.OrdinalIgnoreCase));
+
+            Assert.Multiple(() => {
+
+                Assert.That(twice, Has.Length.EqualTo(1), "one record in the zone");
+
+                Assert.That(DNSSECCanonical.SignedData([ twice[0], twice[0] ], rrsig),
+                            Is.EqualTo(DNSSECCanonical.SignedData([ twice[0] ], rrsig)),
+                            "and one in what is signed");
+
+            });
+
+        }
+
+        /// <summary>
+        /// "The TTL of the NSEC RR that is returned MUST be the lesser of the MINIMUM field of
+        /// the SOA record and the TTL of the SOA itself" (RFC 9077 §3.2), and §3.3 says it of
+        /// the NSEC3.
+        /// </summary>
+        [Test]
+        [Property("RFC", "9077 §3.1, §3.2, §3.3")]
+        [Category(TestCategories.KnownIssue)]
+        public void A_Denial_Does_Not_Outlive_The_SOA()
+        {
+            Assert.Multiple(() => {
+
+                Assert.That(SignedShapes().OfType<NSEC>().Select(nsec => nsec.TimeToLive.TotalSeconds),
+                            Is.Not.Empty.And.All.EqualTo(300), "NSEC: 300 is the SOA's TTL, 3600 its MINIMUM");
+
+                Assert.That(SignedShapes(NSEC3Parameters.Recommended).OfType<NSEC3>().Select(nsec3 => nsec3.TimeToLive.TotalSeconds),
+                            Is.Not.Empty.And.All.EqualTo(300), "NSEC3");
+
+            });
         }
 
         #endregion

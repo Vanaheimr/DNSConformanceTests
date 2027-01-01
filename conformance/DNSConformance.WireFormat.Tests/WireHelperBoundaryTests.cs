@@ -5,6 +5,7 @@ using NUnit.Framework;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 using org.GraphDefined.Vanaheimr.Hermod.Mail;
 
+using DNSConformance.Core;
 using DNSConformance.Core.RawDns;
 
 namespace DNSConformance.WireFormat.Tests
@@ -126,7 +127,7 @@ namespace DNSConformance.WireFormat.Tests
         #region A_Pointer_To_The_Octet_After_The_Message_Is_Refused()
 
         /// <summary>
-        /// RFC 1035 §4.1.4: a pointer names "a prior occurrence of the same name",
+        /// RFC 1035 §4.1.4: a pointer names "a prior occurance of the same name" (sic),
         /// so it points at an octet the message actually has. The first offset it
         /// does not have is the message's own length, and that one is worth naming
         /// separately: it is off the end by exactly one, which is where a reader
@@ -177,31 +178,92 @@ namespace DNSConformance.WireFormat.Tests
 
         #endregion
 
-        #region A_Label_That_Is_Not_Valid_Utf8_Is_Refused()
+        #region A_Label_That_Is_Not_Valid_Utf8_Is_Kept_As_It_Came(Octets, Text)
 
         /// <summary>
-        /// RFC 2181 §11 permits any binary string as a label, and Hermod holds a
-        /// name as text — so the two meet here, and what matters is which way the
-        /// mismatch is resolved. Refusing the name says the reader cannot represent
-        /// it. Decoding it leniently would put U+FFFD where the octets were, and two
-        /// labels that differ on the wire would become one name: the record would
-        /// look valid and be a different record. Finding 54 was that shape.
-        ///
-        /// The refusal is the representation's limit rather than a rule of the DNS,
-        /// and it is recorded among FINDINGS.md's interpretations rather than
-        /// claimed as conformance.
+        /// RFC 2181 §11: "any binary string whatever can be used as the label of
+        /// any resource record." Octets that are no UTF-8 are written \DDD, which
+        /// is RFC 1035 §5.1's form for "the octet corresponding to the decimal
+        /// number described by DDD". Decoded leniently they would all be U+FFFD,
+        /// two labels that differ on the wire would become one name, and the record
+        /// would look valid and be a different record. Finding 54 was that shape.
         /// </summary>
-        [Test]
+        [TestCase(new Byte[] { 0xFF, 0xFE },             "\\255\\254")]
+        [TestCase(new Byte[] { 0xFF, 0xFD },             "\\255\\253")]
+        [TestCase(new Byte[] { 0x61, 0xC3 },             "a\\195")]
+        [TestCase(new Byte[] { 0xC3, 0xBC, 0xFF, 0x62 }, "ü\\255b")]
+        [TestCase(new Byte[] { 0xED, 0xB3, 0xBF },       "\\237\\179\\191")]
         [Property("RFC", "2181 §11")]
-        public void A_Label_That_Is_Not_Valid_Utf8_Is_Refused()
+        [Category(TestCategories.KnownIssue)]
+        public void A_Label_That_Is_Not_Valid_Utf8_Is_Kept_As_It_Came(Byte[] Octets, String Text)
         {
 
-            // 0xFF and 0xFE never occur in well-formed UTF-8.
-            var wire = new RawDnsWriter().RawLabel(2, [0xFF, 0xFE]).EndName().ToArray();
+            var wire = new RawDnsWriter().RawLabel((Byte) Octets.Length, Octets).EndName().ToArray();
+            var name = DNSTools.ExtractName(new MemoryStream(wire));
 
-            Assert.That(() => DNSTools.ExtractName(new MemoryStream(wire)),
-                        Throws.InstanceOf<DecoderFallbackException>(),
-                        "octets that are not UTF-8 are refused, not replaced");
+            Assert.That(name.TrimEnd('.'), Is.EqualTo(Text), "every octet of the label is in its text");
+
+            var written = new MemoryStream();
+            DNSServiceName.Parse(Text + ".").Serialize(written, 0, false, []);
+
+            Assert.That(written.ToArray(), Is.EqualTo(wire), "and the text stands for the same octets again");
+
+        }
+
+        #endregion
+
+
+        #region Case is a matter of ASCII (RFC 4343 §3)
+
+        /// <summary>
+        /// RFC 4343 §3: "the DNS case insensitivity does NOT correspond to the case
+        /// folding specified in [ISO-8859-1] or [ISO-8859-2]. For example, the octets
+        /// 0xDD (\221) and 0xFD (\253) do NOT match, although in other contexts
+        /// [...] they might."
+        /// </summary>
+        [TestCase("\u00DD.example.com.", "\u00FD.example.com.")]
+        [TestCase("\u00DC.example.com.", "\u00FC.example.com.")]
+        [Property("RFC", "4343 §3")]
+        [Category(TestCategories.KnownIssue)]
+        public void Only_The_Letters_Of_ASCII_Compare_Without_Regard_To_Case(String Upper, String Lower)
+        {
+
+            var upper = MX(Upper);
+            var lower = MX(Lower);
+
+            Assert.Multiple(() => {
+
+                Assert.That(MX("WWW.example.com.").Equals(MX("www.EXAMPLE.com.")), Is.True, "the control: ASCII letters do");
+
+                Assert.That(upper.Equals(lower),       Is.False, "two names");
+                Assert.That(upper == lower,            Is.False, "by the operator as well");
+                Assert.That(upper.CompareTo(lower),    Is.Not.Zero);
+                Assert.That(new HashSet<DomainName> { upper, lower }, Has.Count.EqualTo(2), "and two entries in a set");
+
+            });
+
+            // A DomainName as it comes out of a zone file.
+            static DomainName MX(String Name)
+                => ((MX) ADNSResourceRecord.ParseZoneFileString($"example.com. 60 IN MX 10 {Name}")).Exchange;
+
+        }
+
+        #endregion
+
+        #region A name is below another one at a label (RFC 1034 §3.1)
+
+        [Test]
+        [Property("RFC", "1034 §3.1")]
+        [Category(TestCategories.KnownIssue)]
+        public void A_Name_That_Only_Ends_Like_Another_Is_Not_Below_It()
+        {
+
+            var zone = DomainName.Parse("example.com.");
+
+            Assert.Multiple(() => {
+                Assert.That(DomainName.Parse("www.example.com.").IsSubdomainOf(zone), Is.True);
+                Assert.That(DomainName.Parse("notexample.com."). IsSubdomainOf(zone), Is.False, "the last labels have to be the same, not the last letters");
+            });
 
         }
 
@@ -341,7 +403,7 @@ namespace DNSConformance.WireFormat.Tests
         #region A_Compression_Entry_Points_At_The_Name_It_Names()
 
         /// <summary>
-        /// RFC 1035 §4.1.4: a pointer is "a prior occurrence of the same name". The
+        /// RFC 1035 §4.1.4: a pointer is "a prior occurance of the same name" (sic). The
         /// table a serializer keeps is a promise about where each name it has
         /// written begins, and the promise is checkable without knowing anything
         /// about how it was built — read the message at the offset and the name has

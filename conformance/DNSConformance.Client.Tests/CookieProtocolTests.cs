@@ -91,7 +91,7 @@ namespace DNSConformance.Client.Tests
                                      Bytes(questionBytes);
 
             if (answers == 1)
-                writer.RR("cookie.example.", RawDnsType.A, RawDnsClass.IN, 60, RawDnsWriter.IPv4("192.0.2.1"));
+                writer.RR(question.Name.Presentation, RawDnsType.A, RawDnsClass.IN, 60, RawDnsWriter.IPv4("192.0.2.1"));
 
             writer.Opt(
                 1232,

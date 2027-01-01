@@ -142,8 +142,8 @@ namespace DNSConformance.ResourceRecords.Tests
         public void An_Extended_Error_Of_Exactly_Two_Octets_Has_No_Extra_Text()
         {
 
-            // RFC 8914 §2: "INFO-CODE" is 16 bits and "EXTRA-TEXT" is "a variable
-            // length, UTF-8 encoded, text field" that may be empty. Two octets is
+            // RFC 8914 §2: "INFO-CODE" is 16 bits and "EXTRA-TEXT" is "a variable-length,
+            // UTF-8-encoded [RFC5198] text field" that may be empty. Two octets is
             // the whole option, and the text that is not there must read as absent
             // rather than as an empty string — one step either way turns a legal
             // option into an exception or an absence into a presence.

@@ -1,0 +1,83 @@
+answers.dnssec.test.			      3600 IN SOA	ns1.answers.dnssec.test. hostmaster.answers.dnssec.test. 2026072502 7200 3600 1209600 300
+answers.dnssec.test.			      3600 IN RRSIG	SOA 13 3 3600 20270131043805 20270101043805 14689 answers.dnssec.test. t/EPaUxdxzpTF9bpdC7278CXI4rmsfNZbbdGbrdvk3eDPvQkbGQrxq08 7yRQRQYrT5E2uFJFo28DV6NrREAEkQ==
+; resign=20270131043805
+answers.dnssec.test.			      3600 IN NS	ns1.answers.dnssec.test.
+answers.dnssec.test.			      3600 IN RRSIG	NS 13 3 3600 20270131043805 20270101043805 14689 answers.dnssec.test. bylm2LnsQ43YdpIpJO3tPB31jAwUeTFW4S/mWK1Dr7SsoVBNbfvriekf 5pJdLzquv4QuiYkbzafm1zaGl+D1mQ==
+; resign=20270131043805
+answers.dnssec.test.			      300 IN NSEC	a.answers.dnssec.test. NS SOA RRSIG NSEC DNSKEY
+answers.dnssec.test.			      300 IN RRSIG	NSEC 13 3 300 20270131043805 20270101043805 14689 answers.dnssec.test. LFiF3BqZgt8DuD9/HoVS74wNzwwSfCfxvZt6YOfMTbtFmqhzEsskkPTP s51nZAp57SVpUjFnUenXEBBsJ59ZYw==
+; resign=20270131043805
+answers.dnssec.test.			      3600 IN DNSKEY	256 3 13 5jNNz3JC81UUWOjAVAGszRBPd4v2E3FRYgJQcHwnefx4DzKGqSoQvkNc XrmULhykG3A2WAPn9WU6/l6Ia/z9+g==
+answers.dnssec.test.			      3600 IN DNSKEY	257 3 13 XWnloWSRZ2ZYspojmxJhibeQ+/ijKijJ2Xq04vzbKPzY3odV9RUKIRBJ tN/bVKSBsD7AxPGvp6Gme31N1zm1LQ==
+answers.dnssec.test.			      3600 IN RRSIG	DNSKEY 13 3 3600 20270131043805 20270101043805 38182 answers.dnssec.test. YkL7YdxHI7B70M8I/uRaEf1GEz8sA9Sgo+dCpkCVNjT7uV+UKQnugQuZ 8R+bDOtnoYkVBfuhgppqar4jMT7gyQ==
+; resign=20270131043805
+a.answers.dnssec.test.			      3600 IN A		192.0.2.13
+a.answers.dnssec.test.			      3600 IN RRSIG	A 13 4 3600 20270131043805 20270101043805 14689 answers.dnssec.test. yP1KnKj+L7ltaXNoE9X4o7SZr8B5sPdakdbv4w/foOb9pzEUK+Q79WWE coDOs+s+9BRv0OOroB+o02IYAllWVQ==
+; resign=20270131043805
+a.answers.dnssec.test.			      300 IN NSEC	aaaa.answers.dnssec.test. A RRSIG NSEC
+a.answers.dnssec.test.			      300 IN RRSIG	NSEC 13 4 300 20270131043805 20270101043805 14689 answers.dnssec.test. Gl9dhnbDZu3SHwL8gON+43qmXuPQruvn7vtRAm8Ormqu3ISjhi4N1OiV PSjNQkNGEHofR2FTeyJ9iI9sZB6ONQ==
+; resign=20270131043805
+aaaa.answers.dnssec.test.		      3600 IN AAAA	2001:db8::13
+aaaa.answers.dnssec.test.		      3600 IN RRSIG	AAAA 13 4 3600 20270131043805 20270101043805 14689 answers.dnssec.test. r88O6DSjDFegICJjVdjPrp3SprrkuwFFhOGEgBm5Nt6QPv4TDmng8QVx /ouBMnMpirGOWunJbJ3zcOjYNaQrVw==
+; resign=20270131043805
+aaaa.answers.dnssec.test.		      300 IN NSEC	alias.answers.dnssec.test. AAAA RRSIG NSEC
+aaaa.answers.dnssec.test.		      300 IN RRSIG	NSEC 13 4 300 20270131043805 20270101043805 14689 answers.dnssec.test. L723Nh1L603YlE0elj8qQPRPrFsHZyMHobiz//76BqgYDVzV2SuKMw8l OH1VZQJkZY1LmxGZIqjUMzrlkNlF1w==
+; resign=20270131043805
+alias.answers.dnssec.test.		      3600 IN CNAME	a.answers.dnssec.test.
+alias.answers.dnssec.test.		      3600 IN RRSIG	CNAME 13 4 3600 20270131043805 20270101043805 14689 answers.dnssec.test. gE4YoUD7Ihkx24FjTDLnagW0GDg9sFuTccVT3KTH1Sp/OJB72gcvVbMG UD9k7k8i/o6I5JmJqejR5IdBtOr5vw==
+; resign=20270131043805
+alias.answers.dnssec.test.		      300 IN NSEC	cut.answers.dnssec.test. CNAME RRSIG NSEC
+alias.answers.dnssec.test.		      300 IN RRSIG	NSEC 13 4 300 20270131043805 20270101043805 14689 answers.dnssec.test. HAp0oI8coBHC8/OUVd7k9v7m8pYSjutPG7KigAF0L/jcdGPdASF+J86y c8PPDTs3XORq6w+DDuCdbuGfwc7DGw==
+; resign=20270131043805
+cut.answers.dnssec.test.		      3600 IN NS	ns.elsewhere.example.
+cut.answers.dnssec.test.		      300 IN NSEC	empty.answers.dnssec.test. NS RRSIG NSEC
+cut.answers.dnssec.test.		      300 IN RRSIG	NSEC 13 4 300 20270131043805 20270101043805 14689 answers.dnssec.test. gBPlKpD2FUZgnBhiOjCj7/YsyKekJAJYiAb34WygfM9GpsZjtpKIA1pg JMhymrGXv2UjtIOPeLlOlz/4Dx6V0Q==
+; resign=20270131043805
+empty.answers.dnssec.test.		      3600 IN CNAME	txt.answers.dnssec.test.
+empty.answers.dnssec.test.		      3600 IN RRSIG	CNAME 13 4 3600 20270131043805 20270101043805 14689 answers.dnssec.test. LAtDGuLDqGUNATn5lHk84sTD45NQOhnYVpvN81T6KqMGEl+xZn6wE0Af T/o3Cj29+UPPwJ7r/ThDdObMlZTAaA==
+; resign=20270131043805
+empty.answers.dnssec.test.		      300 IN NSEC	host.ent.answers.dnssec.test. CNAME RRSIG NSEC
+empty.answers.dnssec.test.		      300 IN RRSIG	NSEC 13 4 300 20270131043805 20270101043805 14689 answers.dnssec.test. fLHeLxJvR1XoFHOZfdAHAMohhHx59+KVi42Q5bWXVE/a/wmve9eDjxCl 0cg6S6JhcqKVTGk96QJiTAcaMK4YiA==
+; resign=20270131043805
+host.ent.answers.dnssec.test.		      3600 IN A		192.0.2.91
+host.ent.answers.dnssec.test.		      3600 IN RRSIG	A 13 5 3600 20270131043805 20270101043805 14689 answers.dnssec.test. G98BHzT0rEZXgJmTi6s3ncH2T20hB9HHLwQYpE88m8jAOzi5XKJ5/fIS HgB/WmrhTmjwwO5dAVFPTmJdHzrWAA==
+; resign=20270131043805
+host.ent.answers.dnssec.test.		      300 IN NSEC	lost.answers.dnssec.test. A RRSIG NSEC
+host.ent.answers.dnssec.test.		      300 IN RRSIG	NSEC 13 5 300 20270131043805 20270101043805 14689 answers.dnssec.test. EMNmtBgchJtVUZtHBwS9VZTrp17xwSfR8TrAxTcajQhS6jNiKLA4lhMR L0xf2kIlJ36c8eUQXYbdWRbuQW2nWQ==
+; resign=20270131043805
+lost.answers.dnssec.test.		      3600 IN CNAME	gone.answers.dnssec.test.
+lost.answers.dnssec.test.		      3600 IN RRSIG	CNAME 13 4 3600 20270131043805 20270101043805 14689 answers.dnssec.test. wZ8pXCGzB3Y19+Qoi4mHjoZ6Bjn4gNmx8Rjb8uK2kP/1fpHoy5eNMMkC f+okiv4QfHar5DNI0QVYkh1jy7DBiQ==
+; resign=20270131043805
+lost.answers.dnssec.test.		      300 IN NSEC	ns1.answers.dnssec.test. CNAME RRSIG NSEC
+lost.answers.dnssec.test.		      300 IN RRSIG	NSEC 13 4 300 20270131043805 20270101043805 14689 answers.dnssec.test. WdiUfySdfaCMPIccQ1ESgYJL/Qpjd+DRtvQryvT48x82t2nZ7YIKubsh BnJsNtWqhimOxMHm+lAKgjceYnUVEA==
+; resign=20270131043805
+ns1.answers.dnssec.test.		      3600 IN A		192.0.2.54
+ns1.answers.dnssec.test.		      3600 IN RRSIG	A 13 4 3600 20270131043805 20270101043805 14689 answers.dnssec.test. iP9XAbQskIDhjhVfwBoCx4c2px58VR8X5ZryQlEPQMfzBparm1RHOv/j FQC0oV/Lx0BkgrZVl+GMXD+XLEGrjw==
+; resign=20270131043805
+ns1.answers.dnssec.test.		      300 IN NSEC	*.star.answers.dnssec.test. A RRSIG NSEC
+ns1.answers.dnssec.test.		      300 IN RRSIG	NSEC 13 4 300 20270131043805 20270101043805 14689 answers.dnssec.test. 1NlSn1w/81S4lWosxrdgbPzz9wzP98s+bX2N1l9NOsd6Ve22Gc9bPdW7 Ifp5FtiGjT5f+1a9jESGg/M6tttFfw==
+; resign=20270131043805
+*.star.answers.dnssec.test.		      3600 IN CNAME	a.answers.dnssec.test.
+*.star.answers.dnssec.test.		      3600 IN RRSIG	CNAME 13 4 3600 20270131043805 20270101043805 14689 answers.dnssec.test. cv61Jb4C9m70SmR4gk+snektbg6rK3PnAWq1uTa/315lGiXxTKnxTnyC Vqu7nw5Z4x3SLCkQAd7AHv09wZzpvw==
+; resign=20270131043805
+*.star.answers.dnssec.test.		      300 IN NSEC	txt.answers.dnssec.test. CNAME RRSIG NSEC
+*.star.answers.dnssec.test.		      300 IN RRSIG	NSEC 13 4 300 20270131043805 20270101043805 14689 answers.dnssec.test. rp+w0OJLYd1bJWvQ4mVURTYzTqxNAHcMhies0jrKiHuUJIXstWtVmd/p QHHbEWOtJiOuO9zltNB/8uDKHrDr7A==
+; resign=20270131043805
+txt.answers.dnssec.test.		      3600 IN TXT	"signed by BIND with ECDSA P-256 (answers)"
+txt.answers.dnssec.test.		      3600 IN RRSIG	TXT 13 4 3600 20270131043805 20270101043805 14689 answers.dnssec.test. qmhsJDlIxlP/gppCTmLNlzMjEnKxBaIv12IQIvLRWMXTJQXOwkO9s7uP pLL4LPZ3lFIA2UaGmpAXqJi4aK3k7Q==
+; resign=20270131043805
+txt.answers.dnssec.test.		      300 IN NSEC	*.void.answers.dnssec.test. TXT RRSIG NSEC
+txt.answers.dnssec.test.		      300 IN RRSIG	NSEC 13 4 300 20270131043805 20270101043805 14689 answers.dnssec.test. GC50AkztXLcTXwoQ78lsw2b07YrELVKlwCppcvoHw/Ro/CaNAnJlK6sB XwUOp044+MbEJYFhL1SI63ChMIqwww==
+; resign=20270131043805
+*.void.answers.dnssec.test.		      3600 IN CNAME	txt.answers.dnssec.test.
+*.void.answers.dnssec.test.		      3600 IN RRSIG	CNAME 13 4 3600 20270131043805 20270101043805 14689 answers.dnssec.test. jJmsujE/UnZUrUc2LH4n9juRhCkt52phN4DgWVNlpCF9LwK9PZ6x8F+z zA//E+VjYxqPNQJWYpUpBLcsExOBvw==
+; resign=20270131043805
+*.void.answers.dnssec.test.		      300 IN NSEC	*.wild.answers.dnssec.test. CNAME RRSIG NSEC
+*.void.answers.dnssec.test.		      300 IN RRSIG	NSEC 13 4 300 20270131043805 20270101043805 14689 answers.dnssec.test. Xf2x3QxLXh3KKQRmtPGUce0mAWmF4fFENpAGt47g7Ikw4ab34i691uPY KxJVHgqrJAuTzFAI3vKYKFe1n/W0ig==
+; resign=20270131043805
+*.wild.answers.dnssec.test.		      3600 IN A		192.0.2.77
+*.wild.answers.dnssec.test.		      3600 IN RRSIG	A 13 4 3600 20270131043805 20270101043805 14689 answers.dnssec.test. ZegGfF714YHRrPZFJgPf4CfY0q1pzWWQKBTHG3JWaSFz/t9EwVb/sg89 rbfiZOBlbHp+berqMitxUC5OGHBjeQ==
+; resign=20270131043805
+*.wild.answers.dnssec.test.		      300 IN NSEC	answers.dnssec.test. A RRSIG NSEC
+*.wild.answers.dnssec.test.		      300 IN RRSIG	NSEC 13 4 300 20270131043805 20270101043805 14689 answers.dnssec.test. UjoEloOwDflWi3V6QXaaOSmYyS7BH7tVf46a/tOoQvCcFYHbSWLQl74s YT47DzR6uVoF4oVXBSpLnPfYqrPqbw==
+; resign=20270131043805

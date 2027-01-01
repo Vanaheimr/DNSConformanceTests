@@ -123,8 +123,9 @@ namespace DNSConformance.Dnssec.Tests
         #region Records_Of_Another_Chain_Are_Not_Part_Of_This_Proof()
 
         /// <summary>
-        /// RFC 5155 §8.2: "the validator MUST ignore NSEC3 RRs with ... different
-        /// values" for hash algorithm, iterations or salt. A zone being re-signed
+        /// RFC 5155 §8.2 lets a validator "treat a response as bogus if the response
+        /// contains NSEC3 RRs that contain different values for hash algorithm,
+        /// iterations, or salt from each other for that zone". A zone being re-signed
         /// publishes two chains at once, and a record of the old one says nothing
         /// about the new one — its hashes are of a different function.
         ///

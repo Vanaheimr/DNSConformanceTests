@@ -62,11 +62,11 @@ namespace DNSConformance.ResourceRecords.Tests
         public void Dollar_Origin_With_Something_That_Is_Not_A_Name_Is_Refused()
         {
 
-            Assert.That(DNSZoneFile.TryParse("$ORIGIN -nope-.example.com.\na IN A 192.0.2.1\n", out _, out var error, Origin),
+            Assert.That(DNSZoneFile.TryParse("$ORIGIN nope..example.com.\na IN A 192.0.2.1\n", out _, out var error, Origin),
                         Is.False);
 
             Assert.That(error, Does.Contain("is not a domain name"),
-                        "the argument is present and still not a name");
+                        "the argument is present and still not a name: a label has at least one octet (RFC 2181 §11)");
 
         }
 
@@ -176,8 +176,8 @@ namespace DNSConformance.ResourceRecords.Tests
         #region A_Semicolon_Behind_A_Backslash_Is_Not_A_Comment()
 
         /// <summary>
-        /// RFC 1035 §5.1 gives the semicolon to comments — "; ... a semi-colon is
-        /// used to start a comment" — and the backslash to escapes: "\X ... is used
+        /// RFC 1035 §5.1 gives the semicolon to comments — "Semicolon is used to start a
+        /// comment" — and the backslash to escapes: "\X ... is used
         /// to quote that character so that its special meaning does not apply". A
         /// quoted semicolon has no special meaning left to apply, so it is data.
         ///

@@ -386,8 +386,8 @@ namespace DNSConformance.Dnssec.Tests
         /// <summary>
         /// RFC 4035 §4.3 distinguishes Bogus from Insecure, and the difference is
         /// whether a name resolves. Insecure is a statement the validator can stand
-        /// behind — "an RRset for which the security-aware resolver knows that it has
-        /// no chain of signed DNSKEY and DS RRs" — and Bogus is the rest: "an RRset for
+        /// behind — "An RRset for which the resolver knows that it has no chain of signed
+        /// DNSKEY and DS RRs" — and Bogus is the rest: "an RRset for
         /// which the resolver believes that it ought to be able to establish a chain
         /// of trust but for which it is unable to do so".
         ///

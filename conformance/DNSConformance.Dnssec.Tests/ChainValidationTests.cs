@@ -636,9 +636,10 @@ namespace DNSConformance.Dnssec.Tests
         #region The_Validity_Window_Includes_Both_Of_Its_Own_Seconds()
 
         /// <summary>
-        /// RFC 4034 §3.1.5: "The RRSIG record is valid from the Signature Inception
-        /// field's value until the Signature Expiration field's value" — from and
-        /// until, so both named seconds are inside the window and the ones either
+        /// RFC 4034 §3.1.5: "The RRSIG record MUST NOT be used for authentication prior to
+        /// the inception date and MUST NOT be used for authentication after the expiration
+        /// date" — prior to and after, so both named seconds are inside the window and the
+        /// ones either
         /// side of them are not.
         ///
         /// Four assertions for four ways to be wrong by one second, which is what a

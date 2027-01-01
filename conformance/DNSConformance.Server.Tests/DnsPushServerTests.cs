@@ -458,8 +458,7 @@ namespace DNSConformance.Server.Tests
         [TestCase("an octet after the class")]
         [TestCase("a label and nothing after it")]
         [TestCase("a name of 256 octets")]
-        [TestCase("a label that is not UTF-8")]
-        [Property("RFC", "8765 §6.2.1, §6.2.2; 1035 §2.3.4; 2181 §11")]
+        [Property("RFC", "8765 §6.2.1, §6.2.2; 1035 §2.3.4")]
         public async Task A_Subscribe_That_Cannot_Be_Read_Is_FORMERR(String What)
         {
 
@@ -476,12 +475,7 @@ namespace DNSConformance.Server.Tests
                 // Three labels of 63 octets and one of 62 are 255 octets with their
                 // length octets, and the root label makes 256: "255 octets or less"
                 // is the limit of a name (RFC 1035 §2.3.4).
-                "a name of 256 octets"          => [.. Label(63), .. Label(63), .. Label(63), .. Label(62), 0x00, 0x00, 0x01, 0x00, 0x01],
-
-                // RFC 2181 §11 allows any octets in a label; Hermod holds names as
-                // text and refuses what is not UTF-8. FINDINGS.md, "Interpretations",
-                // records why the suite pins the refusal rather than the limit.
-                _                               => [0x01, 0xFF, .. RawDnsWriter.NameBytes(ZoneFixtures.Origin), 0x00, 0x01, 0x00, 0x01]
+                _                               => [.. Label(63), .. Label(63), .. Label(63), .. Label(62), 0x00, 0x00, 0x01, 0x00, 0x01]
 
             };
 
@@ -503,6 +497,30 @@ namespace DNSConformance.Server.Tests
 
             static Byte[] Label(Int32 Length)
                 => [(Byte) Length, .. Enumerable.Repeat((Byte) 'l', Length)];
+
+        }
+
+
+        [Test]
+        [Property("RFC", "8765 §6.2.2; 2181 §11")]
+        [Category(TestCategories.KnownIssue)]
+        public async Task A_Subscribe_For_A_Label_That_Is_Not_UTF8_Is_Accepted()
+        {
+
+            // RFC 2181 §11: "any binary string whatever can be used as the label of
+            // any resource record." A subscription may be for a name that has no
+            // records yet, and this is one.
+            await using var server     = await Start();
+            await using var connection = await ConnectTls(server);
+
+            Byte[] data = [0x01, 0xFF, .. RawDnsWriter.NameBytes(ZoneFixtures.Origin), 0x00, 0x01, 0x00, 0x01];
+
+            Assert.That(await connection.SendAsync(RawDsoMessage.Request(0x4F50, new RawDsoTlv(RawDsoType.Subscribe, data))), Is.True);
+
+            var response = await Next(connection, Answer);
+
+            Assert.That(response,        Is.Not.Null, "the SUBSCRIBE is answered");
+            Assert.That(response!.RCode, Is.EqualTo(NOERROR));
 
         }
 
