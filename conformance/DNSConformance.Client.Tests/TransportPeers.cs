@@ -132,6 +132,34 @@ namespace DNSConformance.Client.Tests
                };
 
 
+        /// <summary>
+        /// A client asking whatever is at the given loopback port, over TCP or what runs on it;
+        /// over HTTP it is HTTPS.
+        /// </summary>
+        public static IDNSClient At(String Transport, UInt16 Port, TimeSpan QueryTimeout)
+
+            => Transport switch {
+
+                   "TCP"  => new DNSTCPClient  (IPv4Address.Localhost,
+                                                Port:                        IPPort.Parse(Port),
+                                                QueryTimeout:                QueryTimeout),
+
+                   "DoT"  => new DNSTLSClient  (IPv4Address.Localhost,
+                                                TCPPort:                     IPPort.Parse(Port),
+                                                QueryTimeout:                QueryTimeout,
+                                                RemoteCertificateValidator:  (_, _, _, _, _) => TLSValidationResult.Success()),
+
+                   "DoH"  => new DNSHTTPSClient(URL.Parse($"https://127.0.0.1:{Port}/dns-query"),
+                                                QueryTimeout:                QueryTimeout,
+                                                RemoteCertificateValidator:  (_, _, _, _, _) => TLSValidationResult.Success()),
+
+                   "SSH"  => ScriptedSshServer.NewClient(Port, QueryTimeout),
+
+                   _      => throw new ArgumentException($"No such transport: {Transport}", nameof(Transport))
+
+               };
+
+
         /// <summary>A loopback TCP port nothing listens on, found by binding one and letting it go.</summary>
         private static Int32 ClosedTcpPort()
         {

@@ -4,6 +4,7 @@ using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.DNS;
 using org.GraphDefined.Vanaheimr.Hermod.HTTP;
 
+using DNSConformance.Core;
 using DNSConformance.Core.RawDns;
 using DNSConformance.Core.Scripted;
 
@@ -199,6 +200,69 @@ namespace DNSConformance.Client.Tests
 
         #endregion
 
+
+        #region A query that runs out of time before its connection is up
+
+        /// <summary>
+        /// The time of a query runs while its connection is made, too, and a query that
+        /// runs out of it there has run out of it. The servers above all had the query.
+        /// This one's queue of connections is full.
+        /// </summary>
+        [TestCase("TCP", Category = TestCategories.KnownIssue)]
+        [TestCase("DoT", Category = TestCategories.KnownIssue)]
+        [TestCase("DoH")]
+        [TestCase("SSH")]
+        [Parallelizable(ParallelScope.Children)]
+        public async Task A_Query_That_Runs_Out_Of_Time_While_Connecting_Says_So(String Transport)
+        {
+
+            using var port          = await BusyTcpPort.Create();
+
+            await using var client  = TransportPeers.At(Transport, port.Port, Timeout);
+
+            var info = await client.Query(DNSServiceName.Parse("busy.example."), [ DNSResourceRecordTypes.A ], Timeout);
+
+            Assert.Multiple(() => {
+                Assert.That(info.IsTimeout, Is.True,                                             $"{Transport}: out of time is out of time, connected or not");
+                Assert.That(info.Runtime,   Is.GreaterThan(TimeSpan.FromMilliseconds(300)),      "control: it waited for the deadline");
+            });
+
+        }
+
+        /// <summary>
+        /// And this one takes the connection, and says nothing in the handshake of TLS or SSH.
+        /// </summary>
+        [TestCase("DoT", Category = TestCategories.KnownIssue)]
+        [TestCase("DoH")]
+        [TestCase("SSH")]
+        [Parallelizable(ParallelScope.Children)]
+        public async Task A_Query_That_Runs_Out_Of_Time_In_The_Handshake_Says_So(String Transport)
+        {
+
+            // Longer than what the first handshake of a kind costs the client in code alone.
+            var deadline            = TimeSpan.FromSeconds(2);
+
+            using var listener      = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            listener.Start();
+
+            await using var client  = TransportPeers.At(Transport, (UInt16) ((System.Net.IPEndPoint) listener.LocalEndpoint).Port, deadline);
+
+            var asking              = client.Query(DNSServiceName.Parse("silent.example."), [ DNSResourceRecordTypes.A ], deadline);
+
+            using var connection    = await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            var begun               = await connection.GetStream().ReadAsync(new Byte[4096]).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+
+            var info                = await asking;
+
+            Assert.Multiple(() => {
+                Assert.That(begun,          Is.GreaterThan(0),                                   "control: the client had begun the handshake");
+                Assert.That(info.IsTimeout, Is.True,                                             $"{Transport}: out of time is out of time, in the handshake as behind it");
+                Assert.That(info.Runtime,   Is.GreaterThan(TimeSpan.FromSeconds(1)),             "control: it waited for the deadline");
+            });
+
+        }
+
+        #endregion
 
         #region One deadline for a query of two types
 
