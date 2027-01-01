@@ -378,6 +378,130 @@ namespace DNSConformance.Client.Tests
 
         #endregion
 
+        #region A_Name_Given_Up_On_In_Flight_Is_Unsubscribed_Before_It_Is_Subscribed_Again
+
+        /// <summary>
+        /// RFC 8765 §6.2.1: "A client MUST NOT send a SUBSCRIBE message that duplicates the name,
+        /// type and class of an existing active subscription on that DSO session." The CSMS has
+        /// the first SUBSCRIBE and may have accepted it when the push client is let go of: its
+        /// UNSUBSCRIBE (§6.4.1) goes out before the SUBSCRIBE of the next push client.
+        /// </summary>
+        [Test]
+        [Property("RFC", "8765 §6.2.1")]
+        public async Task A_Name_Given_Up_On_In_Flight_Is_Unsubscribed_Before_It_Is_Subscribed_Again()
+        {
+
+            await using var s = NewStation();
+
+            _ = s.Push.SubscribeAsync(DNSServiceName.Parse(Name), DNSResourceRecordTypes.A);
+
+            var batch = await s.Carrier.Next();
+
+            Assert.That(batch, Is.Not.Null, "the SUBSCRIBE goes out in a SubscribeDNS");
+            AssertSubscribe(batch!.Messages[0]);
+
+            var first = batch.Messages[0].MessageId;
+
+            await s.Push.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+
+            await using var next = new DNSPushClient(s.DSO);
+
+            var again = next.SubscribeAsync(DNSServiceName.Parse(Name), DNSResourceRecordTypes.A);
+
+            // Only now the CSMS answers: it has accepted the first SUBSCRIBE.
+            batch.AnswerAll(NOERROR);
+
+            var sent = new List<RawDsoMessage>();
+
+            while (!sent.Any(message => message.PrimaryTlv?.Type == RawDsoType.Subscribe))
+            {
+
+                batch = await s.Carrier.Next();
+
+                Assert.That(batch, Is.Not.Null, "the second SUBSCRIBE goes out");
+
+                sent.AddRange(batch!.Messages);
+                batch.AnswerAll(NOERROR);
+
+            }
+
+            Assert.That(sent.Select(message => message.PrimaryTlv?.Type), Is.EqualTo(new UInt16?[] { RawDsoType.Unsubscribe, RawDsoType.Subscribe }),
+                        "a client MUST NOT send a SUBSCRIBE message that duplicates the name, type and class of an existing active subscription (§6.2.1): the UNSUBSCRIBE comes first");
+
+            Assert.Multiple(() => {
+                Assert.That(sent[0].MessageId,        Is.Zero, "an UNSUBSCRIBE is unidirectional: its MESSAGE ID MUST be zero (§6.4.1)");
+                Assert.That(sent[0].PrimaryTlv!.Data, Is.EqualTo(new[] { (Byte) (first >> 8), (Byte) first }),
+                            "it names the SUBSCRIBE that was given up on (§6.4.1)");
+            });
+
+            var subscription = await again.WaitAsync(Step);
+
+            Assert.That(await s.DSO.ReceiveAsync([Push(Change(Name, RawDnsType.A, RawDnsClass.IN, 300, IPv4("192.0.2.7")))]), Is.True);
+            Assert.That(await Eventually(() => Addresses(subscription).SequenceEqual(new[] { "192.0.2.7" })), Is.True,
+                        "the second subscription is active and is pushed to");
+
+            // Nobody is there to answer the UNSUBSCRIBE of the end.
+            s.DSO.Disconnected();
+
+        }
+
+        #endregion
+
+        #region A_Push_After_The_Push_Client_Is_Gone_Is_Ignored
+
+        /// <summary>
+        /// RFC 8765 §6: "a client MUST be prepared to receive (and silently ignore) Push
+        /// Notifications for subscriptions it has previously removed" - also in the time between
+        /// two push clients. The CSMS would be told of a fatal error with a Retry Delay otherwise.
+        /// </summary>
+        [Test]
+        [Property("RFC", "8765 §6")]
+        public async Task A_Push_After_The_Push_Client_Is_Gone_Is_Ignored()
+        {
+
+            await using var s = NewStation();
+
+            await Subscribed(s);
+
+            var leaving = s.Push.DisposeAsync().AsTask();
+            var batch   = await s.Carrier.Next();
+
+            Assert.That(batch, Is.Not.Null, "the UNSUBSCRIBE goes out in a SubscribeDNS");
+            Assert.That(batch!.Messages[0].PrimaryTlv?.Type, Is.EqualTo(RawDsoType.Unsubscribe));
+
+            batch.AnswerAll();
+            await leaving.WaitAsync(TimeSpan.FromSeconds(10));
+
+            Assert.That(await s.DSO.ReceiveAsync([Push(Change(Name, RawDnsType.A, RawDnsClass.IN, 300, IPv4("192.0.2.9")))]), Is.True,
+                        "a client MUST be prepared to receive (and silently ignore) Push Notifications for subscriptions it has previously removed (§6)");
+
+            Assert.That(await s.Carrier.Next(Silence), Is.Null, "silently: the CSMS is told nothing");
+
+            // The control: the session goes on, and the next push client subscribes on it.
+            await using var next = new DNSPushClient(s.DSO);
+
+            var subscribing = next.SubscribeAsync(DNSServiceName.Parse(Name), DNSResourceRecordTypes.A);
+
+            batch = await s.Carrier.Next();
+
+            Assert.That(batch, Is.Not.Null, "the next push client's SUBSCRIBE goes out");
+            AssertSubscribe(batch!.Messages[0]);
+
+            batch.AnswerAll(NOERROR);
+
+            var subscription = await subscribing.WaitAsync(Step);
+
+            Assert.That(await s.DSO.ReceiveAsync([Push(Change(Name, RawDnsType.A, RawDnsClass.IN, 300, IPv4("192.0.2.8")))]), Is.True);
+            Assert.That(await Eventually(() => Addresses(subscription).SequenceEqual(new[] { "192.0.2.8" })), Is.True,
+                        "it is pushed to, and the PUSH before it left nothing behind");
+
+            // Nobody is there to answer the UNSUBSCRIBE of the end.
+            s.DSO.Disconnected();
+
+        }
+
+        #endregion
+
         #region A_Carrier_That_Knows_No_SubscribeDNS_Is_A_Server_Without_DSO
 
         /// <summary>

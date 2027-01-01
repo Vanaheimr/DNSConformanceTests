@@ -148,6 +148,8 @@ what is queued, what is out of scope — are not here at all; they live in
 | 129 | Truncated answers, and records with a TTL of zero, were kept for serving stale | Low (SHOULD), only with `ServeStale` | 1035 §3.2.1, §7.4, 8767 §4 | ✅ fixed |
 | 130 | An address the zone had taken back was still served stale where an alias led to it | Medium (MUST), only with `ServeStale` | 8767 §4, 2308 §2.1 | ✅ fixed |
 | 131 | A stale address behind an alias passed for a fresh one, and its time started again | Low, only with `ServeStale` | 8767 §5 | ✅ fixed |
+| 132 | A push client subscribed to a name again without cancelling the SUBSCRIBE it gave up on | Medium (MUST NOT) | 8765 §6.2.1, §6.4.1 | ✅ fixed |
+| 133 | A PUSH that arrived between two push clients aborted the connection | Low (MUST) | 8765 §6 | ✅ fixed |
 
 The Status column was uniform until finding 58, which is the first to land
 **open** — documented here, with its test left red as the tracking signal that
@@ -7566,6 +7568,68 @@ Extended DNS Error "Stale Answer" to what it hands on.
 
 **The fix**: an answer with a stale part is a stale answer, and neither cached nor kept. In
 the same [`b25cdb3c`](https://github.com/Vanaheimr/Hermod/commit/b25cdb3c).
+
+Severity was **Low**.
+
+---
+
+## 132 — A push client subscribed to a name again without cancelling the SUBSCRIBE it gave up on
+
+*RFC 8765 §6.2.1*: "A client MUST NOT send a SUBSCRIBE message that duplicates the name, type
+and class of an existing active subscription on that DSO session." A server that receives one
+MUST abort the connection.
+
+A subscription can be given up on while its SUBSCRIBE is unanswered. *§6.4.1* has the message
+for that: "It is allowable for the client to issue an UNSUBSCRIBE message for a previous
+SUBSCRIBE request for which the client has not yet received a SUBSCRIBE response."
+
+`DNSPushClient` sent none. It waited for the answer and cancelled then, or, where the push
+client itself was gone, not at all. Whoever subscribed to the name in the meantime, on the
+same connection, sent the server a duplicate of a subscription it had accepted.
+
+**What it cost.** The connection, and with it every other subscription and query on it.
+
+**How it was found.** In Hermod, by a test of its LocalController that failed about once in
+ten runs. The suite had `A_Subscribe_Cancelled_In_Flight_Is_Unsubscribed_When_Accepted`, which
+answers the SUBSCRIBE before it looks for the UNSUBSCRIBE, and so passes.
+
+**Repro**, three cases red at `b25cdb3c` and passing at `d3f0f0a6`:
+- `DnsPushClientTests.A_Name_Given_Up_On_In_Flight_Is_Unsubscribed_Before_It_Is_Subscribed_Again`,
+  by the same push client and by the next one
+- `DnsPushOverADelegateClientTests`, the case of the same name, in a session OCPP carries
+
+**The fix**: a SUBSCRIBE that is given up on is unsubscribed at once, and ending a
+subscription waits until that message is out, so that the next SUBSCRIBE comes after it. In a
+carried session a SUBSCRIBE that is still queued does not go out at all. In
+[`879cdd87`](https://github.com/Vanaheimr/Hermod/commit/879cdd87), on Hermod master from there on.
+
+Severity was **Medium**.
+
+---
+
+## 133 — A PUSH that arrived between two push clients aborted the connection
+
+*RFC 8765 §6*: "a client MUST be prepared to receive (and silently ignore) Push Notifications
+for subscriptions it has previously removed, since there is no way to prevent the situation
+where a Push Notification is in flight".
+
+It is `DNSPushClient` that ignores them. When it is let go of, its DNS client and the session
+stay, and until the next push client came nobody was there to do so. A PUSH in that time was
+taken for a message of an unknown kind: over TCP the client reset the connection, and in a
+session OCPP carries it ended the session.
+
+**What it cost.** The connection with the queries on it, and the session the next push client
+would have used. The time in which it could happen was short.
+
+**How it was found.** In Hermod, with finding 132. The suite's
+`A_Push_After_Unsubscribe_Is_Ignored` keeps the push client, and so passes.
+
+**Repro**, two cases red at `b25cdb3c` and passing at `d3f0f0a6`:
+- `DnsPushClientTests.A_Push_After_The_Push_Client_Is_Gone_Is_Ignored`: a reset
+- `DnsPushOverADelegateClientTests`, the case of the same name: the PUSH is refused
+
+**The fix**: on a session a SUBSCRIBE was sent on, a PUSH that no push client takes is
+ignored. In the same [`879cdd87`](https://github.com/Vanaheimr/Hermod/commit/879cdd87).
 
 Severity was **Low**.
 
