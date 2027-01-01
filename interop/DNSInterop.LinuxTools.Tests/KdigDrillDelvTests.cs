@@ -51,6 +51,7 @@ namespace DNSInterop.LinuxTools.Tests
         {
             if (probe.StdOut.Contains("no servers could be reached", StringComparison.OrdinalIgnoreCase) ||
                 probe.StdErr.Contains("failed to query server",      StringComparison.OrdinalIgnoreCase) ||
+                probe.StdErr.Contains("because of network error",    StringComparison.OrdinalIgnoreCase) ||   // drill
                 probe.StdOut.Contains("connection timed out",        StringComparison.OrdinalIgnoreCase) ||
                 probe.ExitCode == -1)
             {

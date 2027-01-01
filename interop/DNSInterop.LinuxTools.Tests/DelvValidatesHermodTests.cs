@@ -383,6 +383,21 @@ namespace DNSInterop.LinuxTools.Tests
 
         #endregion
 
+        #region (private) RequireAValidatedAnswer()
+
+        /// <summary>
+        /// The control of a refusal: delv reaches this server and validates its answer.
+        /// Without it "resolution failed: timed out" passed for one, wherever a firewall
+        /// stands between the two.
+        /// </summary>
+        private void RequireAValidatedAnswer()
+
+            => Assert.That(Delv(nsecServer, nsecAnchor, NsecZone, $"a.{NsecZone}.", "A"),
+                           Does.Contain("fully validated"),
+                           "the control: with the right trust anchor the answer is validated");
+
+        #endregion
+
         #region Delv_Refuses_The_Same_Answer_Under_A_Wrong_Trust_Anchor()
 
         [Test]
@@ -398,6 +413,8 @@ namespace DNSInterop.LinuxTools.Tests
             // fixture zone's KSK, under dnssec.test. — and ask for the identical
             // record. delv must now refuse it. Same server, same answer, same
             // signatures; only the anchor differs.
+            RequireAValidatedAnswer();
+
             var nsec3Ksk = SignedZoneFixture.Load(Nsec3Zone).KeySigningKey!;
             var path     = Path.Combine(Path.GetTempPath(), "delv-anchor-wrong-key.conf");
 
@@ -423,8 +440,7 @@ namespace DNSInterop.LinuxTools.Tests
 
                 Assert.That(result.StdOut + result.StdErr,
                             Does.Contain("no valid").IgnoreCase.
-                            Or.Contain("broken trust chain").IgnoreCase.
-                            Or.Contain("resolution failed").IgnoreCase,
+                            Or.Contain("broken trust chain").IgnoreCase,
                             "…and delv must say why rather than falling silent");
 
             });
@@ -445,6 +461,8 @@ namespace DNSInterop.LinuxTools.Tests
             // assertion above would be satisfied by a tool that says yes to
             // everything, which is the failure mode a positive-only interop test
             // cannot see.
+            RequireAValidatedAnswer();
+
             var result = Wsl.Run(
                              $"delv @{hostAddress} -p {nsecServer.UdpPort} -a {nsecAnchor} +root={NsecZone} " +
                              $"unrelated.example. A",
