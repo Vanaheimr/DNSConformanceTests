@@ -966,8 +966,9 @@ The pin is at `decaf2e2`. The Client project is 724 ✅ · 0 ❌, the Server pro
 Dnssec project 562, ResourceRecords 800 and WireFormat 150, and the offline suite is
 3114 ✅ · 0 ❌ · 4 skips.
 
-The pin moved on to Hermod `8d6ca431`, which changes nothing in its DNS code, and to Styx
-`a879f9ae`. The suite uses NUnit 5.1.0. The counts are the same.
+The pin moved on to Hermod `6a22bd33`, whose DNS code has one change: the lookup of a host
+name takes a name with an underscore if the caller asks for it. Styx is at `bfea80b5`. The
+suite uses NUnit 5.1.0. The counts are the same.
 
 The suite has 161 RFC deviations of Hermod on record. All are fixed.
 [FINDINGS.md](FINDINGS.md) records each with chapter and verse, the change, and
